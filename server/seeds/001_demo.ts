@@ -1,0 +1,198 @@
+import 'dotenv/config';
+import { pathToFileURL } from 'node:url';
+import argon2 from 'argon2';
+import pg from 'pg';
+
+type Db = Pick<pg.Pool, 'query'>;
+
+const CITIES: Array<[string, string]> = [
+  ['Москва', 'Moscow'],
+  ['Санкт-Петербург', 'Saint Petersburg'],
+  ['Казань', 'Kazan'],
+  ['Екатеринбург', 'Yekaterinburg'],
+  ['Новосибирск', 'Novosibirsk'],
+];
+
+const INTERESTS: Array<[string, string]> = [
+  ['Спорт', 'Sports'],
+  ['Кино', 'Movies'],
+  ['Музыка', 'Music'],
+  ['Путешествия', 'Travel'],
+  ['Книги', 'Books'],
+  ['Кулинария', 'Cooking'],
+  ['Игры', 'Gaming'],
+  ['Природа', 'Nature'],
+  ['Фотография', 'Photography'],
+  ['Танцы', 'Dancing'],
+  ['Искусство', 'Art'],
+  ['Технологии', 'Technology'],
+];
+
+const DEMO_EMAIL = 'demo@example.com';
+const YULIA_EMAIL = 'yulia@example.com';
+
+interface SeedUser {
+  email: string;
+  password: string;
+  name: string;
+  birthDate: string;
+  city: string;
+  gender: 'male' | 'female' | 'other';
+  about: string;
+  photoUrl?: string;
+  interests: string[];
+}
+
+const USERS: SeedUser[] = [
+  {
+    email: DEMO_EMAIL,
+    password: 'demo1234',
+    name: 'Демо',
+    birthDate: '1995-04-12',
+    city: 'Москва',
+    gender: 'male',
+    about: 'Демо-пользователь для проверки сайта.',
+    interests: ['Спорт', 'Кино', 'Музыка', 'Путешествия'],
+  },
+  {
+    email: YULIA_EMAIL,
+    password: 'yulia1234',
+    name: 'Юля',
+    birthDate: '1998-07-03',
+    city: 'Москва',
+    gender: 'female',
+    about: 'Люблю музыку, путешествия и хорошие книги.',
+    photoUrl: 'https://placehold.co/400x400?text=Yulia',
+    interests: ['Музыка', 'Путешествия', 'Книги', 'Танцы'],
+  },
+  {
+    email: 'anna@example.com',
+    password: 'anna1234',
+    name: 'Анна',
+    birthDate: '1997-02-14',
+    city: 'Санкт-Петербург',
+    gender: 'female',
+    about: 'Кино, выставки и прогулки по набережным.',
+    interests: ['Кино', 'Искусство', 'Путешествия'],
+  },
+  {
+    email: 'igor@example.com',
+    password: 'igor1234',
+    name: 'Игорь',
+    birthDate: '1993-11-21',
+    city: 'Москва',
+    gender: 'male',
+    about: 'Спортзал, игры и немного кода.',
+    interests: ['Спорт', 'Игры', 'Технологии'],
+  },
+  {
+    email: 'maria@example.com',
+    password: 'maria1234',
+    name: 'Мария',
+    birthDate: '2000-06-30',
+    city: 'Казань',
+    gender: 'female',
+    about: 'Готовлю и много гуляю с камерой.',
+    interests: ['Кулинария', 'Природа', 'Фотография'],
+  },
+  {
+    email: 'pavel@example.com',
+    password: 'pavel1234',
+    name: 'Павел',
+    birthDate: '1990-01-09',
+    city: 'Екатеринбург',
+    gender: 'male',
+    about: 'Музыка, книги и всё про технологии.',
+    interests: ['Технологии', 'Музыка', 'Книги'],
+  },
+  {
+    email: 'olga@example.com',
+    password: 'olga1234',
+    name: 'Ольга',
+    birthDate: '1996-09-17',
+    city: 'Новосибирск',
+    gender: 'female',
+    about: 'Танцую, рисую и смотрю кино.',
+    interests: ['Танцы', 'Искусство', 'Кино'],
+  },
+  {
+    email: 'sergey@example.com',
+    password: 'sergey1234',
+    name: 'Сергей',
+    birthDate: '1988-12-05',
+    city: 'Москва',
+    gender: 'male',
+    about: 'Природа, спорт и готовка на выходных.',
+    interests: ['Природа', 'Спорт', 'Кулинария'],
+  },
+];
+
+async function insertReference(db: Db, table: 'cities' | 'interests', rows: Array<[string, string]>): Promise<void> {
+  const placeholders = rows.map((_, i) => `($${i * 2 + 1}, $${i * 2 + 2})`).join(', ');
+  await db.query(
+    `INSERT INTO ${table} (name_ru, name_en) VALUES ${placeholders} ON CONFLICT DO NOTHING`,
+    rows.flat(),
+  );
+}
+
+async function upsertUser(db: Db, user: SeedUser): Promise<number> {
+  const existing = await db.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [user.email]);
+  let id = existing.rows[0]?.id;
+
+  if (id === undefined) {
+    const passwordHash = await argon2.hash(user.password, { type: argon2.argon2id });
+    const inserted = await db.query<{ id: number }>(
+      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, about, photo_url)
+       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8
+       FROM cities c
+       WHERE c.name_ru = $5
+       RETURNING id`,
+      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.about, user.photoUrl ?? null],
+    );
+    id = inserted.rows[0]?.id;
+  }
+
+  if (id === undefined) throw new Error(`failed to seed user ${user.email}`);
+
+  if (user.interests.length > 0) {
+    await db.query(
+      `INSERT INTO user_interests (user_id, interest_id)
+       SELECT $1, i.id FROM interests i WHERE i.name_ru = ANY($2::text[])
+       ON CONFLICT DO NOTHING`,
+      [id, user.interests],
+    );
+  }
+
+  return id;
+}
+
+export async function seedDemo(db: Db): Promise<void> {
+  await insertReference(db, 'cities', CITIES);
+  await insertReference(db, 'interests', INTERESTS);
+
+  for (const user of USERS) {
+    await upsertUser(db, user);
+  }
+
+  await db.query(
+    `INSERT INTO likes (from_user_id, to_user_id, is_like)
+     SELECT y.id, d.id, TRUE
+     FROM users y CROSS JOIN users d
+     WHERE y.email = $1 AND d.email = $2
+     ON CONFLICT (from_user_id, to_user_id) DO UPDATE SET is_like = TRUE`,
+    [YULIA_EMAIL, DEMO_EMAIL],
+  );
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('DATABASE_URL is not set');
+  const pool = new pg.Pool({ connectionString: databaseUrl });
+  try {
+    await seedDemo(pool);
+    console.log('seeded');
+  } finally {
+    await pool.end();
+  }
+}
