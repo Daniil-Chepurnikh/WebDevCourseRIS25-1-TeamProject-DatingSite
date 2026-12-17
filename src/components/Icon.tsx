@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+
+// Small inline icon set (no icon library). Each icon is decorative: the text next to it names the control.
+const paths = {
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+    </>
+  ),
+  heart: <path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z" />,
+  chat: <path d="M4 5h16v11H9l-5 4z" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+  filter: <path d="M4 7h16M7 12h10M10 17h4" />,
+  send: <path d="M4 12l16-8-6 16-2-7z" />,
+  shield: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
+  back: <path d="M15 6l-6 6 6 6" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16z" />,
+};
+
+export type IconName = keyof typeof paths;
+
+const iconPaths: Record<IconName, ReactNode> = paths;
+
+interface IconProps {
+  name: IconName;
+  size?: number;
+}
+
+export default function Icon({ name, size = 20 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
+}

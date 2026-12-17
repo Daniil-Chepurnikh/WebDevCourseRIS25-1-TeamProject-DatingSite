@@ -1,0 +1,64 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { seedDemo } from '../seeds/001_demo.js';
+import { pool } from '../src/db/pool.js';
+import { app, authHeader, resetDb } from './helpers.js';
+import { likeResponseSchema, matchListSchema, messageListSchema } from './schemas.js';
+
+async function tableCounts() {
+  const { rows } = await pool.query(
+    `SELECT
+       (SELECT count(*)::int FROM users) AS users,
+       (SELECT count(*)::int FROM cities) AS cities,
+       (SELECT count(*)::int FROM interests) AS interests,
+       (SELECT count(*)::int FROM likes) AS likes,
+       (SELECT count(*)::int FROM user_interests) AS user_interests`,
+  );
+  return rows[0];
+}
+
+describe('сиды', () => {
+  beforeEach(async () => {
+    await resetDb();
+    await seedDemo(pool);
+  });
+
+  it('идемпотентны: повторный прогон не создаёт дубликатов', async () => {
+    const before = await tableCounts();
+    await seedDemo(pool);
+    expect(await tableCounts()).toEqual(before);
+  });
+
+  it('demo лайкает Юлю → матч и системное сообщение', async () => {
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'demo@example.com', password: 'demo1234' })
+      .expect(200);
+    const token = login.body.token as string;
+
+    const yulia = await pool.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [
+      'yulia@example.com',
+    ]);
+    const yuliaId = yulia.rows[0]?.id;
+    expect(yuliaId).toBeDefined();
+
+    const res = await request(app)
+      .post('/api/likes')
+      .set(authHeader(token))
+      .send({ to_user_id: yuliaId, is_like: true })
+      .expect(200);
+    const body = likeResponseSchema.parse(res.body);
+    expect(body.match).not.toBeNull();
+    const matchId = body.match!.id;
+
+    const history = await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(token))
+      .expect(200);
+    const messages = messageListSchema.parse(history.body);
+    expect(messages.filter((m) => m.is_system && m.body === 'У вас взаимная симпатия')).toHaveLength(1);
+
+    const matches = await request(app).get('/api/matches').set(authHeader(token)).expect(200);
+    expect(matchListSchema.parse(matches.body).some((m) => m.id === matchId)).toBe(true);
+  });
+});

@@ -1,0 +1,117 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { pool } from '../src/db/pool.js';
+import { app, authHeader, createMatch, registerUser, resetDb } from './helpers.js';
+import { errorSchema, matchListSchema, messageListSchema, messageSchema } from './schemas.js';
+
+describe('сообщения в матче', () => {
+  beforeEach(resetDb);
+
+  it('участник отправляет сообщение, оба видят историю и превью', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+
+    const res = await request(app)
+      .post(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .send({ body: '  Привет!  ' })
+      .expect(201);
+    const message = messageSchema.parse(res.body);
+    expect(message.sender_id).toBe(a.id);
+    expect(message.is_system).toBe(false);
+    expect(message.body).toBe('Привет!');
+
+    const history = await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(b.token))
+      .expect(200);
+    const messages = messageListSchema.parse(history.body);
+    expect(messages).toHaveLength(2);
+    expect(messages[0]?.is_system).toBe(true);
+    expect(messages[1]?.body).toBe('Привет!');
+
+    const list = await request(app).get('/api/matches').set(authHeader(b.token)).expect(200);
+    const items = matchListSchema.parse(list.body);
+    expect(items[0]?.last_message?.body).toBe('Привет!');
+  });
+
+  it('не участнику → 404 и для GET, и для POST', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const c = await registerUser();
+    const matchId = await createMatch(a, b);
+
+    await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(c.token))
+      .expect(404);
+    await request(app)
+      .post(`/api/matches/${matchId}/messages`)
+      .set(authHeader(c.token))
+      .send({ body: 'Чужое' })
+      .expect(404);
+  });
+
+  it('скрытому получателю писать нельзя → 403 HIDDEN, история читается', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+    await request(app).patch('/api/me').set(authHeader(b.token)).send({ is_hidden: true }).expect(200);
+
+    const res = await request(app)
+      .post(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .send({ body: 'Ты тут?' })
+      .expect(403);
+    expect(errorSchema.parse(res.body).error.code).toBe('HIDDEN');
+
+    const history = await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .expect(200);
+    expect(messageListSchema.parse(history.body)).toHaveLength(1);
+  });
+
+  it('скрытому отправителю тоже нельзя писать', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+    await request(app).patch('/api/me').set(authHeader(a.token)).send({ is_hidden: true }).expect(200);
+
+    await request(app)
+      .post(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .send({ body: 'Привет' })
+      .expect(403);
+  });
+
+  it('заблокированному → 403 BLOCKED', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+    await pool.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)', [a.id, b.id]);
+
+    const res = await request(app)
+      .post(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .send({ body: 'Привет' })
+      .expect(403);
+    expect(errorSchema.parse(res.body).error.code).toBe('BLOCKED');
+  });
+
+  it('пустое или слишком длинное сообщение → 422', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+
+    for (const body of ['   ', 'x'.repeat(4001)]) {
+      const res = await request(app)
+        .post(`/api/matches/${matchId}/messages`)
+        .set(authHeader(a.token))
+        .send({ body })
+        .expect(422);
+      expect(res.body.error.code).toBe('VALIDATION');
+    }
+  });
+});
