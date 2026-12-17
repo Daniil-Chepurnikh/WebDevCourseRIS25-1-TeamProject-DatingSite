@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import Logo from "../components/Logo";
-import Icon from "../components/Icon";
+import { Logo } from "../components/Logo";
+import { Icon } from "../components/Icon";
 import type { IconName } from "../components/Icon";
 import { people } from "../data";
 
@@ -11,7 +11,7 @@ const steps: Array<[string, string, IconName]> = [
   ["Начните разговор", "Взаимная симпатия откроет путь к общению.", "chat"],
 ];
 
-export default function Landing() {
+export function Landing() {
   const alisa = people[0];
   const lera = people[3];
 
@@ -93,3 +93,4 @@ export default function Landing() {
     </>
   );
 }
+
