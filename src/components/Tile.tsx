@@ -7,7 +7,7 @@ interface TileProps {
   children?: ReactNode;
 }
 
-export default function Tile({ person, children }: TileProps) {
+export function Tile({ person, children }: TileProps) {
   return (
     <article className="tile">
       {person.photo ? (
@@ -27,3 +27,4 @@ export default function Tile({ person, children }: TileProps) {
     </article>
   );
 }
+

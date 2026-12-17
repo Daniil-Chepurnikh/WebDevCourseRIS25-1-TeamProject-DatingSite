@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import Logo from "./Logo";
-import Icon from "./Icon";
-import Avatar from "./Avatar";
+import { Logo } from "./Logo";
+import { Icon } from "./Icon";
+import { Avatar } from "./Avatar";
 import type { IconName } from "./Icon";
 import { me } from "../data";
 
@@ -14,7 +14,7 @@ const links: Array<[string, string, IconName, number]> = [
   ["/app/settings", "Настройки", "gear", 0],
 ];
 
-export default function Layout() {
+export function Layout() {
   // The chat page fills the whole width, so it has no page padding.
   const flush = useLocation().pathname.endsWith("/messages");
 
@@ -51,3 +51,4 @@ export default function Layout() {
     </div>
   );
 }
+
