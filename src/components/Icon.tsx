@@ -40,7 +40,7 @@ interface IconProps {
   size?: number;
 }
 
-export default function Icon({ name, size = 20 }: IconProps) {
+export function Icon({ name, size = 20 }: IconProps) {
   return (
     <svg
       width={size}
@@ -57,3 +57,4 @@ export default function Icon({ name, size = 20 }: IconProps) {
     </svg>
   );
 }
+

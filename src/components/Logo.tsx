@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import Icon from "./Icon";
+import { Icon } from "./Icon";
 
-export default function Logo() {
+export function Logo() {
   return (
     <Link to="/" className="logo">
       <span className="logo-mark">
@@ -11,3 +11,4 @@ export default function Logo() {
     </Link>
   );
 }
+
