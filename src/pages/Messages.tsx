@@ -6,7 +6,11 @@ import Icon from "../components/Icon";
 import { people, firstChats } from "../data";
 import type { Chat, Message, Person } from "../data";
 
-const now = () => new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+const now = () =>
+  new Date().toLocaleTimeString("ru-RU", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 function byId(id: number): Person | undefined {
   return people.find((p) => p.id === id);
@@ -21,12 +25,22 @@ export default function Messages() {
   // A link from "Симпатии" opens the chat with ?with=<id>
   const wanted = Number(params.get("with"));
   const activeId = byId(wanted) ? wanted : (chats[0]?.id ?? people[0].id);
-  const active: Chat = chats.find((c) => c.id === activeId) ?? { id: activeId, unread: 0, messages: [] };
+  const active: Chat = chats.find((c) => c.id === activeId) ?? {
+    id: activeId,
+    unread: 0,
+    messages: [],
+  };
   const person = byId(activeId) ?? people[0];
 
+  // Spec: search runs over the whole conversation text, not just the last message.
   const visible = chats.filter((c) => {
-    const last = c.messages.at(-1)?.text ?? "";
-    return ((byId(c.id)?.name ?? "") + last).toLowerCase().includes(search.toLowerCase());
+    const name = (byId(c.id)?.name ?? "").toLowerCase();
+    const body = c.messages
+      .map((m) => m.text)
+      .join(" ")
+      .toLowerCase();
+    const query = search.trim().toLowerCase();
+    return !query || name.includes(query) || body.includes(query);
   });
 
   function open(id: number) {
@@ -44,7 +58,9 @@ export default function Messages() {
 
     setChats(
       exists
-        ? chats.map((c) => (c.id === activeId ? { ...c, messages: [...c.messages, item] } : c))
+        ? chats.map((c) =>
+            c.id === activeId ? { ...c, messages: [...c.messages, item] } : c,
+          )
         : [{ id: activeId, unread: 0, messages: [item] }, ...chats],
     );
     setText("");
@@ -67,7 +83,12 @@ export default function Messages() {
             const last = c.messages.at(-1);
             return (
               <li key={c.id}>
-                <button type="button" className="dialog" aria-current={c.id === activeId} onClick={() => open(c.id)}>
+                <button
+                  type="button"
+                  className="dialog"
+                  aria-current={c.id === activeId}
+                  onClick={() => open(c.id)}
+                >
                   <Avatar person={p} size={48} />
                   <span className="dialog-text">
                     <strong>{p.name}</strong>
@@ -76,7 +97,10 @@ export default function Messages() {
                   <span className="dialog-meta small muted">
                     {last?.time}
                     {c.unread > 0 && (
-                      <span className="badge" aria-label={`непрочитанных: ${c.unread}`}>
+                      <span
+                        className="badge"
+                        aria-label={`непрочитанных: ${c.unread}`}
+                      >
                         {c.unread}
                       </span>
                     )}
@@ -86,7 +110,9 @@ export default function Messages() {
             );
           })}
         </ul>
-        <p className="muted small center">{visible.length ? "Это все диалоги" : "Диалогов не найдено"}</p>
+        <p className="muted small center">
+          {visible.length ? "Это все диалоги" : "Диалогов не найдено"}
+        </p>
       </section>
 
       <section className="thread" aria-label={`Диалог с ${person.name}`}>
@@ -94,7 +120,9 @@ export default function Messages() {
           <Avatar person={person} size={40} />
           <div>
             <strong>{person.name}</strong>
-            <p className="small muted">{person.online ? "сейчас онлайн" : "не в сети"}</p>
+            <p className="small muted">
+              {person.online ? "сейчас онлайн" : "не в сети"}
+            </p>
           </div>
         </header>
 
