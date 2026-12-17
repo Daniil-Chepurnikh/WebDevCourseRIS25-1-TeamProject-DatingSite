@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import Icon from "../components/Icon";
-import Tile from "../components/Tile";
+import { Icon } from "../components/Icon";
+import { Tile } from "../components/Tile";
 import { me, people, cities, interestOptions, goals, genders, is_possible } from "../data";
 import type { Filters } from "../data";
 
@@ -49,7 +49,7 @@ const viewOptions: Array<[View, string]> = [
   ["feed", "Лента"],
 ];
 
-export default function Dating() {
+export function Dating() {
   const [applied, setApplied] = useState<Filters>(start);
   const [draft, setDraft] = useState<Filters>(start);
   const [showFilters, setShowFilters] = useState(false);
