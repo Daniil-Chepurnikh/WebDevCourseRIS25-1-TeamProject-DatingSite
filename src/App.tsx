@@ -1,12 +1,12 @@
 import { Routes, Route } from "react-router-dom";
-import Layout from "./components/Layout";
-import Landing from "./pages/Landing";
-import Auth from "./pages/Auth";
-import Dating from "./pages/Dating";
-import Likes from "./pages/Likes";
-import Messages from "./pages/Messages";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
+import { Layout } from "./components/Layout";
+import { Landing } from "./pages/Landing";
+import { Auth } from "./pages/Auth";
+import { Dating } from "./pages/Dating";
+import { Likes } from "./pages/Likes";
+import { Messages } from "./pages/Messages";
+import { Profile } from "./pages/Profile";
+import { Settings } from "./pages/Settings";
 
 export default function App() {
   return (
@@ -24,3 +24,4 @@ export default function App() {
     </Routes>
   );
 }
+

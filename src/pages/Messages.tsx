@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import Avatar from "../components/Avatar";
-import Icon from "../components/Icon";
+import { Avatar } from "../components/Avatar";
+import { Icon } from "../components/Icon";
 import { people, firstChats } from "../data";
 import type { Chat, Message, Person } from "../data";
 
@@ -12,7 +12,7 @@ function byId(id: number): Person | undefined {
   return people.find((p) => p.id === id);
 }
 
-export default function Messages() {
+export function Messages() {
   const [params, setParams] = useSearchParams();
   const [chats, setChats] = useState<Chat[]>(firstChats);
   const [search, setSearch] = useState("");
@@ -127,3 +127,4 @@ export default function Messages() {
     </div>
   );
 }
+

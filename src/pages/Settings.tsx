@@ -33,7 +33,7 @@ const groups: SettingGroup[] = [
   },
 ];
 
-export default function Settings() {
+export function Settings() {
   const navigate = useNavigate();
   const [values, setValues] = useState<Record<SettingsKey, boolean>>({
     online: true,
@@ -102,3 +102,4 @@ export default function Settings() {
     </>
   );
 }
+

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { FormEvent, InputHTMLAttributes } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Logo from "../components/Logo";
-import Icon from "../components/Icon";
-import Avatar from "../components/Avatar";
+import { Logo } from "../components/Logo";
+import { Icon } from "../components/Icon";
+import { Avatar } from "../components/Avatar";
 import { people } from "../data";
 
 export type AuthMode = "login" | "register";
@@ -44,7 +44,7 @@ interface AuthProps {
   mode: AuthMode;
 }
 
-export default function Auth({ mode }: AuthProps) {
+export function Auth({ mode }: AuthProps) {
   const isRegister = mode === "register";
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -113,3 +113,4 @@ export default function Auth({ mode }: AuthProps) {
     </div>
   );
 }
+

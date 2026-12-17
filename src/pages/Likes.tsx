@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
-import Avatar from "../components/Avatar";
-import Tile from "../components/Tile";
-import Icon from "../components/Icon";
+import { Avatar } from "../components/Avatar";
+import { Tile } from "../components/Tile";
+import { Icon } from "../components/Icon";
 import { people } from "../data";
 
 const liked = people.filter((p) => p.liked);
 const fresh = liked.filter((p) => p.isNew);
 
-export default function Likes() {
+export function Likes() {
   return (
     <>
       <header className="page-head">
@@ -48,3 +48,4 @@ export default function Likes() {
     </>
   );
 }
+
