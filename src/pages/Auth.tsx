@@ -8,11 +8,30 @@ import { people } from "../data";
 
 export type AuthMode = "login" | "register";
 
-function isAdult(birth: string | undefined): boolean {
-  if (!birth) return false;
-  const limit = new Date();
-  limit.setFullYear(limit.getFullYear() - 18);
-  return new Date(birth).getTime() <= limit.getTime();
+// Age in full years from a calendar birth date, or null if the date is invalid.
+function ageAt(birth: string | undefined, today = new Date()): number | null {
+  if (!birth) return null;
+  const date = new Date(birth);
+  if (Number.isNaN(date.getTime())) return null;
+  let age = today.getFullYear() - date.getFullYear();
+  const monthDiff = today.getMonth() - date.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < date.getDate()))
+    age--;
+  return age;
+}
+
+// The spec allows signing up from 18 to 100 years old, inclusive.
+function isAllowedAge(birth: string | undefined): boolean {
+  const age = ageAt(birth);
+  return age !== null && age >= 18 && age <= 100;
+}
+
+// Demo rule: the domain must contain a dot (demo@example.ru is fine, demo@example is not).
+function isPlausibleEmail(email: string): boolean {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return false;
+  const labels = domain.split(".");
+  return labels.length >= 2 && labels.every((label) => label.length > 0);
 }
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -51,11 +70,19 @@ export function Auth({ mode }: AuthProps) {
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget)) as AuthFormData;
+    const data = Object.fromEntries(
+      new FormData(e.currentTarget),
+    ) as AuthFormData;
     const password = String(data.password ?? "");
 
-    if (password.length < 8) return setError("Пароль должен быть не короче 8 символов");
-    if (isRegister && !isAdult(data.birth)) return setError("Регистрация доступна только с 18 лет");
+    if (password.length < 8)
+      return setError("Пароль должен быть не короче 8 символов");
+    if (isRegister && !isPlausibleEmail(String(data.email ?? "")))
+      return setError(
+        "Проверьте адрес: он должен содержать @ и домен с точкой, например name@example.ru",
+      );
+    if (isRegister && !isAllowedAge(data.birth))
+      return setError("Регистрация доступна с 18 до 100 лет");
 
     navigate("/app"); // TODO: replace with a real request to the server
   }
@@ -71,7 +98,9 @@ export function Auth({ mode }: AuthProps) {
             ))}
           </div>
           <p className="auth-title">Найди того, с кем будешь собой.</p>
-          <p className="muted">Тысячи людей уже нашли тех, с кем хочется быть ближе.</p>
+          <p className="muted">
+            Тысячи людей уже нашли тех, с кем хочется быть ближе.
+          </p>
         </div>
       </aside>
 
@@ -81,12 +110,41 @@ export function Auth({ mode }: AuthProps) {
             <Icon name="back" size={16} /> На главную
           </Link>
           <h1>{isRegister ? "Создайте профиль" : "С возвращением"}</h1>
-          <p className="muted">{isRegister ? "Пара минут — и можно начинать знакомиться" : "Войдите, чтобы продолжить общение"}</p>
+          <p className="muted">
+            {isRegister
+              ? "Пара минут — и можно начинать знакомиться"
+              : "Войдите, чтобы продолжить общение"}
+          </p>
 
-          {isRegister && <Field label="Имя" name="name" placeholder="Как вас зовут?" autoComplete="given-name" />}
-          <Field label="Электронная почта" name="email" type="email" placeholder="name@example.ru" autoComplete="email" />
-          {isRegister && <Field label="Телефон" name="phone" type="tel" placeholder="+7 999 000-00-00" autoComplete="tel" />}
-          {isRegister && <Field label="Дата рождения" hint="18+" name="birth" type="date" />}
+          {isRegister && (
+            <Field
+              label="Имя"
+              name="name"
+              placeholder="Как вас зовут?"
+              autoComplete="given-name"
+            />
+          )}
+          <Field
+            label="Электронная почта"
+            name="email"
+            type="email"
+            placeholder="name@example.ru"
+            autoComplete="email"
+          />
+          {isRegister && (
+            <Field
+              label="Телефон"
+              hint="необязательно"
+              name="phone"
+              type="tel"
+              required={false}
+              placeholder="+7 999 000-00-00"
+              autoComplete="tel"
+            />
+          )}
+          {isRegister && (
+            <Field label="Дата рождения" hint="18+" name="birth" type="date" />
+          )}
           <Field
             label="Пароль"
             name="password"
@@ -106,7 +164,9 @@ export function Auth({ mode }: AuthProps) {
 
           <p className="muted center">
             {isRegister ? "Уже есть профиль? " : "Ещё нет профиля? "}
-            <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Войти" : "Создать"}</Link>
+            <Link to={isRegister ? "/login" : "/register"}>
+              {isRegister ? "Войти" : "Создать"}
+            </Link>
           </p>
         </form>
       </main>
