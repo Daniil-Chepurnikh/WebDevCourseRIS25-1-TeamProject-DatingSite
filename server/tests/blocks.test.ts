@@ -89,4 +89,16 @@ describe('DELETE /api/blocks/:blocked_id', () => {
     expect(await count('blocks')).toBe(0);
     expect(await count('matches')).toBe(0);
   });
+
+  it('повторное снятие несуществующего блока идемпотентно', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+
+    const res = await request(app)
+      .delete(`/api/blocks/${b.id}`)
+      .set(authHeader(a.token))
+      .expect(200);
+    expect(res.body).toEqual({ blocked: false });
+    expect(await count('blocks')).toBe(0);
+  });
 });

@@ -101,4 +101,24 @@ describe('POST /api/likes', () => {
     const res = await likeUser(a, b).expect(403);
     expect(errorSchema.parse(res.body).error.code).toBe('BLOCKED');
   });
+
+  it('одновременные встречные лайки создают один матч', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+
+    const responses = await Promise.all([likeUser(a, b), likeUser(b, a)]);
+    expect(responses.every((res) => res.status === 200)).toBe(true);
+    expect(await countMatches()).toBe(1);
+    expect(await countSystemMessages()).toBe(1);
+  });
+
+  it('дизлайк может заменить предыдущее одностороннее решение', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+
+    await likeUser(a, b).expect(200);
+    const changed = await likeUser(a, b, false).expect(200);
+    expect(changed.body).toMatchObject({ liked: true, is_like: false, match: null });
+    expect(await countMatches()).toBe(0);
+  });
 });

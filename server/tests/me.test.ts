@@ -48,6 +48,55 @@ describe('PATCH /api/me', () => {
       .expect(422);
     expect(errorSchema.parse(res.body).error.code).toBe('VALIDATION');
   });
+
+  it('обновляет настройки стрел, фото и необязательные поля', async () => {
+    const user = await registerUser();
+    const res = await request(app)
+      .patch('/api/me')
+      .set(authHeader(user.token))
+      .send({
+        accept_cupid_arrows: false,
+        phone: '+79991112233',
+        photo_url: '/test-avatar.png',
+        quote: 'Короткая цитата',
+        looking_for: 'interests',
+      })
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      accept_cupid_arrows: false,
+      phone: '+79991112233',
+      photo_url: '/test-avatar.png',
+      quote: 'Короткая цитата',
+      looking_for: 'interests',
+    });
+  });
+
+  it('город null очищает город, пустой массив интересов очищает интересы', async () => {
+    const user = await registerUser({ city_id: CITY.moscow, interest_ids: [INTEREST.music] });
+    const res = await request(app)
+      .patch('/api/me')
+      .set(authHeader(user.token))
+      .send({ city_id: null, interest_ids: [] })
+      .expect(200);
+
+    expect(res.body.city).toBeNull();
+    expect(res.body.interests).toEqual([]);
+  });
+
+  it('невалидный телефон и неизвестный интерес отклоняются', async () => {
+    const user = await registerUser();
+    await request(app)
+      .patch('/api/me')
+      .set(authHeader(user.token))
+      .send({ phone: '89991112233' })
+      .expect(422);
+    await request(app)
+      .patch('/api/me')
+      .set(authHeader(user.token))
+      .send({ interest_ids: [999] })
+      .expect(422);
+  });
 });
 
 describe('POST /api/me/heartbeat', () => {

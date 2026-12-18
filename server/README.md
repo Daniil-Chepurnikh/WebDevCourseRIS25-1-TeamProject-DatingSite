@@ -47,6 +47,7 @@ yarn dev                    # http://localhost:3000
 | `yarn migrate` | Накатить миграции |
 | `yarn seed` | Заполнить демо-данными |
 | `yarn test` | Весь набор тестов |
+| `yarn test:coverage` | Тесты с отчётом покрытия в `coverage/` |
 
 ## Тесты
 
@@ -55,6 +56,8 @@ yarn test
 ```
 
 `tests/globalSetup.ts` создаёт тестовую БД при необходимости и накатывает миграции; перед каждым тестом выполняется `TRUNCATE ... RESTART IDENTITY CASCADE`. Нужен запущенный PostgreSQL и корректный `TEST_DATABASE_URL` (по умолчанию `postgres://blizko:blizko@127.0.0.1:5432/blizko_test`).
+
+Для расчёта покрытия запустите `yarn test:coverage`. Отчёт отображается в терминале и сохраняется в форматах HTML и JSON Summary в каталоге `coverage/`.
 
 ## API
 

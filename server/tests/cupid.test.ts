@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pool } from '../src/db/pool.js';
-import { app, authHeader, createMatch, registerUser, resetDb } from './helpers.js';
+import { app, authHeader, createMatch, likeUser, registerUser, resetDb } from './helpers.js';
 import { matchListSchema, messageListSchema } from './schemas.js';
 
 function send(userId: number, token: string, toUserId: number, body = 'Привет!)') {
@@ -140,5 +140,66 @@ describe('Стрелы Купидона', () => {
 
     const discover = await request(app).get('/api/discover').set(authHeader(a.token)).expect(200);
     expect(discover.body.items).toHaveLength(0);
+  });
+
+  it('hidden и несуществующие пользователи недоступны для стрелы', async () => {
+    const sender = await registerUser();
+    const hidden = await registerUser();
+    await request(app)
+      .patch('/api/me')
+      .set(authHeader(hidden.token))
+      .send({ is_hidden: true })
+      .expect(200);
+
+    await send(sender.id, sender.token, hidden.id).expect(404);
+    await send(sender.id, sender.token, 999999).expect(404);
+  });
+
+  it('чужой ответ на заявку отклоняется, а заявка сохраняется в pending', async () => {
+    const sender = await registerUser();
+    const recipient = await registerUser();
+    const outsider = await registerUser();
+    await send(sender.id, sender.token, recipient.id).expect(201);
+    const arrowId = (await cupid(recipient.token).expect(200)).body.incoming[0].id as number;
+
+    await request(app)
+      .post(`/api/cupid/${arrowId}/accept`)
+      .set(authHeader(outsider.token))
+      .expect(404);
+
+    const incoming = (await cupid(recipient.token).expect(200)).body.incoming;
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0].status).toBe('pending');
+  });
+
+  it('одновременное принятие стрелы и взаимные лайки создают один матч', async () => {
+    const sender = await registerUser();
+    const recipient = await registerUser();
+    await send(sender.id, sender.token, recipient.id).expect(201);
+    const arrowId = (await cupid(recipient.token).expect(200)).body.incoming[0].id as number;
+
+    const responses = await Promise.all([
+      request(app)
+        .post(`/api/cupid/${arrowId}/accept`)
+        .set(authHeader(recipient.token))
+        .expect(200),
+      likeUser(sender, recipient).expect(200),
+      likeUser(recipient, sender).expect(200),
+    ]);
+    expect(responses).toHaveLength(3);
+
+    const { rows: matchRows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM matches',
+    );
+    const { rows: messageRows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM messages WHERE is_system = TRUE',
+    );
+    const { rows: arrowRows } = await pool.query<{ match_id: number }>(
+      'SELECT match_id FROM cupid_arrows WHERE id = $1',
+      [arrowId],
+    );
+    expect(matchRows[0]?.count).toBe(1);
+    expect(messageRows[0]?.count).toBe(1);
+    expect(arrowRows[0]?.match_id).not.toBeNull();
   });
 });

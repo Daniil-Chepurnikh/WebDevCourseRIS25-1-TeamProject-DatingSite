@@ -175,6 +175,8 @@ export async function respondToArrow(userId: number, arrowId: number, accept: bo
 
     const a = Math.min(userId, arrow.from_user_id);
     const b = Math.max(userId, arrow.from_user_id);
+    await c.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [a, b]);
+
     const created = await c.query<{ id: number }>(
       `INSERT INTO matches (user_a_id, user_b_id)
        VALUES ($1, $2)
@@ -182,9 +184,16 @@ export async function respondToArrow(userId: number, arrowId: number, accept: bo
        RETURNING id`,
       [a, b],
     );
-    const matchId = created.rows[0]?.id;
+    let matchId = created.rows[0]?.id ?? null;
+    if (matchId === null) {
+      const existing = await c.query<{ id: number }>(
+        'SELECT id FROM matches WHERE user_a_id = $1 AND user_b_id = $2',
+        [a, b],
+      );
+      matchId = existing.rows[0]?.id ?? null;
+    }
 
-    if (matchId !== undefined) {
+    if (created.rows[0] !== undefined && matchId !== null) {
       await c.query(
         `INSERT INTO messages (match_id, sender_id, body, is_system)
          VALUES ($1, $2, $3, TRUE)`,
@@ -195,9 +204,9 @@ export async function respondToArrow(userId: number, arrowId: number, accept: bo
     await c.query(
       `UPDATE cupid_arrows SET status = 'accepted', responded_at = now(), match_id = COALESCE($2, match_id)
        WHERE id = $1`,
-      [arrowId, matchId ?? null],
+      [arrowId, matchId],
     );
 
-    return { status: 'accepted' as const, match: matchId !== undefined ? { id: matchId } : null };
+    return { status: 'accepted' as const, match: matchId !== null ? { id: matchId } : null };
   });
 }
