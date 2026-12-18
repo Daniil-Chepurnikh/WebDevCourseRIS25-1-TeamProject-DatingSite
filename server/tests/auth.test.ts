@@ -1,7 +1,7 @@
 import { format, subYears } from 'date-fns';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { app, registerUser, resetDb } from './helpers.js';
+import { app, authHeader, registerUser, resetDb } from './helpers.js';
 import { authResponseSchema, errorSchema } from './schemas.js';
 
 let seq = 0;
@@ -82,6 +82,53 @@ describe('POST /api/auth/register', () => {
       .send(registerBody({ password: 'short' }))
       .expect(422);
     expect(res.body.error.code).toBe('VALIDATION');
+  });
+
+  it('отклоняет несуществующую дату, отсутствующие поля и неизвестные справочники', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send(registerBody({ birth_date: '2024-02-30' }))
+      .expect(422);
+    await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'missing@example.com', password: 'password123' })
+      .expect(422);
+    await request(app)
+      .post('/api/auth/register')
+      .send(registerBody({ city_id: 999 }))
+      .expect(422);
+    await request(app)
+      .post('/api/auth/register')
+      .send(registerBody({ interest_ids: [999] }))
+      .expect(422);
+  });
+
+  it('сохраняет необязательные поля анкеты и нормализует набор интересов', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send(registerBody({
+        phone: '+79991234567',
+        city_id: 1,
+        gender: 'female',
+        about: 'Учебная анкетная информация',
+        quote: 'Открыта к общению',
+        looking_for: 'friends',
+        photo_url: null,
+        interest_ids: [3, 3, 4],
+      }))
+      .expect(201);
+
+    expect(res.body.user.id).toBeGreaterThan(0);
+    const me = await request(app).get('/api/me').set(authHeader(res.body.token)).expect(200);
+    expect(me.body).toMatchObject({
+      phone: '+79991234567',
+      gender: 'female',
+      about: 'Учебная анкетная информация',
+      quote: 'Открыта к общению',
+      looking_for: 'friends',
+      city: { id: 1 },
+    });
+    expect(me.body.interests.map((item: { id: number }) => item.id)).toEqual([3, 4]);
   });
 });
 
