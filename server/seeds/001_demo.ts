@@ -39,6 +39,7 @@ interface SeedUser {
   city: string;
   gender: 'male' | 'female' | 'other';
   about: string;
+  quote: string;
   photoUrl?: string;
   interests: string[];
 }
@@ -52,6 +53,7 @@ const USERS: SeedUser[] = [
     city: 'Москва',
     gender: 'male',
     about: 'Демо-пользователь для проверки сайта.',
+    quote: 'Люблю находить общие интересы.',
     interests: ['Спорт', 'Кино', 'Музыка', 'Путешествия'],
   },
   {
@@ -62,6 +64,7 @@ const USERS: SeedUser[] = [
     city: 'Москва',
     gender: 'female',
     about: 'Люблю музыку, путешествия и хорошие книги.',
+    quote: 'Хорошая музыка всегда рядом.',
     photoUrl: 'https://placehold.co/400x400?text=Yulia',
     interests: ['Музыка', 'Путешествия', 'Книги', 'Танцы'],
   },
@@ -73,6 +76,7 @@ const USERS: SeedUser[] = [
     city: 'Санкт-Петербург',
     gender: 'female',
     about: 'Кино, выставки и прогулки по набережным.',
+    quote: 'Искусство делает город ближе.',
     interests: ['Кино', 'Искусство', 'Путешествия'],
   },
   {
@@ -83,6 +87,7 @@ const USERS: SeedUser[] = [
     city: 'Москва',
     gender: 'male',
     about: 'Спортзал, игры и немного кода.',
+    quote: 'Люблю командные игры.',
     interests: ['Спорт', 'Игры', 'Технологии'],
   },
   {
@@ -93,6 +98,7 @@ const USERS: SeedUser[] = [
     city: 'Казань',
     gender: 'female',
     about: 'Готовлю и много гуляю с камерой.',
+    quote: 'В кадре всегда есть история.',
     interests: ['Кулинария', 'Природа', 'Фотография'],
   },
   {
@@ -103,6 +109,7 @@ const USERS: SeedUser[] = [
     city: 'Екатеринбург',
     gender: 'male',
     about: 'Музыка, книги и всё про технологии.',
+    quote: 'Лучшие идеи рождаются в разговоре.',
     interests: ['Технологии', 'Музыка', 'Книги'],
   },
   {
@@ -113,6 +120,7 @@ const USERS: SeedUser[] = [
     city: 'Новосибирск',
     gender: 'female',
     about: 'Танцую, рисую и смотрю кино.',
+    quote: 'Движение и творчество вдохновляют.',
     interests: ['Танцы', 'Искусство', 'Кино'],
   },
   {
@@ -123,6 +131,7 @@ const USERS: SeedUser[] = [
     city: 'Москва',
     gender: 'male',
     about: 'Природа, спорт и готовка на выходных.',
+    quote: 'На природе я чувствую себя дома.',
     interests: ['Природа', 'Спорт', 'Кулинария'],
   },
 ];
@@ -142,12 +151,12 @@ async function upsertUser(db: Db, user: SeedUser): Promise<number> {
   if (id === undefined) {
     const passwordHash = await argon2.hash(user.password, { type: argon2.argon2id });
     const inserted = await db.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, about, photo_url)
-       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8
+      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, about, quote, photo_url)
+       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9
        FROM cities c
        WHERE c.name_ru = $5
        RETURNING id`,
-      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.about, user.photoUrl ?? null],
+      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.about, user.quote, user.photoUrl ?? null],
     );
     id = inserted.rows[0]?.id;
   }
