@@ -19,10 +19,10 @@ cp .env.example .env
 # отредактируйте DATABASE_URL / TEST_DATABASE_URL / JWT_SECRET
 
 docker compose up -d db      # PostgreSQL 16, если есть Docker
-npm install
-npm run migrate             # migrations/*.sql, учёт в schema_migrations
-npm run seed                # идемпотентные демо-данные
-npm run dev                 # http://localhost:3000
+yarn install
+yarn migrate               # migrations/*.sql, учёт в schema_migrations
+yarn seed                  # идемпотентные демо-данные
+yarn dev                   # http://localhost:3000
 ```
 
 Если Docker недоступен, подойдёт любой локальный PostgreSQL 16+: создайте БД `blizko` и `blizko_test` и укажите их в `.env`.
@@ -32,7 +32,7 @@ npm run dev                 # http://localhost:3000
 | Переменная | Назначение |
 | --- | --- |
 | `DATABASE_URL` | Основная БД |
-| `TEST_DATABASE_URL` | Тестовая БД (создаётся автоматически при `npm test`, если её нет) |
+| `TEST_DATABASE_URL` | Тестовая БД (создаётся автоматически при `yarn test`, если её нет) |
 | `JWT_SECRET` | Секрет подписи JWT (не коммитить) |
 | `PORT` | Порт API (по умолчанию 3000) |
 | `CORS_ORIGIN` | Origin фронтенда (по умолчанию `http://localhost:5173`) |
@@ -41,17 +41,17 @@ npm run dev                 # http://localhost:3000
 
 | Команда | Что делает |
 | --- | --- |
-| `npm run dev` | Запуск с `tsx watch` |
-| `npm run build` / `npm start` | Сборка в `dist/` и запуск |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run migrate` | Накатить миграции |
-| `npm run seed` | Заполнить демо-данными |
-| `npm test` | Весь набор тестов |
+| `yarn dev` | Запуск с `tsx watch` |
+| `yarn build` / `yarn start` | Сборка в `dist/` и запуск |
+| `yarn typecheck` | `tsc --noEmit` |
+| `yarn migrate` | Накатить миграции |
+| `yarn seed` | Заполнить демо-данными |
+| `yarn test` | Весь набор тестов |
 
 ## Тесты
 
 ```bash
-npm test
+yarn test
 ```
 
 `tests/globalSetup.ts` создаёт тестовую БД при необходимости и накатывает миграции; перед каждым тестом выполняется `TRUNCATE ... RESTART IDENTITY CASCADE`. Нужен запущенный PostgreSQL и корректный `TEST_DATABASE_URL` (по умолчанию `postgres://blizko:blizko@127.0.0.1:5432/blizko_test`).

@@ -64,7 +64,7 @@
 
 Установлен `React` 18. Приложение одностраничное: точка входа `src/main.tsx` монтирует `App` в `#root`. Компоненты разделены на `src/components/` (Avatar, Icon, Layout, Logo, Tile) и `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings).
 
-Демо-данные анкет вынесены в `src/data.ts` с типизированными интерфейсами (`Person`, `Chat`, `Filters` и др.).
+Демо-данные анкет вынесены в `src/data.ts` с типизированными интерфейсами (`Person`, `Chat`, `Filters` и др.). Анкеты могут содержать короткую цитату и знак зодиака, который вычисляется из даты рождения.
 
 > [!IMPORTANT]
 > ✅ **Строгая типизация** во всех файлах: включены `strict`, `noUnusedLocals`, `noUnusedParameters`. Проверка типов — обязательная часть сборки.
@@ -128,10 +128,10 @@ cp .env.example .env
 # отредактируйте DATABASE_URL / TEST_DATABASE_URL / JWT_SECRET
 
 docker compose up -d db      # PostgreSQL 16, если есть Docker
-npm install
-npm run migrate             # миграции, учёт в schema_migrations
-npm run seed                # идемпотентные демо-данные
-npm run dev                 # http://localhost:3000
+yarn install
+yarn migrate               # миграции, учёт в schema_migrations
+yarn seed                  # идемпотентные демо-данные
+yarn dev                   # http://localhost:3000
 ```
 
 Если Docker недоступен, подойдёт любой локальный PostgreSQL 16+: создайте БД `blizko` и `blizko_test` и укажите их в `.env`.
@@ -174,7 +174,7 @@ npm run dev                 # http://localhost:3000
 
 ### 📦 Пакетный менеджер
 
-Выбран `yarn` — он зафиксирован в `yarn.lock` и соответствует правилам репозитория (`AGENTS.md`). В репозитории также присутствует `package-lock.json`, который используется CI-джобой для воспроизводимой установки; приведение к одному менеджеру — задача следующего этапа.
+Выбран `yarn` — он зафиксирован в `yarn.lock` и соответствует правилам репозитория (`AGENTS.md`). Все команды установки, сборки и тестирования выполняются через Yarn Workspaces.
 
 ### 🟢 Node.js
 
@@ -192,8 +192,8 @@ npm run dev                 # http://localhost:3000
 
 GitHub Actions (`.github/workflows/ci.yml`) запускается на push и pull request в `main` и проверяет обе части:
 
-- 🖥️ **frontend**: `npm ci`, `typecheck`, `build`;
-- ⚙️ **server**: `npm ci`, `typecheck`, `npm test` на сервис-контейнере PostgreSQL 16.
+- 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build`;
+- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn test` на сервис-контейнере PostgreSQL 16.
 
 ## 🧪 Тестирование
 
@@ -206,8 +206,8 @@ GitHub Actions (`.github/workflows/ci.yml`) запускается на push и 
 
 ```bash
 cd server
-npm test            # весь набор
-npm run test:watch  # режим наблюдения
+yarn test            # весь набор
+yarn test:watch      # режим наблюдения
 ```
 
 > [!NOTE]
