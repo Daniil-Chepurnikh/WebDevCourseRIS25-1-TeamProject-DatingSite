@@ -181,7 +181,7 @@ yarn dev                    # http://localhost:3000
 
 ### 📦 Пакетный менеджер
 
-Используется `yarn` (`yarn.lock` в корне и в `server/`), как требует `AGENTS.md`. CI тоже работает через `yarn install --frozen-lockfile`. Старые `package-lock.json` остались в репозитории от предыдущего этапа и больше не используются.
+Используется `yarn` (`yarn.lock` в корне и в `server/`), как требует `AGENTS.md`. CI тоже работает через `yarn install --frozen-lockfile`. Старые `package-lock.json` удалены, чтобы не смешивать менеджеры пакетов и не получать предупреждение при установке.
 
 ### 🟢 Node.js
 
