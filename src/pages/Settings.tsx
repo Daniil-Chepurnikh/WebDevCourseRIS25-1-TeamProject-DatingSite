@@ -1,25 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api, apiMessage, patch, post } from "../api";
+import type { Me } from "../api";
 
-type SettingsKey = "online" | "distance" | "search" | "matches" | "messages";
+type SettingsKey = "online" | "distance" | "search" | "matches" | "messages" | "cupid";
 
 interface SettingGroup {
   id: string;
   title: string;
   hint: string;
-  items: Array<[SettingsKey, string, string]>;
+  items: Array<[SettingsKey, string, string, boolean?]>;
 }
 
-// [key, label, hint]
 const groups: SettingGroup[] = [
   {
     id: "privacy",
     title: "Приватность",
     hint: "Выберите, что видят другие пользователи",
     items: [
-      ["online", "Показывать мой онлайн-статус", "Можно изменить в любое время"],
-      ["distance", "Показывать расстояние до меня", "Можно изменить в любое время"],
+      ["online", "Показывать мой онлайн-статус", "Пока доступно только для других пользователей", true],
+      ["distance", "Показывать расстояние до меня", "Пока недоступно", true],
       ["search", "Показывать профиль в поиске", "Вашу анкету смогут находить новые люди"],
+      ["cupid", "Принимать Стрелы Купидона", "Другие смогут отправить вам короткое сообщение без лайка"],
     ],
   },
   {
@@ -27,8 +29,8 @@ const groups: SettingGroup[] = [
     title: "Уведомления",
     hint: "Только то, что действительно важно",
     items: [
-      ["matches", "Новые симпатии и совпадения", "Push-уведомления и почта"],
-      ["messages", "Новые сообщения", "Push-уведомления и почта"],
+      ["matches", "Новые симпатии и совпадения", "Пока недоступно", true],
+      ["messages", "Новые сообщения", "Пока недоступно", true],
     ],
   },
 ];
@@ -38,15 +40,60 @@ export function Settings() {
   const [values, setValues] = useState<Record<SettingsKey, boolean>>({
     online: true,
     distance: true,
-    search: false,
+    search: true,
+    cupid: true,
     matches: true,
-    messages: false,
+    messages: true,
   });
-  const [saved, setSaved] = useState(false);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api<Me>("/me")
+      .then((me) => {
+        if (active)
+          setValues((current) => ({
+            ...current,
+            search: !me.is_hidden,
+            cupid: me.accept_cupid_arrows,
+          }));
+      })
+      .catch((error: unknown) => {
+        if (active) setStatus(apiMessage(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function toggle(key: SettingsKey) {
-    setValues({ ...values, [key]: !values[key] });
-    setSaved(false);
+    setValues((current) => ({ ...current, [key]: !current[key] }));
+    setStatus("");
+  }
+
+  async function save() {
+    setBusy(true);
+    setStatus("");
+    try {
+      await patch("/me", {
+        is_hidden: !values.search,
+        accept_cupid_arrows: values.cupid,
+      });
+      setStatus("Изменения сохранены");
+    } catch (error) {
+      setStatus(apiMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    try {
+      await post("/auth/logout");
+    } finally {
+      navigate("/login", { replace: true });
+    }
   }
 
   return (
@@ -70,36 +117,37 @@ export function Settings() {
         <div>
           {groups.map((g) => (
             <section key={g.id} id={g.id} className="panel" aria-labelledby={`${g.id}-title`}>
-              <h2 id={`${g.id}-title`} className="h-small">
-                {g.title}
-              </h2>
+              <h2 id={`${g.id}-title`} className="h-small">{g.title}</h2>
               <p className="muted small">{g.hint}</p>
-              {g.items.map(([key, label, hint]) => (
+              {g.items.map(([key, label, hint, disabled]) => (
                 <label key={key} className="row">
                   <span>
                     <strong>{label}</strong>
                     <span className="small muted block">{hint}</span>
                   </span>
-                  <input type="checkbox" role="switch" checked={values[key]} onChange={() => toggle(key)} />
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={values[key]}
+                    disabled={disabled ?? false}
+                    onChange={() => toggle(key)}
+                  />
                 </label>
               ))}
             </section>
           ))}
 
           <div className="save-row">
-            <button type="button" className="btn" onClick={() => setSaved(true)}>
+            <button type="button" className="btn" onClick={() => void save()} disabled={busy}>
               Сохранить изменения
             </button>
-            <button type="button" className="link" onClick={() => navigate("/login")}>
+            <button type="button" className="link" onClick={() => void logout()}>
               Выйти из аккаунта
             </button>
-            <span role="status" className="small">
-              {saved ? "Изменения сохранены" : ""}
-            </span>
+            <span role="status" className="small">{status}</span>
           </div>
         </div>
       </div>
     </>
   );
 }
-

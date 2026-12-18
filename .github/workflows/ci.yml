@@ -22,17 +22,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: yarn
+          cache-dependency-path: yarn.lock
 
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --frozen-lockfile
 
       - name: Typecheck
-        run: npm run typecheck
+        run: yarn typecheck
 
       - name: Build
-        run: npm run build
+        run: yarn build
 
   server:
     name: server
@@ -65,23 +65,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache: yarn
+          cache-dependency-path: server/yarn.lock
 
       - name: Install dependencies
         working-directory: server
-        run: npm ci
-
-      - name: Ensure createdb for blizko
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y postgresql-client
-          PGPASSWORD=blizko psql -h 127.0.0.1 -U blizko -d blizko -c "ALTER ROLE blizko CREATEDB;"
+        run: yarn install --frozen-lockfile
 
       - name: Typecheck
         working-directory: server
-        run: npm run typecheck
+        run: yarn typecheck
 
       - name: Test
         working-directory: server
-        run: npm test
+        run: yarn test

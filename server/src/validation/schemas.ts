@@ -67,6 +67,7 @@ export const updateMeSchema = z.object({
   looking_for: z.string().max(2000).nullable().optional(),
   photo_url: z.string().max(500).nullable().optional(),
   is_hidden: z.boolean().optional(),
+  accept_cupid_arrows: z.boolean().optional(),
   interest_ids: interestIdsSchema.optional(),
 });
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
@@ -93,6 +94,16 @@ export const idParamSchema = z.object({
 
 export const blockedIdParamSchema = z.object({
   blocked_id: z.coerce.number().int().positive(),
+});
+
+export const cupidArrowSchema = z.object({
+  to_user_id: z.number().int().positive(),
+  body: z.string().trim().min(1, 'Сообщение не может быть пустым').max(200, 'Стрела: не более 200 символов'),
+});
+export type CupidArrowInput = z.infer<typeof cupidArrowSchema>;
+
+export const arrowIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
 });
 
 export const discoverQuerySchema = z.object({

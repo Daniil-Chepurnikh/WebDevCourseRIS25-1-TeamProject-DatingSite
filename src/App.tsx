@@ -9,7 +9,7 @@ import { Profile } from "./pages/Profile";
 import { Settings } from "./pages/Settings";
 import { Campfire } from "./pages/Campfire";
 
-export default function App() {
+export function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
