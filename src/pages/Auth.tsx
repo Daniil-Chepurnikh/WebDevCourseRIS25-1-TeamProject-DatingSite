@@ -8,22 +8,52 @@ import { people } from "../data";
 
 export type AuthMode = "login" | "register";
 
-// Age in full years from a calendar birth date, or null if the date is invalid.
-function ageAt(birth: string | undefined, today = new Date()): number | null {
-  if (!birth) return null;
-  const date = new Date(birth);
-  if (Number.isNaN(date.getTime())) return null;
-  let age = today.getFullYear() - date.getFullYear();
-  const monthDiff = today.getMonth() - date.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < date.getDate()))
-    age--;
-  return age;
+interface BirthBounds {
+  min: string;
+  max: string;
 }
 
-// The spec allows signing up from 18 to 100 years old, inclusive.
-function isAllowedAge(birth: string | undefined): boolean {
-  const age = ageAt(birth);
-  return age !== null && age >= 18 && age <= 100;
+function formatBirthDate(iso: string): string {
+  const [year, month, day] = iso.split("-");
+  return `${day}.${month}.${year}`;
+}
+
+// Accept both the date-picker value and the visible дд.мм.гггг format.
+function normalizeBirthDate(value: string): string | null {
+  const trimmed = value.trim();
+  const dotted = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(trimmed);
+  if (dotted) {
+    const [, day, month, year] = dotted;
+    return `${year}-${month}-${day}`;
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : null;
+}
+
+function isRealCalendarDate(iso: string): boolean {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
+}
+
+function validateBirthDate(
+  value: string | undefined,
+  bounds: BirthBounds,
+): string | null {
+  if (!value?.trim()) return "Укажите дату рождения.";
+  const iso = normalizeBirthDate(value);
+  if (!iso)
+    return "Дата рождения должна быть указана в формате дд.мм.гггг, например 15.05.1995.";
+  if (!isRealCalendarDate(iso))
+    return "Проверьте дату рождения: такого дня не существует. Укажите дату в формате дд.мм.гггг.";
+  if (iso < bounds.min || iso > bounds.max)
+    return `Дата рождения должна быть в интервале с ${formatBirthDate(bounds.min)} по ${formatBirthDate(bounds.max)} (от 18 до 100 лет).`;
+  return null;
 }
 
 // Date inputs need YYYY-MM-DD in local time to avoid UTC day shifts.
@@ -34,8 +64,8 @@ function toInputDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-// Keep the birth-date picker inside the allowed 18-100 years range.
-function birthDateBounds(today = new Date()) {
+// Allowed birth-date range: from 100 to 18 years back from today.
+function birthDateBounds(today = new Date()): BirthBounds {
   return {
     min: toInputDate(
       new Date(today.getFullYear() - 100, today.getMonth(), today.getDate()),
@@ -94,16 +124,25 @@ export function Auth({ mode }: AuthProps) {
     const data = Object.fromEntries(
       new FormData(e.currentTarget),
     ) as AuthFormData;
+    const name = String(data.name ?? "").trim();
+    const email = String(data.email ?? "").trim();
     const password = String(data.password ?? "");
 
-    if (password.length < 8)
-      return setError("Пароль должен быть не короче 8 символов");
-    if (isRegister && !isPlausibleEmail(String(data.email ?? "")))
+    if (isRegister && !name) return setError("Укажите имя.");
+    if (!email) return setError("Укажите электронную почту.");
+    if (!isPlausibleEmail(email))
       return setError(
         "Проверьте адрес: он должен содержать @ и домен с точкой, например name@example.ru",
       );
-    if (isRegister && !isAllowedAge(data.birth))
-      return setError("Регистрация доступна с 18 до 100 лет");
+    const birthError = isRegister
+      ? validateBirthDate(data.birth, {
+          min: minBirthDate,
+          max: maxBirthDate,
+        })
+      : null;
+    if (birthError) return setError(birthError);
+    if (password.length < 8)
+      return setError("Пароль должен быть не короче 8 символов");
 
     navigate("/app"); // TODO: replace with a real request to the server
   }
@@ -126,7 +165,7 @@ export function Auth({ mode }: AuthProps) {
       </aside>
 
       <main className="auth-main">
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <Link to="/" className="back">
             <Icon name="back" size={16} /> На главную
           </Link>
@@ -169,9 +208,11 @@ export function Auth({ mode }: AuthProps) {
               label="Дата рождения"
               hint="18+"
               name="birth"
-              type="date"
-              min={minBirthDate}
-              max={maxBirthDate}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="дд.мм.гггг"
+              maxLength={10}
             />
           )}
           <Field
