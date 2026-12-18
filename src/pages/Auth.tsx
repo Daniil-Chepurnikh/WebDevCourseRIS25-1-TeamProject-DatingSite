@@ -26,6 +26,26 @@ function isAllowedAge(birth: string | undefined): boolean {
   return age !== null && age >= 18 && age <= 100;
 }
 
+// Date inputs need YYYY-MM-DD in local time to avoid UTC day shifts.
+function toInputDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+// Keep the birth-date picker inside the allowed 18-100 years range.
+function birthDateBounds(today = new Date()) {
+  return {
+    min: toInputDate(
+      new Date(today.getFullYear() - 100, today.getMonth(), today.getDate()),
+    ),
+    max: toInputDate(
+      new Date(today.getFullYear() - 18, today.getMonth(), today.getDate()),
+    ),
+  };
+}
+
 // Demo rule: the domain must contain a dot (demo@example.ru is fine, demo@example is not).
 function isPlausibleEmail(email: string): boolean {
   const [local, domain] = email.split("@");
@@ -67,6 +87,7 @@ export function Auth({ mode }: AuthProps) {
   const isRegister = mode === "register";
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const { min: minBirthDate, max: maxBirthDate } = birthDateBounds();
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -120,6 +141,7 @@ export function Auth({ mode }: AuthProps) {
             <Field
               label="Имя"
               name="name"
+              type="text"
               placeholder="Как вас зовут?"
               autoComplete="given-name"
             />
@@ -143,7 +165,14 @@ export function Auth({ mode }: AuthProps) {
             />
           )}
           {isRegister && (
-            <Field label="Дата рождения" hint="18+" name="birth" type="date" />
+            <Field
+              label="Дата рождения"
+              hint="18+"
+              name="birth"
+              type="date"
+              min={minBirthDate}
+              max={maxBirthDate}
+            />
           )}
           <Field
             label="Пароль"
