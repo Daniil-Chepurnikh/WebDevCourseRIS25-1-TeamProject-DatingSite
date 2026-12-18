@@ -224,6 +224,21 @@ input[role="switch"]:checked::after { left: 23px; background: #fff; }
   .dialogs { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
   .thread { height: 70vh; }
   .stack { height: 380px; }
+
+/* Campfire styles */
+.campfire-scene { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.campfire-flame-wrapper { position: relative; display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: 8px; }
+.campfire-glow { position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(circle, rgba(168,71,91,0.25) 0%, rgba(242,217,166,0) 70%); z-index: 0; }
+.campfire-svg-box { position: relative; z-index: 1; }
+.campfire-card.selected-fire { border: 2px solid var(--accent); background: var(--tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .campfire-icon-anim { animation: campfireFlicker 1.8s ease-in-out infinite alternate; transform-origin: bottom center; }
+}
+@keyframes campfireFlicker {
+  0% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
+  100% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+}
+
   .top-links { gap: 12px; }
   .actions { gap: 12px; }
 }

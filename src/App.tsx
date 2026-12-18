@@ -7,6 +7,7 @@ import { Likes } from "./pages/Likes";
 import { Messages } from "./pages/Messages";
 import { Profile } from "./pages/Profile";
 import { Settings } from "./pages/Settings";
+import { Campfire } from "./pages/Campfire";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="likes" element={<Likes />} />
         <Route path="messages" element={<Messages />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="campfire" element={<Campfire />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
