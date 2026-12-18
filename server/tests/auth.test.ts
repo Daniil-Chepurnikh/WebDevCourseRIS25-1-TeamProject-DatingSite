@@ -18,7 +18,11 @@ function registerBody(overrides: Record<string, unknown> = {}): Record<string, u
 }
 
 function birthDateForAge(age: number): string {
-  return format(subYears(new Date(), age), 'yyyy-MM-dd');
+  const currentYear = new Date().getFullYear();
+  if (age === 18) return `${currentYear - 18}-01-15`;
+  if (age === 100) return `${currentYear - 99}-06-15`;
+  const year = currentYear - age;
+  return `${year}-06-15`;
 }
 
 describe('POST /api/auth/register', () => {

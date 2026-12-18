@@ -1,18 +1,104 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { ChangeEvent } from "react";
 import { Icon } from "../components/Icon";
-import { me } from "../data";
+import { api, patch } from "../api";
+import type { Me, ReferenceItem } from "../api";
+
+function ageOf(birthDate: string): number {
+  const birth = new Date(birthDate);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
+}
 
 export function Profile() {
-  const [about, setAbout] = useState(me.about);
-  const [quote, setQuote] = useState(me.quote);
+  const [user, setUser] = useState<Me | null>(null);
+  const [reference, setReference] = useState<{ cities: ReferenceItem[]; interests: ReferenceItem[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const [editing, setEditing] = useState(false);
-  const [photo, setPhoto] = useState("");
+  const [about, setAbout] = useState("");
+  const [quote, setQuote] = useState("");
+  const [lookingFor, setLookingFor] = useState("");
+  const [cityId, setCityId] = useState<number | null>(null);
+  const [selectedInterests, setSelectedInterests] = useState<number[]>([]);
+  const [photo, setPhoto] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([api<Me>("/me"), api<{ cities: ReferenceItem[]; interests: ReferenceItem[] }>("/reference")])
+      .then(([userData, refData]) => {
+        setUser(userData);
+        setReference(refData);
+        setAbout(userData.about ?? "");
+        setQuote(userData.quote ?? "");
+        setLookingFor(userData.looking_for ?? "");
+        setCityId(userData.city?.id ?? null);
+        setSelectedInterests(userData.interests.map((i) => i.id));
+        setPhoto(userData.photo_url ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError("Не удалось загрузить профиль");
+        setLoading(false);
+      });
+  }, []);
 
   function changePhoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) setPhoto(URL.createObjectURL(file)); // preview only, nothing is uploaded
+    if (file) {
+      const url = URL.createObjectURL(file);
+      setPhoto(url);
+    }
   }
+
+  async function handleSave() {
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await patch<Me>("/me", {
+        about: about || null,
+        quote: quote || null,
+        looking_for: lookingFor || null,
+        city_id: cityId,
+        interest_ids: selectedInterests,
+        photo_url: photo,
+      });
+      setUser(updated);
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось сохранить изменения");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="pad muted">Загрузка профиля…</div>;
+  }
+
+  if (!user) {
+    return <div className="pad error">{error || "Пользователь не найден"}</div>;
+  }
+
+  const age = ageOf(user.birth_date);
+  const fill = Math.min(
+    100,
+    40 +
+      [
+        user.phone,
+        cityId !== null,
+        about.trim(),
+        selectedInterests.length > 0,
+        photo,
+        lookingFor.trim(),
+      ].filter(Boolean).length * 10,
+  );
 
   return (
     <>
@@ -21,42 +107,69 @@ export function Profile() {
           <h1>Мой профиль</h1>
           <p className="muted">Так вас видят другие пользователи</p>
         </div>
-        <button type="button" className="btn btn-light" onClick={() => setEditing(!editing)}>
-          <Icon name="edit" size={18} /> {editing ? "Готово" : "Редактировать"}
-        </button>
+        <div style={{ display: "flex", gap: "12px" }}>
+          {editing && (
+            <button type="button" className="btn btn-light" onClick={() => setEditing(false)} disabled={saving}>
+              Отмена
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-light"
+            onClick={() => {
+              if (editing) {
+                handleSave();
+              } else {
+                setEditing(true);
+              }
+            }}
+            disabled={saving}
+          >
+            <Icon name="edit" size={18} /> {saving ? "Сохранение..." : editing ? "Сохранить" : "Редактировать"}
+          </button>
+        </div>
       </header>
+
+      {error && <p className="error-message" role="alert" style={{ marginBottom: "16px", color: "var(--accent)" }}>{error}</p>}
 
       <div className="profile">
         <section className="panel flat" aria-label="Карточка профиля">
           <div className="photo">
-            {photo ? <img src={photo} alt="Ваше фото" /> : <span aria-hidden="true">{me.name[0]}</span>}
-            <label className="btn btn-light upload">
-              Изменить фото
-              <input type="file" accept="image/*" className="sr-only" onChange={changePhoto} />
-            </label>
+            {photo ? (
+              <img src={photo} alt="Ваше фото" className="profile-photo" />
+            ) : (
+              <span aria-hidden="true">{user.name[0]}</span>
+            )}
+            {editing && (
+              <label className="btn btn-light upload">
+                Изменить фото
+                <input type="file" accept="image/*" className="sr-only" onChange={changePhoto} />
+              </label>
+            )}
           </div>
           <div className="pad">
             <p className="small accent-text">Фото подтверждено</p>
             <h2>
-              {me.name}, {me.age}
+              {user.name}, {age}
             </h2>
             <p className="muted small">
-              {me.city} · {me.job} · {me.zodiac}
+              {user.city ? user.city.name_ru : "Город не указан"}
+              {user.zodiac ? ` · ${user.zodiac}` : ""}
             </p>
-            {me.quote && <p className="small">«{me.quote}»</p>}
+            {quote && <p className="small">«{quote}»</p>}
             <div className="progress">
               <p className="small">
-                <strong>Профиль заполнен</strong> <span>{me.fill}%</span>
+                <strong>Профиль заполнен</strong> <span>{fill}%</span>
               </p>
               <div
                 className="bar"
                 role="progressbar"
                 aria-label="Заполненность профиля"
-                aria-valuenow={me.fill}
+                aria-valuenow={fill}
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
-                <span style={{ width: `${me.fill}%` }} />
+                <span style={{ width: `${fill}%` }} />
               </div>
             </div>
           </div>
@@ -65,10 +178,17 @@ export function Profile() {
         <section className="panel details">
           <h2 className="h-small">О себе</h2>
           {editing ? (
-            <textarea rows={4} aria-label="О себе" value={about} onChange={(e) => setAbout(e.target.value)} />
+            <textarea
+              rows={4}
+              aria-label="О себе"
+              value={about}
+              onChange={(e) => setAbout(e.target.value)}
+              placeholder="Расскажите немного о себе..."
+            />
           ) : (
-            <p>{about}</p>
+            <p>{about || "Информация о себе пока не указана"}</p>
           )}
+
           <h2 className="h-small">Короткая цитата</h2>
           {editing ? (
             <input
@@ -76,22 +196,81 @@ export function Profile() {
               value={quote}
               maxLength={200}
               onChange={(e) => setQuote(e.target.value)}
+              placeholder="Ваша любимая цитата или девиз"
             />
           ) : (
             <p>{quote ? `«${quote}»` : "Цитата не указана"}</p>
           )}
+
           <h2 className="h-small">Ищу</h2>
-          <div className="chips">
-            <span className="chip">{me.goal}</span>
-          </div>
-          <h2 className="h-small">Интересы</h2>
-          <div className="chips">
-            {me.interests.map((i) => (
-              <span key={i} className="chip">
-                {i}
-              </span>
-            ))}
-          </div>
+          {editing ? (
+            <textarea
+              rows={2}
+              aria-label="Ищу"
+              value={lookingFor}
+              onChange={(e) => setLookingFor(e.target.value)}
+              placeholder="Кого и что вы ищете в сервисе..."
+            />
+          ) : (
+            <p>{lookingFor || "Цель знакомства и пожелания не указаны"}</p>
+          )}
+
+          {editing && reference && (
+            <div style={{ marginTop: "16px" }}>
+              <h2 className="h-small">Город</h2>
+              <select
+                aria-label="Город"
+                value={cityId ?? ""}
+                onChange={(e) => setCityId(e.target.value ? Number(e.target.value) : null)}
+                style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--line)" }}
+              >
+                <option value="">Не выбран</option>
+                {reference.cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name_ru}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <h2 className="h-small" style={{ marginTop: "20px" }}>Интересы</h2>
+          {editing && reference ? (
+            <div className="interest-picker" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+              {reference.interests.map((interest) => {
+                const selected = selectedInterests.includes(interest.id);
+                return (
+                  <button
+                    key={interest.id}
+                    type="button"
+                    className={`btn ${selected ? "btn-accent" : "btn-light"}`}
+                    style={{ fontSize: "13px", padding: "6px 12px" }}
+                    onClick={() => {
+                      if (selected) {
+                        setSelectedInterests(selectedInterests.filter((id) => id !== interest.id));
+                      } else {
+                        setSelectedInterests([...selectedInterests, interest.id]);
+                      }
+                    }}
+                  >
+                    {interest.name_ru} {selected ? "✓" : "+"}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="chips">
+              {user.interests.length > 0 ? (
+                user.interests.map((i) => (
+                  <span key={i.id} className="chip">
+                    {i.name_ru}
+                  </span>
+                ))
+              ) : (
+                <p className="muted small">Интересы не указаны</p>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </>
