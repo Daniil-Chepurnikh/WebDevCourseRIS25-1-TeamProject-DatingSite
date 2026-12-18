@@ -49,14 +49,6 @@ export async function sendMessage(userId: number, matchId: number, body: string)
 
     const recipientId = row.user_a_id === userId ? row.user_b_id : row.user_a_id;
 
-    const users = await c.query<{ is_hidden: boolean }>(
-      'SELECT id, is_hidden FROM users WHERE id = ANY($1::int[])',
-      [[userId, recipientId]],
-    );
-    if (users.rows.some((u) => u.is_hidden)) {
-      throw new AppError(403, 'HIDDEN', 'Анкета скрыта, новые сообщения недоступны');
-    }
-
     const blocked = await c.query(
       `SELECT 1 FROM blocks
        WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)`,

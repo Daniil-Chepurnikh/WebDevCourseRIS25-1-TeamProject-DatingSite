@@ -242,3 +242,18 @@ input[role="switch"]:checked::after { left: 23px; background: #fff; }
   .top-links { gap: 12px; }
   .actions { gap: 12px; }
 }
+/* Cupid arrows */
+.arrow-form { margin-bottom: 16px; }
+.arrow-form label { display: block; margin-bottom: 8px; font-weight: 700; }
+.arrow-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-s); font: inherit; resize: vertical; }
+.arrow-form-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.arrow-form-row .small { flex: 1; }
+.cupid-inbox { margin: 0 20px 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--tint); }
+.cupid-inbox h2 { margin: 0 0 8px; }
+.cupid-request { display: flex; gap: 10px; padding: 8px 0; }
+.cupid-request + .cupid-request { border-top: 1px solid var(--line); }
+.cupid-actions { display: flex; gap: 8px; margin-top: 8px; }
+@media (max-width: 760px) {
+  .arrow-form-row { flex-wrap: wrap; }
+}
+.profile-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

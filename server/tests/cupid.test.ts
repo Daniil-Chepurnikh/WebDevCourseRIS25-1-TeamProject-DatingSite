@@ -1,0 +1,144 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { pool } from '../src/db/pool.js';
+import { app, authHeader, createMatch, registerUser, resetDb } from './helpers.js';
+import { matchListSchema, messageListSchema } from './schemas.js';
+
+function send(userId: number, token: string, toUserId: number, body = 'Привет!)') {
+  return request(app)
+    .post('/api/cupid')
+    .set(authHeader(token))
+    .send({ to_user_id: toUserId, body });
+}
+
+function cupid(token: string) {
+  return request(app).get('/api/cupid').set(authHeader(token));
+}
+
+describe('Стрелы Купидона', () => {
+  beforeEach(resetDb);
+
+  it('отправляет стрелу и списывает лимит', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+
+    const res = await send(a.id, a.token, b.id).expect(201);
+    expect(res.body.remaining).toBe(2);
+    expect(res.body.arrow.status).toBe('pending');
+
+    const overview = await cupid(a.token).expect(200);
+    expect(overview.body).toMatchObject({ limit: 3, remaining: 2, incoming: [] });
+  });
+
+  it('входящая заявка видна получателю, повтор до ответа запрещён', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+
+    const overview = await cupid(b.token).expect(200);
+    expect(overview.body.incoming).toHaveLength(1);
+    expect(overview.body.incoming[0].from.id).toBe(a.id);
+    expect(overview.body.incoming[0].body).toBe('Привет!)');
+
+    const duplicate = await send(a.id, a.token, b.id).expect(409);
+    expect(duplicate.body.error.code).toBe('ALREADY_REQUESTED');
+  });
+
+  it('лимит — 3 стрелы в календарный месяц', async () => {
+    const a = await registerUser();
+    for (let i = 0; i < 3; i += 1) {
+      const target = await registerUser();
+      await send(a.id, a.token, target.id).expect(201);
+    }
+    const target = await registerUser();
+    const res = await send(a.id, a.token, target.id).expect(403);
+    expect(res.body.error.code).toBe('CUPID_LIMIT');
+  });
+
+  it('после принятия создаётся матч с системным сообщением', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+    const overview = await cupid(b.token).expect(200);
+    const arrowId = overview.body.incoming[0].id as number;
+
+    const accepted = await request(app)
+      .post(`/api/cupid/${arrowId}/accept`)
+      .set(authHeader(b.token))
+      .expect(200);
+    expect(accepted.body.status).toBe('accepted');
+    const matchId = accepted.body.match.id as number;
+
+    const messages = await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .expect(200);
+    expect(messageListSchema.parse(messages.body)).toEqual([
+      expect.objectContaining({ is_system: true, body: 'Стрела Купидона принята' }),
+    ]);
+
+    const matches = await request(app).get('/api/matches').set(authHeader(a.token)).expect(200);
+    expect(matchListSchema.parse(matches.body)).toHaveLength(1);
+    expect((await cupid(b.token).expect(200)).body.incoming).toHaveLength(0);
+  });
+
+  it('после отклонения матча нет, повторный ответ → 409', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+    const arrowId = (await cupid(b.token).expect(200)).body.incoming[0].id as number;
+
+    await request(app)
+      .post(`/api/cupid/${arrowId}/decline`)
+      .set(authHeader(b.token))
+      .expect(200);
+    const repeated = await request(app)
+      .post(`/api/cupid/${arrowId}/accept`)
+      .set(authHeader(b.token))
+      .expect(409);
+    expect(repeated.body.error.code).toBe('ALREADY_ANSWERED');
+
+    const { rows } = await pool.query('SELECT id FROM matches');
+    expect(rows).toHaveLength(0);
+  });
+
+  it('нельзя слать стрелу после матча, заблокированному, себе и при отключённом приёме', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const c = await registerUser();
+    const d = await registerUser();
+
+    await createMatch(a, b);
+    expect((await send(a.id, a.token, b.id).expect(409)).body.error.code).toBe('ALREADY_MATCHED');
+    expect((await send(a.id, a.token, a.id).expect(422)).body.error.code).toBe('VALIDATION');
+
+    await pool.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)', [a.id, c.id]);
+    expect((await send(a.id, a.token, c.id).expect(403)).body.error.code).toBe('BLOCKED');
+
+    await request(app)
+      .patch('/api/me')
+      .set(authHeader(d.token))
+      .send({ accept_cupid_arrows: false })
+      .expect(200);
+    expect((await send(a.id, a.token, d.id).expect(403)).body.error.code).toBe('CUPID_DISABLED');
+
+    const me = await request(app).get('/api/me').set(authHeader(d.token)).expect(200);
+    expect(me.body.accept_cupid_arrows).toBe(false);
+  });
+
+  it('тело стрелы ограничено 200 символами', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const res = await send(a.id, a.token, b.id, 'x'.repeat(201)).expect(422);
+    expect(res.body.error.code).toBe('VALIDATION');
+  });
+
+  it('отправленная стрела убирает анкету из discover', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+
+    const discover = await request(app).get('/api/discover').set(authHeader(a.token)).expect(200);
+    expect(discover.body.items).toHaveLength(0);
+  });
+});

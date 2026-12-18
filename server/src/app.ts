@@ -4,10 +4,12 @@ import { config } from './config.js';
 import { errorHandler } from './middleware/error.js';
 import { authRouter } from './routes/auth.js';
 import { blocksRouter } from './routes/blocks.js';
+import { cupidRouter } from './routes/cupid.js';
 import { discoverRouter } from './routes/discover.js';
 import { likesRouter } from './routes/likes.js';
 import { matchesRouter } from './routes/matches.js';
 import { meRouter } from './routes/me.js';
+import { referenceRouter } from './routes/reference.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -16,6 +18,7 @@ export function createApp(): express.Express {
   app.use((req, res, next) => {
     if (req.headers.origin === config.CORS_ORIGIN) {
       res.setHeader('Access-Control-Allow-Origin', config.CORS_ORIGIN);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
     }
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
@@ -33,10 +36,12 @@ export function createApp(): express.Express {
     res.json({ ok: true });
   });
   app.use('/api/auth', authRouter);
+  app.use('/api/reference', referenceRouter);
   app.use('/api/me', auth, meRouter);
   app.use('/api/likes', auth, likesRouter);
   app.use('/api/matches', auth, matchesRouter);
   app.use('/api/blocks', auth, blocksRouter);
+  app.use('/api/cupid', auth, cupidRouter);
   app.use('/api/discover', auth, discoverRouter);
 
   app.use((_req, res) => {

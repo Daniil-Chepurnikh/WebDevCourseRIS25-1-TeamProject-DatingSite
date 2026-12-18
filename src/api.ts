@@ -1,0 +1,147 @@
+const configured = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/+$/, "");
+const API_BASE = configured ? (configured.endsWith("/api") ? configured : `${configured}/api`) : "/api";
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function apiMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Не удалось связаться с сервером";
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...init.headers },
+  });
+
+  if (!response.ok) {
+    let code = "INTERNAL";
+    let message = "Не удалось выполнить запрос";
+    try {
+      const body = (await response.json()) as { error?: { code?: string; message?: string } };
+      code = body.error?.code ?? code;
+      message = body.error?.message ?? message;
+    } catch {
+      // response has no JSON body
+    }
+    throw new ApiError(response.status, code, message);
+  }
+
+  return (await response.json()) as T;
+}
+
+export function api<T>(path: string): Promise<T> {
+  return request<T>(path);
+}
+
+export function post<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+export function patch<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: "PATCH", body: JSON.stringify(body) });
+}
+
+export interface ReferenceItem {
+  id: number;
+  name_ru: string;
+  name_en: string;
+}
+
+export interface Reference {
+  cities: ReferenceItem[];
+  interests: ReferenceItem[];
+}
+
+export interface AuthResult {
+  token: string;
+  user: { id: number; email: string; name: string };
+}
+
+export interface Me {
+  id: number;
+  email: string;
+  name: string;
+  birth_date: string;
+  phone: string | null;
+  gender: string | null;
+  about: string | null;
+  looking_for: string | null;
+  photo_url: string | null;
+  is_hidden: boolean;
+  accept_cupid_arrows: boolean;
+  city: ReferenceItem | null;
+  interests: ReferenceItem[];
+}
+
+export interface DiscoverItem {
+  id: number;
+  name: string;
+  birth_date: string;
+  gender: string | null;
+  looking_for: string | null;
+  about: string | null;
+  photo_url: string | null;
+  online: boolean;
+  accepts_cupid_arrows: boolean;
+  interests: string[];
+  city: ReferenceItem | null;
+  shared_interests_count: number;
+}
+
+export interface DiscoverPage {
+  items: DiscoverItem[];
+  next_cursor: number | null;
+}
+
+export interface ArrowView {
+  id: number;
+  body: string;
+  status: "pending" | "accepted" | "declined";
+  created_at: string;
+  from: { id: number; name: string; photo_url: string | null; city: string | null };
+}
+
+export interface CupidOverview {
+  limit: number;
+  remaining: number;
+  incoming: ArrowView[];
+}
+
+export interface ArrowResult {
+  arrow: { id: number; to_user_id: number; body: string; status: string; created_at: string };
+  remaining: number;
+}
+
+export interface ArrowResponse {
+  status: "accepted" | "declined";
+  match: { id: number } | null;
+}
+
+export interface MatchListItem {
+  id: number;
+  created_at: string;
+  user: { id: number; name: string; photo_url: string | null; online: boolean; last_seen_at: string };
+  last_message: { id: number; sender_id: number; body: string; is_system: boolean; created_at: string } | null;
+}
+
+export interface ChatMessage {
+  id: number;
+  match_id: number;
+  sender_id: number;
+  body: string;
+  is_system: boolean;
+  created_at: string;
+}
