@@ -145,6 +145,20 @@ export default function Auth({ mode }: AuthProps) {
           {isRegister && (
             <Field label="Дата рождения" hint="18+" name="birth" type="date" />
           )}
+          {isRegister && (
+            <label className="field">
+              <span className="field-label">
+                Короткая цитата
+                <small>необязательно</small>
+              </span>
+              <input
+                name="quote"
+                type="text"
+                maxLength={200}
+                placeholder="Одна фраза о себе"
+              />
+            </label>
+          )}
           <Field
             label="Пароль"
             name="password"

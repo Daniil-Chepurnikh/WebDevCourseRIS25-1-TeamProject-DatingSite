@@ -174,8 +174,9 @@ export default function Dating() {
                 {person.online && <span className="online" role="img" aria-label="Сейчас онлайн" />}
               </h2>
               <p className="small">
-                {person.city} · {person.distance} км
+                {person.city} · {person.distance} км · {person.zodiac}
               </p>
+              {person.quote && <p className="small muted">«{person.quote}»</p>}
               <p>{person.job}</p>
               <div className="tags">
                 {person.interests.map((i) => (
