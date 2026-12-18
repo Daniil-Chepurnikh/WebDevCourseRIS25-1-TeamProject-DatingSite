@@ -1,0 +1,284 @@
+.campfire-scene {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 20px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 166, 77, 0.16) 0%,
+    rgba(168, 71, 91, 0.08) 42%,
+    transparent 72%
+  );
+}
+
+.campfire-orbit {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.campfire-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  z-index: 2;
+}
+
+.campfire-glow {
+  position: absolute;
+  top: 22px;
+  width: 210px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 179, 71, 0.48) 0%,
+    rgba(229, 98, 42, 0.22) 48%,
+    rgba(168, 71, 91, 0) 75%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  animation: glow-pulse 2.6s ease-in-out infinite alternate;
+}
+
+.campfire-svg {
+  position: relative;
+  width: 200px;
+  height: 182px;
+  overflow: visible;
+  z-index: 1;
+}
+
+.campfire-caption {
+  margin-top: -6px;
+  max-width: 220px;
+}
+
+/* Адаптивная сетка для мобильных и узких экранов */
+.campfire-ring {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.campfire-seat {
+  margin: 0;
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.campfire-seat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(168, 71, 91, 0.14);
+}
+
+.campfire-seat.selected-fire {
+  border: 2px solid #e06d2c;
+  box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.25), 0 8px 22px rgba(224, 109, 44, 0.2);
+}
+
+.campfire-seat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.campfire-seat-meta {
+  min-width: 0;
+}
+
+.campfire-seat-meta h3 {
+  font-size: 15px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campfire-seat-meta p {
+  margin: 2px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campfire-seat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.campfire-seat-chips .chip {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.campfire-seat-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.campfire-seat-actions .btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Радиальная орбита на широких экранах */
+@media (min-width: 960px) {
+  .campfire-orbit {
+    min-height: var(--stage-h, 620px);
+    justify-content: center;
+  }
+
+  .campfire-ring {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .campfire-seat {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 215px;
+    pointer-events: auto;
+    transform: translate(
+      calc(-50% + var(--orbit-x)),
+      calc(-50% + var(--orbit-y))
+    );
+  }
+
+  .campfire-seat:hover {
+    transform: translate(
+      calc(-50% + var(--orbit-x)),
+      calc(-50% + var(--orbit-y) - 4px)
+    );
+    z-index: 5;
+  }
+}
+
+/* Анимация пламени, углей и искр */
+.cf-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.cf-flame-main {
+  animation: flicker-main 1.6s ease-in-out infinite alternate;
+}
+
+.cf-flame-mid {
+  animation: flicker-mid 1.2s ease-in-out infinite alternate;
+}
+
+.cf-flame-core {
+  animation: flicker-core 0.9s ease-in-out infinite alternate;
+}
+
+.cf-flame-left {
+  animation: flicker-side-left 1.8s ease-in-out infinite alternate;
+}
+
+.cf-flame-right {
+  animation: flicker-side-right 1.5s ease-in-out infinite alternate;
+}
+
+.cf-embers {
+  animation: embers-pulse 2.2s ease-in-out infinite alternate;
+}
+
+.cf-spark {
+  opacity: 0;
+  animation: spark-rise 2.4s ease-out infinite;
+}
+
+.spark-1 { animation-delay: 0s; animation-duration: 2.3s; }
+.spark-2 { animation-delay: 0.5s; animation-duration: 2.7s; }
+.spark-3 { animation-delay: 1.0s; animation-duration: 2.1s; }
+.spark-4 { animation-delay: 1.4s; animation-duration: 2.8s; }
+.spark-5 { animation-delay: 0.8s; animation-duration: 2.5s; }
+.spark-6 { animation-delay: 1.8s; animation-duration: 2.2s; }
+.spark-7 { animation-delay: 1.2s; animation-duration: 2.6s; }
+
+@keyframes glow-pulse {
+  from {
+    transform: scale(0.95);
+    opacity: 0.78;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes flicker-main {
+  0%   { transform: scale(1, 0.96) skewX(-2deg); }
+  50%  { transform: scale(1.04, 1.05) skewX(2.5deg); }
+  100% { transform: scale(0.98, 1.02) skewX(-1.5deg); }
+}
+
+@keyframes flicker-mid {
+  0%   { transform: scale(0.97, 1.03) skewX(2deg); }
+  50%  { transform: scale(1.05, 0.95) skewX(-2.5deg); }
+  100% { transform: scale(1, 1.06) skewX(1.5deg); }
+}
+
+@keyframes flicker-core {
+  0%   { transform: scale(0.96, 0.94) skewX(-1.5deg); }
+  100% { transform: scale(1.06, 1.08) skewX(2deg); }
+}
+
+@keyframes flicker-side-left {
+  0%   { transform: rotate(-4deg) scaleY(0.92); }
+  100% { transform: rotate(3deg) scaleY(1.08); }
+}
+
+@keyframes flicker-side-right {
+  0%   { transform: rotate(4deg) scaleY(0.94); }
+  100% { transform: rotate(-3deg) scaleY(1.09); }
+}
+
+@keyframes embers-pulse {
+  from { opacity: 0.52; }
+  to   { opacity: 0.85; }
+}
+
+@keyframes spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -78px) scale(0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campfire-glow,
+  .cf-flame,
+  .cf-embers,
+  .cf-spark {
+    animation: none;
+  }
+
+  .cf-spark {
+    opacity: 0.65;
+  }
+}
