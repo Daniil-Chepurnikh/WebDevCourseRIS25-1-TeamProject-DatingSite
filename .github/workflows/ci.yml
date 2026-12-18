@@ -78,4 +78,11 @@ jobs:
 
       - name: Test
         working-directory: server
-        run: yarn test
+        run: yarn test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-coverage
+          path: server/coverage/
