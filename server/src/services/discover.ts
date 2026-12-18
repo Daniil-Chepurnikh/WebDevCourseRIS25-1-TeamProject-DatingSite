@@ -1,5 +1,6 @@
 import { pool } from '../db/pool.js';
 import type { DiscoverQuery } from '../validation/schemas.js';
+import { zodiacForBirthDate } from '../zodiac.js';
 
 export interface DiscoverItem {
   id: number;
@@ -8,6 +9,8 @@ export interface DiscoverItem {
   gender: string | null;
   looking_for: string | null;
   about: string | null;
+  quote: string | null;
+  zodiac: string | null;
   photo_url: string | null;
   online: boolean;
   accepts_cupid_arrows: boolean;
@@ -23,6 +26,7 @@ interface DiscoverRow {
   gender: string | null;
   looking_for: string | null;
   about: string | null;
+  quote: string | null;
   photo_url: string | null;
   online: boolean;
   accepts_cupid_arrows: boolean;
@@ -51,7 +55,7 @@ export async function discover(userId: number, query: DiscoverQuery): Promise<Di
 
   const { rows } = await pool.query<DiscoverRow>(
     `SELECT u.id, u.name, to_char(u.birth_date, 'YYYY-MM-DD') AS birth_date,
-            u.gender, u.looking_for, u.about, u.photo_url,
+            u.gender, u.looking_for, u.about, u.quote, u.photo_url,
             u.accept_cupid_arrows AS accepts_cupid_arrows,
             (u.last_seen_at > now() - interval '2 minutes') AS online,
             c.id AS city_id, c.name_ru AS city_name_ru, c.name_en AS city_name_en,
@@ -91,6 +95,8 @@ export async function discover(userId: number, query: DiscoverQuery): Promise<Di
       gender: row.gender,
       looking_for: row.looking_for,
       about: row.about,
+      quote: row.quote,
+      zodiac: zodiacForBirthDate(row.birth_date),
       photo_url: row.photo_url,
       online: row.online,
       accepts_cupid_arrows: row.accepts_cupid_arrows,

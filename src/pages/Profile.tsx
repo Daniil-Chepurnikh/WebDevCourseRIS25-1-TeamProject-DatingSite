@@ -5,6 +5,7 @@ import { me } from "../data";
 
 export function Profile() {
   const [about, setAbout] = useState(me.about);
+  const [quote, setQuote] = useState(me.quote);
   const [editing, setEditing] = useState(false);
   const [photo, setPhoto] = useState("");
 
@@ -40,8 +41,9 @@ export function Profile() {
               {me.name}, {me.age}
             </h2>
             <p className="muted small">
-              {me.city} · {me.job}
+              {me.city} · {me.job} · {me.zodiac}
             </p>
+            {me.quote && <p className="small">«{me.quote}»</p>}
             <div className="progress">
               <p className="small">
                 <strong>Профиль заполнен</strong> <span>{me.fill}%</span>
@@ -66,6 +68,17 @@ export function Profile() {
             <textarea rows={4} aria-label="О себе" value={about} onChange={(e) => setAbout(e.target.value)} />
           ) : (
             <p>{about}</p>
+          )}
+          <h2 className="h-small">Короткая цитата</h2>
+          {editing ? (
+            <input
+              aria-label="Короткая цитата"
+              value={quote}
+              maxLength={200}
+              onChange={(e) => setQuote(e.target.value)}
+            />
+          ) : (
+            <p>{quote ? `«${quote}»` : "Цитата не указана"}</p>
           )}
           <h2 className="h-small">Ищу</h2>
           <div className="chips">

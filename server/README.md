@@ -66,21 +66,21 @@ yarn test
 | POST | `/api/auth/login` | — | Логин, возвращает JWT и cookie |
 | POST | `/api/auth/logout` | — | Сброс cookie |
 | GET | `/api/reference` | — | Справочники городов и интересов |
-| GET | `/api/me` | Bearer | Профиль, город, интересы |
-| PATCH | `/api/me` | Bearer | Изменение профиля / скрытие анкеты |
-| POST | `/api/me/heartbeat` | Bearer | Обновить `last_seen_at` |
-| GET | `/api/discover?city_id=&limit=&cursor=` | Bearer | Анкеты для выдачи |
-| POST | `/api/likes` | Bearer | Лайк/дизлайк (транзакция) |
-| GET | `/api/matches` | Bearer | Матчи + online-статус |
-| GET | `/api/matches/:id` | Bearer | Шапка чата + online |
-| GET | `/api/matches/:id/messages` | Bearer | История сообщений |
-| POST | `/api/matches/:id/messages` | Bearer | Отправка сообщения (транзакция) |
-| GET | `/api/cupid` | Bearer | Остаток стрел + входящие заявки |
-| POST | `/api/cupid` | Bearer | Отправить стрелу (транзакция) |
-| POST | `/api/cupid/:id/accept` | Bearer | Принять заявку, открыть чат (транзакция) |
-| POST | `/api/cupid/:id/decline` | Bearer | Отклонить заявку (транзакция) |
-| POST | `/api/blocks` | Bearer | Блокировка (транзакция) |
-| DELETE | `/api/blocks/:blocked_id` | Bearer | Снять блок |
+| GET | `/api/me` | Bearer/cookie | Профиль, город, интересы |
+| PATCH | `/api/me` | Bearer/cookie | Изменение профиля / скрытие анкеты |
+| POST | `/api/me/heartbeat` | Bearer/cookie | Обновить `last_seen_at` |
+| GET | `/api/discover?city_id=&limit=&cursor=` | Bearer/cookie | Анкеты для выдачи |
+| POST | `/api/likes` | Bearer/cookie | Лайк/дизлайк (транзакция) |
+| GET | `/api/matches` | Bearer/cookie | Матчи + online-статус |
+| GET | `/api/matches/:id` | Bearer/cookie | Шапка чата + online |
+| GET | `/api/matches/:id/messages` | Bearer/cookie | История сообщений |
+| POST | `/api/matches/:id/messages` | Bearer/cookie | Отправка сообщения (транзакция) |
+| GET | `/api/cupid` | Bearer/cookie | Остаток стрел + входящие заявки |
+| POST | `/api/cupid` | Bearer/cookie | Отправить стрелу (транзакция) |
+| POST | `/api/cupid/:id/accept` | Bearer/cookie | Принять заявку, открыть чат (транзакция) |
+| POST | `/api/cupid/:id/decline` | Bearer/cookie | Отклонить заявку (транзакция) |
+| POST | `/api/blocks` | Bearer/cookie | Блокировка (транзакция) |
+| DELETE | `/api/blocks/:blocked_id` | Bearer/cookie | Снять блок |
 
 Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
 

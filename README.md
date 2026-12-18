@@ -64,7 +64,7 @@
 
 Установлен `React` 18. Приложение одностраничное: точка входа `src/main.tsx` монтирует `App` в `#root`. Компоненты разделены на `src/components/` (Avatar, Icon, Layout, Logo, Tile) и `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings).
 
-Демо-данные анкет вынесены в `src/data.ts` с типизированными интерфейсами (`Person`, `Chat`, `Filters` и др.).
+Демо-данные анкет вынесены в `src/data.ts` с типизированными интерфейсами (`Person`, `Chat`, `Filters` и др.). Анкеты могут содержать короткую цитату и знак зодиака, который вычисляется из даты рождения.
 
 > [!IMPORTANT]
 > ✅ **Строгая типизация** во всех файлах: включены `strict`, `noUnusedLocals`, `noUnusedParameters`. Проверка типов — обязательная часть сборки.
@@ -201,8 +201,8 @@ yarn dev                    # http://localhost:3000
 
 GitHub Actions (`.github/workflows/ci.yml`) запускается на push и pull request в `main` и проверяет обе части:
 
-- 🖥️ **frontend**: `yarn install --frozen-lockfile`, `typecheck`, `build`;
-- ⚙️ **server**: `yarn install --frozen-lockfile`, `typecheck`, `yarn test` на сервис-контейнере PostgreSQL 16.
+- 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build`;
+- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn test` на сервис-контейнере PostgreSQL 16.
 
 ## 🧪 Тестирование
 
@@ -215,8 +215,8 @@ GitHub Actions (`.github/workflows/ci.yml`) запускается на push и 
 
 ```bash
 cd server
-npm test            # весь набор
-npm run test:watch  # режим наблюдения
+yarn test            # весь набор
+yarn test:watch      # режим наблюдения
 ```
 
 > [!NOTE]

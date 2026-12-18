@@ -78,6 +78,8 @@ export interface Me {
   phone: string | null;
   gender: string | null;
   about: string | null;
+  quote: string | null;
+  zodiac: string | null;
   looking_for: string | null;
   photo_url: string | null;
   is_hidden: boolean;
@@ -93,6 +95,8 @@ export interface DiscoverItem {
   gender: string | null;
   looking_for: string | null;
   about: string | null;
+  quote: string | null;
+  zodiac: string | null;
   photo_url: string | null;
   online: boolean;
   accepts_cupid_arrows: boolean;

@@ -297,6 +297,20 @@ export function Auth({ mode }: AuthProps) {
               </label>
             </>
           )}
+          {isRegister && (
+            <label className="field">
+              <span className="field-label">
+                Короткая цитата
+                <small>необязательно</small>
+              </span>
+              <input
+                name="quote"
+                type="text"
+                maxLength={200}
+                placeholder="Одна фраза о себе"
+              />
+            </label>
+          )}
           <Field
             label="Пароль"
             name="password"

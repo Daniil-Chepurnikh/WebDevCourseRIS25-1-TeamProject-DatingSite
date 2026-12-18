@@ -1,5 +1,7 @@
 // Demo data. Replace with real API calls later.
 
+import { zodiacForBirthDate } from "./zodiac";
+
 export type Gender = "Женщины" | "Мужчины";
 export type Sender = "me" | "them";
 
@@ -9,6 +11,9 @@ export interface Person {
   age: number;
   city: string;
   job: string;
+  birthDate: string;
+  zodiac: string;
+  quote: string;
   gender: Gender;
   goal: string;
   interests: string[];
@@ -26,6 +31,9 @@ export interface Me {
   age: number;
   city: string;
   job: string;
+  birthDate: string;
+  zodiac: string;
+  quote: string;
   about: string;
   goal: string;
   interests: string[];
@@ -57,6 +65,9 @@ export interface Filters {
 export const me: Me = {
   name: "Екатерина",
   age: 28,
+  birthDate: "1998-02-14",
+  zodiac: zodiacForBirthDate("1998-02-14") ?? "",
+  quote: "Люблю живые разговоры и неожиданные поездки.",
   city: "Москва",
   job: "Редактор в медиа",
   about:
@@ -67,13 +78,13 @@ export const me: Me = {
 };
 
 export const people: Person[] = [
-  { id: 1, name: "Алиса", age: 27, city: "Москва", job: "Продуктовый дизайнер", gender: "Женщины", goal: "Серьёзные отношения", interests: ["Искусство", "Кофе", "Путешествия"], distance: 2, online: true, color: "#f2c9d2" },
-  { id: 2, name: "София", age: 25, city: "Санкт-Петербург", job: "Фотограф", gender: "Женщины", goal: "Общение", interests: ["Кино", "Путешествия", "Кофе"], distance: 630, online: true, color: "#e3d3ee", liked: true, isNew: true },
-  { id: 3, name: "Алексей", age: 29, city: "Казань", job: "Архитектор", gender: "Мужчины", goal: "Серьёзные отношения", interests: ["Книги", "Йога"], distance: 800, online: false, color: "#f6dcc4", liked: true, isNew: true },
-  { id: 4, name: "Лера", age: 28, city: "Москва", job: "Иллюстратор", gender: "Женщины", goal: "Дружба", interests: ["Искусство", "Кино"], distance: 5, online: true, color: "#cfe3dc", liked: true, isNew: true },
-  { id: 5, name: "Даниил", age: 31, city: "Санкт-Петербург", job: "Музыкант", gender: "Мужчины", goal: "Общение", interests: ["Кофе", "Книги"], distance: 630, online: false, color: "#e8d5c4", liked: true },
-  { id: 6, name: "Майя", age: 26, city: "Сочи", job: "Тренер по йоге", gender: "Женщины", goal: "Серьёзные отношения", interests: ["Йога", "Путешествия"], distance: 1600, online: false, color: "#f2c9d2", liked: true },
-  { id: 7, name: "Роман", age: 28, city: "Москва", job: "Режиссёр монтажа", gender: "Мужчины", goal: "Общение", interests: ["Кино", "Кофе", "Искусство"], distance: 7, online: true, color: "#e3d3ee", liked: true },
+  { id: 1, name: "Алиса", age: 27, birthDate: "1999-04-12", zodiac: zodiacForBirthDate("1999-04-12") ?? "", quote: "Искусство лучше всего обсуждать за кофе.", city: "Москва", job: "Продуктовый дизайнер", gender: "Женщины", goal: "Серьёзные отношения", interests: ["Искусство", "Кофе", "Путешествия"], distance: 2, online: true, color: "#f2c9d2" },
+  { id: 2, name: "София", age: 25, birthDate: "2001-01-27", zodiac: zodiacForBirthDate("2001-01-27") ?? "", quote: "Каждая поездка начинается с хорошего фильма.", city: "Санкт-Петербург", job: "Фотограф", gender: "Женщины", goal: "Общение", interests: ["Кино", "Путешествия", "Кофе"], distance: 630, online: true, color: "#e3d3ee", liked: true, isNew: true },
+  { id: 3, name: "Алексей", age: 29, birthDate: "1997-11-08", zodiac: zodiacForBirthDate("1997-11-08") ?? "", quote: "Люблю книги и спокойные вечера.", city: "Казань", job: "Архитектор", gender: "Мужчины", goal: "Серьёзные отношения", interests: ["Книги", "Йога"], distance: 800, online: false, color: "#f6dcc4", liked: true, isNew: true },
+  { id: 4, name: "Лера", age: 28, birthDate: "1998-05-19", zodiac: zodiacForBirthDate("1998-05-19") ?? "", quote: "Рисую то, что хочется запомнить.", city: "Москва", job: "Иллюстратор", gender: "Женщины", goal: "Дружба", interests: ["Искусство", "Кино"], distance: 5, online: true, color: "#cfe3dc", liked: true, isNew: true },
+  { id: 5, name: "Даниил", age: 31, birthDate: "1995-08-23", zodiac: zodiacForBirthDate("1995-08-23") ?? "", quote: "Музыка и кофе делают утро лучше.", city: "Санкт-Петербург", job: "Музыкант", gender: "Мужчины", goal: "Общение", interests: ["Кофе", "Книги"], distance: 630, online: false, color: "#e8d5c4", liked: true },
+  { id: 6, name: "Майя", age: 26, birthDate: "2000-06-30", zodiac: zodiacForBirthDate("2000-06-30") ?? "", quote: "Движение — мой способ перезарядиться.", city: "Сочи", job: "Тренер по йоге", gender: "Женщины", goal: "Серьёзные отношения", interests: ["Йога", "Путешествия"], distance: 1600, online: false, color: "#f2c9d2", liked: true },
+  { id: 7, name: "Роман", age: 28, birthDate: "1998-12-12", zodiac: zodiacForBirthDate("1998-12-12") ?? "", quote: "Ищу собеседника для новых историй.", city: "Москва", job: "Режиссёр монтажа", gender: "Мужчины", goal: "Общение", interests: ["Кино", "Кофе", "Искусство"], distance: 7, online: true, color: "#e3d3ee", liked: true },
 ];
 
 export const firstChats: Chat[] = [

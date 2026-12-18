@@ -19,7 +19,10 @@ interface Card {
   id: number;
   name: string;
   age: number;
+  birthDate: string;
   about: string;
+  quote: string;
+  zodiac: string;
   city: string;
   gender: string;
   goal: string;
@@ -66,7 +69,10 @@ function toCard(item: DiscoverItem, index: number): Card {
     id: item.id,
     name: item.name,
     age: ageOf(item.birth_date),
+    birthDate: item.birth_date,
     about: item.about ?? "",
+    quote: item.quote ?? "",
+    zodiac: item.zodiac ?? "",
     city: item.city?.name_ru ?? "Без города",
     gender: genderLabel(item.gender),
     goal: item.looking_for ?? "",
@@ -86,6 +92,9 @@ function toPerson(card: Card): Person {
     age: card.age,
     city: card.city,
     job: card.about,
+    birthDate: card.birthDate,
+    zodiac: card.zodiac,
+    quote: card.quote,
     gender: card.gender === "Мужчины" ? "Мужчины" : "Женщины",
     goal: card.goal,
     interests: card.interests,
@@ -321,7 +330,12 @@ export function Dating() {
                 {card.name}, {card.age}
                 {card.online && <span className="online" role="img" aria-label="Сейчас онлайн" />}
               </h2>
-              <p className="small">{card.city}{card.goal ? ` · ${card.goal}` : ""}</p>
+              <p className="small">
+                {card.city}
+                {card.zodiac ? ` · ${card.zodiac}` : ""}
+                {card.goal ? ` · ${card.goal}` : ""}
+              </p>
+              {card.quote && <p className="small muted">«{card.quote}»</p>}
               <p>{card.about}</p>
               <div className="tags">
                 {card.interests.map((i) => (

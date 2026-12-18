@@ -3,6 +3,7 @@ import { pool } from '../db/pool.js';
 import { withTx } from '../db/withTx.js';
 import { AppError } from '../errors.js';
 import type { UpdateMeInput } from '../validation/schemas.js';
+import { zodiacForBirthDate } from '../zodiac.js';
 
 interface MeRow {
   id: number;
@@ -12,6 +13,7 @@ interface MeRow {
   phone: string | null;
   gender: string | null;
   about: string | null;
+  quote: string | null;
   looking_for: string | null;
   photo_url: string | null;
   is_hidden: boolean;
@@ -31,6 +33,8 @@ export interface MeProfile {
   phone: string | null;
   gender: string | null;
   about: string | null;
+  quote: string | null;
+  zodiac: string | null;
   looking_for: string | null;
   photo_url: string | null;
   is_hidden: boolean;
@@ -44,7 +48,7 @@ export interface MeProfile {
 export async function getMe(userId: number): Promise<MeProfile> {
   const { rows } = await pool.query<MeRow>(
     `SELECT u.id, u.email, u.name, to_char(u.birth_date, 'YYYY-MM-DD') AS birth_date,
-            u.phone, u.gender, u.about, u.looking_for, u.photo_url, u.is_hidden,
+            u.phone, u.gender, u.about, u.quote, u.looking_for, u.photo_url, u.is_hidden,
             u.accept_cupid_arrows, u.last_seen_at, u.created_at,
             c.id AS city_id, c.name_ru AS city_name_ru, c.name_en AS city_name_en
      FROM users u
@@ -72,6 +76,8 @@ export async function getMe(userId: number): Promise<MeProfile> {
     phone: row.phone,
     gender: row.gender,
     about: row.about,
+    quote: row.quote,
+    zodiac: zodiacForBirthDate(row.birth_date),
     looking_for: row.looking_for,
     photo_url: row.photo_url,
     is_hidden: row.is_hidden,
@@ -92,6 +98,7 @@ const COLUMNS = {
   city_id: 'city_id',
   gender: 'gender',
   about: 'about',
+  quote: 'quote',
   looking_for: 'looking_for',
   photo_url: 'photo_url',
   is_hidden: 'is_hidden',
