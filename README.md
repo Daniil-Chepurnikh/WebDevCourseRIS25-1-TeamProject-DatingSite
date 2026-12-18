@@ -202,7 +202,7 @@ yarn dev                    # http://localhost:3000
 GitHub Actions (`.github/workflows/ci.yml`) запускается на push и pull request в `main` и проверяет обе части:
 
 - 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build`;
-- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn test` на сервис-контейнере PostgreSQL 16.
+- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn test:coverage` на сервис-контейнере PostgreSQL 16. Отчёт покрытия сохраняется артефактом CI.
 
 ## 🧪 Тестирование
 
@@ -216,8 +216,11 @@ GitHub Actions (`.github/workflows/ci.yml`) запускается на push и 
 ```bash
 cd server
 yarn test            # весь набор
+yarn test:coverage   # тесты и отчёт покрытия
 yarn test:watch      # режим наблюдения
 ```
+
+Команда `yarn test:coverage` использует провайдер V8 от Vitest. Отчёт выводится в терминале и сохраняется в каталоге `coverage/` в форматах HTML и JSON Summary. Каталог покрытия не добавляется в Git.
 
 > [!NOTE]
 > 🚧 Тесты фронтенда пока не настроены — это одна из задач следующего этапа (план: `vitest` + `@testing-library/react`, та же связка, что на бэкенде).

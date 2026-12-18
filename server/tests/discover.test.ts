@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { pool } from '../src/db/pool.js';
 import { app, authHeader, CITY, INTEREST, likeUser, registerUser, resetDb } from './helpers.js';
 import { discoverResponseSchema } from './schemas.js';
 
@@ -101,5 +102,35 @@ describe('GET /api/discover', () => {
       .set(authHeader(me.token))
       .expect(422);
     expect(res.body.error.code).toBe('VALIDATION');
+  });
+
+  it('возвращает знак зодиака и цитату существующей анкеты', async () => {
+    const me = await registerUser();
+    const other = await registerUser({
+      birth_date: '1995-04-12',
+      interest_ids: [INTEREST.music],
+    });
+    await pool.query(
+      'UPDATE users SET quote = $1 WHERE id = $2',
+      ['Учебная цитата', other.id],
+    );
+
+    const page = await getDiscover(me.token);
+    expect(page.items[0]).toMatchObject({
+      quote: 'Учебная цитата',
+      zodiac: 'Овен',
+    });
+  });
+
+  it('некорректные city_id и cursor отклоняются', async () => {
+    const me = await registerUser();
+    await request(app)
+      .get('/api/discover?city_id=abc')
+      .set(authHeader(me.token))
+      .expect(422);
+    await request(app)
+      .get('/api/discover?cursor=-1')
+      .set(authHeader(me.token))
+      .expect(422);
   });
 });
