@@ -53,37 +53,23 @@ describe('сообщения в матче', () => {
       .expect(404);
   });
 
-  it('скрытому получателю писать нельзя → 403 HIDDEN, история читается', async () => {
+  it('скрытая анкета сохраняет общение в открытом чате', async () => {
     const a = await registerUser();
     const b = await registerUser();
     const matchId = await createMatch(a, b);
     await request(app).patch('/api/me').set(authHeader(b.token)).send({ is_hidden: true }).expect(200);
 
-    const res = await request(app)
-      .post(`/api/matches/${matchId}/messages`)
-      .set(authHeader(a.token))
-      .send({ body: 'Ты тут?' })
-      .expect(403);
-    expect(errorSchema.parse(res.body).error.code).toBe('HIDDEN');
-
-    const history = await request(app)
-      .get(`/api/matches/${matchId}/messages`)
-      .set(authHeader(a.token))
-      .expect(200);
-    expect(messageListSchema.parse(history.body)).toHaveLength(1);
-  });
-
-  it('скрытому отправителю тоже нельзя писать', async () => {
-    const a = await registerUser();
-    const b = await registerUser();
-    const matchId = await createMatch(a, b);
-    await request(app).patch('/api/me').set(authHeader(a.token)).send({ is_hidden: true }).expect(200);
-
     await request(app)
       .post(`/api/matches/${matchId}/messages`)
       .set(authHeader(a.token))
-      .send({ body: 'Привет' })
-      .expect(403);
+      .send({ body: 'Ты тут?' })
+      .expect(201);
+
+    const history = await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(b.token))
+      .expect(200);
+    expect(messageListSchema.parse(history.body)).toHaveLength(2);
   });
 
   it('заблокированному → 403 BLOCKED', async () => {

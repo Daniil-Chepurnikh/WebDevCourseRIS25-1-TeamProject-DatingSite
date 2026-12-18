@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors.js';
+import { readAuthCookie } from './cookies.js';
 import { verifyToken } from './jwt.js';
 
 declare global {
@@ -11,10 +12,10 @@ declare global {
 }
 
 export function auth(req: Request, _res: Response, next: NextFunction): void {
-  const header = req.headers.authorization;
-  const [scheme, token] = header?.split(' ') ?? [];
+  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '')?.[1];
+  const token = bearer ?? readAuthCookie(req);
 
-  if (scheme !== 'Bearer' || !token) {
+  if (!token) {
     next(new AppError(401, 'UNAUTHORIZED', 'Требуется авторизация'));
     return;
   }

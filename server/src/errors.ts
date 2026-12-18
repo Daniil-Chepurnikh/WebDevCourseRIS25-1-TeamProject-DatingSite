@@ -7,6 +7,10 @@ export type ErrorCode =
   | 'BLOCKED'
   | 'HIDDEN'
   | 'ALREADY_MATCHED'
+  | 'ALREADY_REQUESTED'
+  | 'ALREADY_ANSWERED'
+  | 'CUPID_LIMIT'
+  | 'CUPID_DISABLED'
   | 'UNAUTHORIZED';
 
 export class AppError extends Error {
