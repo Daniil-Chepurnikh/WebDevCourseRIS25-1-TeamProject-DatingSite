@@ -9,6 +9,7 @@ import { me } from "../data";
 const links: Array<[string, string, IconName, number]> = [
   ["/app", "Знакомства", "compass", 0],
   ["/app/likes", "Симпатии", "heart", 3],
+  ["/app/campfire", "У костра", "fire", 0],
   ["/app/messages", "Сообщения", "chat", 2],
   ["/app/profile", "Мой профиль", "user", 0],
   ["/app/settings", "Настройки", "gear", 0],
