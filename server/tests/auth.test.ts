@@ -115,4 +115,29 @@ describe('POST /api/auth/login', () => {
       .expect(401);
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
   });
+
+  it('вход ставит httpOnly-cookie, она пускает в /api/me, logout её сбрасывает', async () => {
+    const user = await registerUser({ email: 'cookie@example.com' });
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+    const cookie = login.headers['set-cookie']?.[0] ?? '';
+    expect(cookie).toContain('blizko_session=');
+    expect(cookie.toLowerCase()).toContain('httponly');
+
+    await request(app).get('/api/me').expect(401);
+    await request(app).get('/api/me').set('Cookie', cookie.split(';')[0] ?? '').expect(200);
+
+    const logout = await request(app).post('/api/auth/logout').expect(200);
+    expect(logout.headers['set-cookie']?.[0] ?? '').toContain('blizko_session=;');
+  });
+});
+
+describe('GET /api/reference', () => {
+  it('отдаёт справочники без авторизации', async () => {
+    const res = await request(app).get('/api/reference').expect(200);
+    expect(Array.isArray(res.body.cities)).toBe(true);
+    expect(Array.isArray(res.body.interests)).toBe(true);
+  });
 });

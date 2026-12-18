@@ -22,6 +22,12 @@ const paths = {
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
     </>
   ),
+  fire: (
+    <>
+      <path d="M12 2c0 4-4 7-4 11a4 4 0 0 0 8 0c0-4-4-7-4-11z" />
+      <path d="M12 14c0 2-1 3-2 4a2 2 0 0 0 3.5 1.5c1-.8 1.5-2 1.5-3.5" />
+    </>
+  ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
   star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,
@@ -40,7 +46,7 @@ interface IconProps {
   size?: number;
 }
 
-export default function Icon({ name, size = 20 }: IconProps) {
+export function Icon({ name, size = 20 }: IconProps) {
   return (
     <svg
       width={size}
@@ -57,3 +63,4 @@ export default function Icon({ name, size = 20 }: IconProps) {
     </svg>
   );
 }
+

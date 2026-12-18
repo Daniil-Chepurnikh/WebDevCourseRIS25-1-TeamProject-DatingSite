@@ -129,21 +129,23 @@ cp .env.example .env
 
 docker compose up -d db      # PostgreSQL 16, если есть Docker
 yarn install
-yarn migrate               # миграции, учёт в schema_migrations
-yarn seed                  # идемпотентные демо-данные
-yarn dev                   # http://localhost:3000
+yarn migrate                # миграции, учёт в schema_migrations
+yarn seed                   # идемпотентные демо-данные
+yarn dev                    # http://localhost:3000
 ```
 
 Если Docker недоступен, подойдёт любой локальный PostgreSQL 16+: создайте БД `blizko` и `blizko_test` и укажите их в `.env`.
 
 ### 🔌 API
 
-Все защищённые маршруты принимают `Authorization: Bearer <JWT>`.
+Защищённые маршруты принимают `Authorization: Bearer <JWT>` или httpOnly-cookie `blizko_session` (её ставит логин/регистрация, браузерный клиент использует именно её).
 
 | Метод  | Путь                                    | Auth   | Описание                           |
 | ------ | --------------------------------------- | ------ | ---------------------------------- |
 | POST   | `/api/auth/register`                    | —      | Регистрация (транзакция)           |
-| POST   | `/api/auth/login`                       | —      | Логин, возвращает JWT              |
+| POST   | `/api/auth/login`                       | —      | Логин, возвращает JWT и cookie     |
+| POST   | `/api/auth/logout`                      | —      | Сброс cookie                       |
+| GET    | `/api/reference`                        | —      | Справочники городов и интересов    |
 | GET    | `/api/me`                               | Bearer | Профиль, город, интересы           |
 | PATCH  | `/api/me`                               | Bearer | Изменение профиля / скрытие анкеты |
 | POST   | `/api/me/heartbeat`                     | Bearer | Обновить `last_seen_at`            |
@@ -153,10 +155,14 @@ yarn dev                   # http://localhost:3000
 | GET    | `/api/matches/:id`                      | Bearer | Шапка чата + online                |
 | GET    | `/api/matches/:id/messages`             | Bearer | История сообщений                  |
 | POST   | `/api/matches/:id/messages`             | Bearer | Отправка сообщения (транзакция)    |
+| GET    | `/api/cupid`                            | Bearer | Остаток стрел + входящие заявки    |
+| POST   | `/api/cupid`                            | Bearer | Отправить стрелу (транзакция)      |
+| POST   | `/api/cupid/:id/accept`                 | Bearer | Принять заявку, открыть чат        |
+| POST   | `/api/cupid/:id/decline`                | Bearer | Отклонить заявку                   |
 | POST   | `/api/blocks`                           | Bearer | Блокировка (транзакция)            |
 | DELETE | `/api/blocks/:blocked_id`               | Bearer | Снять блок                         |
 
-Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `UNAUTHORIZED`, `INTERNAL`.
+Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
 
 ### 🤔 Принятые решения
 
@@ -167,14 +173,15 @@ yarn dev                   # http://localhost:3000
 
 - 🎯 **Гонка взаимных лайков**: пара пользователей сериализуется `pg_advisory_xact_lock`, `UNIQUE (user_a_id, user_b_id)` + `ON CONFLICT DO NOTHING` гарантируют один матч на пару.
 - 🚫 **Дизлайк после матча запрещён**: `409 ALREADY_MATCHED`. Матч и история переписки не удаляются.
-- 🙈 **Скрытая анкета** исчезает из выдачи; новые сообщения в её матчах запрещены, но история и матчи читаются.
+- 💘 **Стрелы Купидона**: лимит 3 в календарный месяц считается в PostgreSQL; кнопка в «Знакомствах» появляется только если остались стрелы и получатель включил приём. Лайк не требуется. Заявка видна в «Сообщениях», принятие создаёт матч, списание без возврата.
+- 🙈 **Скрытая анкета** исчезает из выдачи, но общение в уже открытых чатах сохраняется.
 - 🎂 **Возраст 18–100 лет** проверяется и в zod-схеме, и на уровне БД (`CHECK` на `birth_date`).
 
 ## 🏗️ Инфраструктура
 
 ### 📦 Пакетный менеджер
 
-Выбран `yarn` — он зафиксирован в `yarn.lock` и соответствует правилам репозитория (`AGENTS.md`). Все команды установки, сборки и тестирования выполняются через Yarn Workspaces.
+Используется `yarn` (`yarn.lock` в корне и в `server/`), как требует `AGENTS.md`. CI тоже работает через `yarn install --frozen-lockfile`. Старые `package-lock.json` удалены, чтобы не смешивать менеджеры пакетов и не получать предупреждение при установке.
 
 ### 🟢 Node.js
 
@@ -188,6 +195,8 @@ yarn dev                   # http://localhost:3000
 
 Для фронтенда выбран `Vite`: быстрый dev-сервер и сборка продакшен-версии через `vite build`. Команды описаны в `scripts` корневого `package.json`: `dev`, `build` (с предварительной проверкой типов), `preview`, `typecheck`.
 
+Фронтенд-working связь: `vite.config.ts` проксирует `/api` на `http://localhost:3000`; клиент (`src/api.ts`) шлёт запросы с `credentials: "include"` и использует httpOnly-cookie. Для опубликованной версии задайте `VITE_API_URL` (корень API, например `https://host/api`); шаблон — `env.example` в корне. Логин/регистрация создают реального пользователя в PostgreSQL, «Знакомства» читают `/api/discover`, стрелы — `/api/cupid`, настройки — `/api/me`.
+
 ### 🤖 CI
 
 GitHub Actions (`.github/workflows/ci.yml`) запускается на push и pull request в `main` и проверяет обе части:
@@ -200,7 +209,7 @@ GitHub Actions (`.github/workflows/ci.yml`) запускается на push и 
 Тесты есть у бэкенда: `vitest` + `supertest`, интеграционные. `tests/globalSetup.ts` создаёт тестовую БД при необходимости и накатывает миграции; перед каждым тестом выполняется `TRUNCATE ... RESTART IDENTITY CASCADE`.
 
 > [!TIP]
-> ✅ **Покрыто:** авторизация, профиль, выдача знакомств, лайки, матчи, сообщения, блокировки, схемы валидации и сиды.
+> ✅ **Покрыто:** авторизация (включая cookie и logout), справочники, профиль, выдача знакомств, лайки, матчи, сообщения, Стрелы Купидона, блокировки, схемы валидации и сиды.
 
 Запуск:
 

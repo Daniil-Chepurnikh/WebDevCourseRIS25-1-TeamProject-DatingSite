@@ -17,6 +17,7 @@ interface MeRow {
   looking_for: string | null;
   photo_url: string | null;
   is_hidden: boolean;
+  accept_cupid_arrows: boolean;
   last_seen_at: Date;
   created_at: Date;
   city_id: number | null;
@@ -37,6 +38,7 @@ export interface MeProfile {
   looking_for: string | null;
   photo_url: string | null;
   is_hidden: boolean;
+  accept_cupid_arrows: boolean;
   last_seen_at: string;
   created_at: string;
   city: { id: number; name_ru: string; name_en: string } | null;
@@ -47,7 +49,7 @@ export async function getMe(userId: number): Promise<MeProfile> {
   const { rows } = await pool.query<MeRow>(
     `SELECT u.id, u.email, u.name, to_char(u.birth_date, 'YYYY-MM-DD') AS birth_date,
             u.phone, u.gender, u.about, u.quote, u.looking_for, u.photo_url, u.is_hidden,
-            u.last_seen_at, u.created_at,
+            u.accept_cupid_arrows, u.last_seen_at, u.created_at,
             c.id AS city_id, c.name_ru AS city_name_ru, c.name_en AS city_name_en
      FROM users u
      LEFT JOIN cities c ON c.id = u.city_id
@@ -79,6 +81,7 @@ export async function getMe(userId: number): Promise<MeProfile> {
     looking_for: row.looking_for,
     photo_url: row.photo_url,
     is_hidden: row.is_hidden,
+    accept_cupid_arrows: row.accept_cupid_arrows,
     last_seen_at: row.last_seen_at.toISOString(),
     created_at: row.created_at.toISOString(),
     city:
@@ -99,6 +102,7 @@ const COLUMNS = {
   looking_for: 'looking_for',
   photo_url: 'photo_url',
   is_hidden: 'is_hidden',
+  accept_cupid_arrows: 'accept_cupid_arrows',
 } as const;
 
 type EditableKey = keyof typeof COLUMNS;

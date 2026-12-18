@@ -224,6 +224,36 @@ input[role="switch"]:checked::after { left: 23px; background: #fff; }
   .dialogs { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
   .thread { height: 70vh; }
   .stack { height: 380px; }
+
+/* Campfire styles */
+.campfire-scene { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.campfire-flame-wrapper { position: relative; display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: 8px; }
+.campfire-glow { position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(circle, rgba(168,71,91,0.25) 0%, rgba(242,217,166,0) 70%); z-index: 0; }
+.campfire-svg-box { position: relative; z-index: 1; }
+.campfire-card.selected-fire { border: 2px solid var(--accent); background: var(--tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .campfire-icon-anim { animation: campfireFlicker 1.8s ease-in-out infinite alternate; transform-origin: bottom center; }
+}
+@keyframes campfireFlicker {
+  0% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
+  100% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+}
+
   .top-links { gap: 12px; }
   .actions { gap: 12px; }
 }
+/* Cupid arrows */
+.arrow-form { margin-bottom: 16px; }
+.arrow-form label { display: block; margin-bottom: 8px; font-weight: 700; }
+.arrow-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-s); font: inherit; resize: vertical; }
+.arrow-form-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.arrow-form-row .small { flex: 1; }
+.cupid-inbox { margin: 0 20px 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--tint); }
+.cupid-inbox h2 { margin: 0 0 8px; }
+.cupid-request { display: flex; gap: 10px; padding: 8px 0; }
+.cupid-request + .cupid-request { border-top: 1px solid var(--line); }
+.cupid-actions { display: flex; gap: 8px; margin-top: 8px; }
+@media (max-width: 760px) {
+  .arrow-form-row { flex-wrap: wrap; }
+}
+.profile-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

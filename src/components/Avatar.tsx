@@ -8,7 +8,7 @@ interface AvatarProps {
   size?: number;
 }
 
-export default function Avatar({ person, size = 40 }: AvatarProps) {
+export function Avatar({ person, size = 40 }: AvatarProps) {
   const style: CSSProperties = {
     width: size,
     height: size,
@@ -26,3 +26,4 @@ export default function Avatar({ person, size = 40 }: AvatarProps) {
     </span>
   );
 }
+

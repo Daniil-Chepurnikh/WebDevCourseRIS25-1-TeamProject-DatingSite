@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
-import Icon from "../components/Icon";
+import { Icon } from "../components/Icon";
 import { me } from "../data";
 
-export default function Profile() {
+export function Profile() {
   const [about, setAbout] = useState(me.about);
   const [quote, setQuote] = useState(me.quote);
   const [editing, setEditing] = useState(false);
@@ -97,3 +97,4 @@ export default function Profile() {
     </>
   );
 }
+

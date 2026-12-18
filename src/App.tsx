@@ -1,14 +1,15 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import Layout from "./components/Layout";
-import Landing from "./pages/Landing";
-import Auth from "./pages/Auth";
-import Dating from "./pages/Dating";
-import Likes from "./pages/Likes";
-import Messages from "./pages/Messages";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
+import { Layout } from "./components/Layout";
+import { Landing } from "./pages/Landing";
+import { Auth } from "./pages/Auth";
+import { Dating } from "./pages/Dating";
+import { Likes } from "./pages/Likes";
+import { Messages } from "./pages/Messages";
+import { Profile } from "./pages/Profile";
+import { Settings } from "./pages/Settings";
+import { Campfire } from "./pages/Campfire";
 
-export default function App() {
+export function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
@@ -19,9 +20,12 @@ export default function App() {
         <Route path="likes" element={<Likes />} />
         <Route path="messages" element={<Messages />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="campfire" element={<Campfire />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
+
+
