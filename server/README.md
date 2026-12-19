@@ -36,6 +36,7 @@ yarn dev                    # http://localhost:3000
 | `JWT_SECRET` | Секрет подписи JWT (не коммитить) |
 | `PORT` | Порт API (по умолчанию 3000) |
 | `CORS_ORIGIN` | Origin фронтенда (по умолчанию `http://localhost:5173`) |
+| `NODE_ENV` | Режим Node.js; в `production` cookie получает флаг `Secure` |
 
 ### Скрипты
 
@@ -63,6 +64,8 @@ yarn test
 
 Защищённые маршруты принимают `Authorization: Bearer <JWT>` или httpOnly-cookie `blizko_session`, которую ставят логин и регистрация. Браузерный клиент использует cookie.
 
+Ограничения авторизации: до 20 запросов входа за 15 минут на IP, до 5 регистраций в час на IP и временная блокировка email на 15 минут после 5 неверных паролей. Счётчики хранятся в PostgreSQL; для неизвестного email выполняется фиктивная Argon2-проверка. Ответ `429` содержит `Retry-After`.
+
 | Метод | Путь | Auth | Описание |
 | --- | --- | --- | --- |
 | POST | `/api/auth/register` | — | Регистрация (транзакция) |
@@ -72,7 +75,7 @@ yarn test
 | GET | `/api/me` | Bearer/cookie | Профиль, город, интересы |
 | PATCH | `/api/me` | Bearer/cookie | Изменение профиля / скрытие анкеты |
 | POST | `/api/me/heartbeat` | Bearer/cookie | Обновить `last_seen_at` |
-| GET | `/api/discover?city_id=&limit=&cursor=` | Bearer/cookie | Анкеты для выдачи |
+| GET | `/api/discover?city_id=&min_age=&max_age=&any_age=&gender=&interest_id=&goal=&limit=&cursor=` | Bearer/cookie | Фильтрованные анкеты и keyset-пагинация; точная дата рождения не выдаётся |
 | POST | `/api/likes` | Bearer/cookie | Лайк/дизлайк (транзакция) |
 | GET | `/api/matches` | Bearer/cookie | Матчи + online-статус |
 | GET | `/api/matches/:id` | Bearer/cookie | Шапка чата + online |
@@ -85,20 +88,20 @@ yarn test
 | POST | `/api/blocks` | Bearer/cookie | Блокировка (транзакция) |
 | DELETE | `/api/blocks/:blocked_id` | Bearer/cookie | Снять блок |
 
-Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
+Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
 
 ## Принятые решения
 
 - **Двойная аутентификация**: Bearer JWT (HS256, 7 дней, `JWT_SECRET`) для API/тестов и httpOnly-cookie `blizko_session` для браузера. Токен и пароли не попадают в `localStorage`; CORS пускает cookie только с настроенного `CORS_ORIGIN`.
 - **Дизлайк после матча запрещён**: `409 ALREADY_MATCHED`. Матч и история переписки не удаляются.
 - **Юля в сидах** уже лайкнула `demo@example.com`, поэтому лайк демо-пользователя в её сторону сразу создаёт матч и системное сообщение.
-- **Скрытая анкета** исчезает из discover и очереди свиданий, но общение в уже открытых чатах сохраняется.
+- **Скрытая анкета** исчезает из discover, но общение в уже открытых чатах сохраняется.
 - **Онлайн-статус**: `last_seen_at`, порог 2 минуты, эндпоинт heartbeat. Точный `last_seen_at` отдаётся только собеседнику по матчу; в discover — только `online`.
 - **Гонка взаимных лайков**: кроме `SELECT ... FOR UPDATE` из ТЗ, пара пользователей сериализуется `pg_advisory_xact_lock`, иначе одновременные встречные лайки могли не создать матч (оба INSERT до взаимной проверки). `UNIQUE (user_a_id, user_b_id)` + `ON CONFLICT DO NOTHING` гарантируют один матч и одно системное сообщение.
 - **Блокировка удаляет матч и лайки**, поэтому отправка сообщения в удалённый матч возвращает `404`; защита `403 BLOCKED` проверяется тестом с блоком, вставленным напрямую в БД при существующем матче.
-- **Стрелы Купидона**: до 3 в календарный месяц, списание при отправке без возврата; лайк не требуется. Отправка запрещена, если получатель выключил приём (`403 CUPID_DISABLED`), после матча (`409 ALREADY_MATCHED`) или при существующей заявке (`409 ALREADY_REQUESTED`). `GET /api/discover` отдаёт `accepts_cupid_arrows`, а `GET /api/cupid` — `remaining`, поэтому кнопка появляется только при реальной возможности отправить. Принятие создаёт матч и системное сообщение «Стрела Купидона принята».
+- **Стрелы Купидона**: до 3 в календарный месяц, списание при отправке без возврата; лайк не требуется. Отправка запрещена, если получатель выключил приём (`403 CUPID_DISABLED`), после матча (`409 ALREADY_MATCHED`) или при ожидающей заявке (`409 ALREADY_REQUESTED`). После отклонения новая заявка сейчас разрешена. `GET /api/discover` отдаёт `accepts_cupid_arrows`, а `GET /api/cupid` — `remaining`. Принятие создаёт матч и системное сообщение «Стрела Купидона принята».
 - **Скрытая анкета**: в соответствии со `spec.md`/`AGENTS.md`, общение в уже открытых чатах разрешено (раньше отправка блокировалась — исправлено).
-- **Пагинация discover** для демо — `LIMIT/OFFSET`, `cursor` = offset; ответ `{ items, next_cursor }`.
+- **Пагинация discover** выполняется на сервере после фильтрации. Непрозрачный Base64URL-курсор содержит ключ последней анкеты в сортировке; ответ имеет вид `{ items, next_cursor }`.
 - **`POST /api/likes`** отвечает `{ liked: true, is_like, match: { id } | null }`; `match` заполняется только при фактическом создании матча.
 
 ## Безопасность
@@ -107,4 +110,14 @@ yarn test
 - Все SQL-запросы параметризованные.
 - `.env` в `.gitignore`, в репозитории только `.env.example`.
 
-**TODO для продакшена:** refresh-токены, принудительный `Secure` для cookie, HTTPS и ограничения частоты регистрации. Вход уже использует persistent rate limit и одинаковую Argon2-проверку для существующих и несуществующих адресов.
+## Production considerations
+
+- Размещайте браузерный клиент и API на одном сайте либо отдельно настройте cross-site cookie и CSRF-защиту. Текущая cookie использует `SameSite=Lax`, поэтому браузер может не отправлять её при cross-site fetch-запросах.
+- За reverse proxy настройте доверие только к известным proxy-адресам, чтобы `req.ip` для лимитов отражал адрес клиента, а не общий адрес proxy. Не включайте безусловный `trust proxy`.
+- Перед публикацией задайте случайный `JWT_SECRET`, production `CORS_ORIGIN`, HTTPS и `NODE_ENV=production`. Значения из `.env.example` предназначены только для локального запуска.
+- Logout очищает cookie браузера. Выданный JWT остаётся действителен до истечения срока действия, если клиент использует его как Bearer-токен; серверной системы отзыва токенов пока нет.
+- Сиды содержат публично известные пароли учебных демо-аккаунтов. Не применяйте их к production-базе без отдельной изоляции демо-профилей.
+
+Пользовательские ограничения, которые ещё требуют проверки: принятие старой стрелы после блокировки сейчас не проверяет наличие блокировки; после отклонения стрелы отправитель может создать новую заявку.
+
+Функции «Свидание вслепую» и отправка жалоб на сервере пока не реализованы.

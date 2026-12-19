@@ -11,6 +11,8 @@
 
 # Сайт знакомств «Близко»
 
+[English version](README.en.md)
+
 > 💘 **Близко** — учебный сервис знакомств: анкеты, поиск по интересам и городу, взаимные симпатии, совпадения и личные сообщения.
 
 **Команда РИС25-1, РИС25-2, НИУ ВШЭ Пермь:**
@@ -62,9 +64,9 @@
 
 ### ⚛️ React
 
-Установлен `React` 18. Приложение одностраничное: точка входа `src/main.tsx` монтирует `App` в `#root`. Компоненты разделены на `src/components/` (Avatar, Icon, Layout, Logo, Tile) и `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings).
+Установлен `React` 18. Приложение одностраничное: точка входа `src/main.tsx` монтирует `App` в `#root`. Компоненты разделены на `src/components/` (Avatar, Icon, Layout, Logo, Tile) и `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings, Campfire).
 
-Демо-данные анкет вынесены в `src/data.ts` с типизированными интерфейсами (`Person`, `Chat`, `Filters` и др.). Анкеты могут содержать короткую цитату и знак зодиака, который вычисляется из даты рождения.
+Анкеты из `src/data.ts` используются для декоративного наполнения и демо-разделов. Регистрация, профиль, настройки, знакомства, сообщения и стрелы работают с серверным API. «Симпатии» и «У костра» пока используют локальные демонстрационные данные.
 
 > [!IMPORTANT]
 > ✅ **Строгая типизация** во всех файлах: включены `strict`, `noUnusedLocals`, `noUnusedParameters`. Проверка типов — обязательная часть сборки.
@@ -79,6 +81,7 @@
 | `/login`, `/register` | Авторизация и регистрация (`Auth`) |
 | `/app`                | Знакомства (`Dating`)              |
 | `/app/likes`          | Симпатии (`Likes`)                 |
+| `/app/campfire`       | У костра (`Campfire`)              |
 | `/app/messages`       | Сообщения (`Messages`)             |
 | `/app/profile`        | Мой профиль (`Profile`)            |
 | `/app/settings`       | Настройки (`Settings`)             |
@@ -87,7 +90,7 @@
 
 ### 🔄 Состояние
 
-Внешний стейт-менеджер не использован: состояние живёт в компонентах через `useState` (фильтры знакомств, активный диалог, черновик сообщения, редактирование профиля). Серверных данных в текущем демо-режиме нет, кэширования и фоновых обновлений тоже, поэтому внешний менеджер нечем обосновать.
+Внешний стейт-менеджер не использован: состояние живёт в компонентах через `useState` (фильтры знакомств, активный диалог, черновик сообщения, редактирование профиля). Данные загружаются из REST API; общего клиентского кэша и автоматического обновления чатов пока нет.
 
 ### 🎨 Вёрстка и стили
 
@@ -146,23 +149,23 @@ yarn dev                    # http://localhost:3000
 | POST   | `/api/auth/login`                       | —      | Логин, возвращает JWT и cookie     |
 | POST   | `/api/auth/logout`                      | —      | Сброс cookie                       |
 | GET    | `/api/reference`                        | —      | Справочники городов и интересов    |
-| GET    | `/api/me`                               | Bearer | Профиль, город, интересы           |
-| PATCH  | `/api/me`                               | Bearer | Изменение профиля / скрытие анкеты |
-| POST   | `/api/me/heartbeat`                     | Bearer | Обновить `last_seen_at`            |
-| GET    | `/api/discover?city_id=&limit=&cursor=` | Bearer | Анкеты для выдачи                  |
-| POST   | `/api/likes`                            | Bearer | Лайк/дизлайк (транзакция)          |
-| GET    | `/api/matches`                          | Bearer | Матчи + online-статус              |
-| GET    | `/api/matches/:id`                      | Bearer | Шапка чата + online                |
-| GET    | `/api/matches/:id/messages`             | Bearer | История сообщений                  |
-| POST   | `/api/matches/:id/messages`             | Bearer | Отправка сообщения (транзакция)    |
-| GET    | `/api/cupid`                            | Bearer | Остаток стрел + входящие заявки    |
-| POST   | `/api/cupid`                            | Bearer | Отправить стрелу (транзакция)      |
-| POST   | `/api/cupid/:id/accept`                 | Bearer | Принять заявку, открыть чат        |
-| POST   | `/api/cupid/:id/decline`                | Bearer | Отклонить заявку                   |
-| POST   | `/api/blocks`                           | Bearer | Блокировка (транзакция)            |
-| DELETE | `/api/blocks/:blocked_id`               | Bearer | Снять блок                         |
+| GET    | `/api/me`                               | Bearer/cookie | Профиль, город, интересы           |
+| PATCH  | `/api/me`                               | Bearer/cookie | Изменение профиля / скрытие анкеты |
+| POST   | `/api/me/heartbeat`                     | Bearer/cookie | Обновить `last_seen_at`            |
+| GET    | `/api/discover?city_id=&min_age=&max_age=&any_age=&gender=&interest_id=&goal=&limit=&cursor=` | Bearer/cookie | Фильтрованные анкеты, keyset-пагинация |
+| POST   | `/api/likes`                            | Bearer/cookie | Лайк/дизлайк (транзакция)          |
+| GET    | `/api/matches`                          | Bearer/cookie | Матчи + online-статус              |
+| GET    | `/api/matches/:id`                      | Bearer/cookie | Шапка чата + online                |
+| GET    | `/api/matches/:id/messages`             | Bearer/cookie | История сообщений                  |
+| POST   | `/api/matches/:id/messages`             | Bearer/cookie | Отправка сообщения (транзакция)    |
+| GET    | `/api/cupid`                            | Bearer/cookie | Остаток стрел + входящие заявки    |
+| POST   | `/api/cupid`                            | Bearer/cookie | Отправить стрелу (транзакция)      |
+| POST   | `/api/cupid/:id/accept`                 | Bearer/cookie | Принять заявку, открыть чат        |
+| POST   | `/api/cupid/:id/decline`                | Bearer/cookie | Отклонить заявку                   |
+| POST   | `/api/blocks`                           | Bearer/cookie | Блокировка (транзакция)            |
+| DELETE | `/api/blocks/:blocked_id`               | Bearer/cookie | Снять блок                         |
 
-Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
+Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
 
 ### 🤔 Принятые решения
 
@@ -171,11 +174,21 @@ yarn dev                    # http://localhost:3000
 >
 > 💉 **Все SQL-запросы параметризованные**; `.env` в `.gitignore`, в репозитории только `.env.example`.
 
+- **Ограничение авторизации:** до 20 запросов входа за 15 минут на IP, до 5 регистраций в час на IP; после пяти неверных паролей email блокируется на 15 минут. Счётчики хранятся в PostgreSQL, неизвестный email проходит фиктивную Argon2-проверку.
 - 🎯 **Гонка взаимных лайков**: пара пользователей сериализуется `pg_advisory_xact_lock`, `UNIQUE (user_a_id, user_b_id)` + `ON CONFLICT DO NOTHING` гарантируют один матч на пару.
 - 🚫 **Дизлайк после матча запрещён**: `409 ALREADY_MATCHED`. Матч и история переписки не удаляются.
-- 💘 **Стрелы Купидона**: лимит 3 в календарный месяц считается в PostgreSQL; кнопка в «Знакомствах» появляется только если остались стрелы и получатель включил приём. Лайк не требуется. Заявка видна в «Сообщениях», принятие создаёт матч, списание без возврата.
+- 💘 **Стрелы Купидона**: лимит 3 в календарный месяц считается в PostgreSQL; кнопка в «Знакомствах» появляется только если остались стрелы и получатель включил приём. Лайк не требуется. Заявка видна в «Сообщениях», принятие создаёт матч, списание без возврата. После отклонения повторная заявка сейчас разрешена.
+- 🙈 **Блокировка** удаляет лайки и матч вместе с историей сообщений; снятие блокировки историю не восстанавливает.
 - 🙈 **Скрытая анкета** исчезает из выдачи, но общение в уже открытых чатах сохраняется.
 - 🎂 **Возраст 18–100 лет** проверяется и в zod-схеме, и на уровне БД (`CHECK` на `birth_date`).
+
+### Текущие ограничения
+
+- «Свидание вслепую» и отправка жалоб пока не реализованы.
+- «Симпатии» и «У костра» пока показывают локальные демо-данные, а не реальные матчи из API.
+- Сообщения загружаются при открытии страницы; автоматического polling/WebSocket-обновления пока нет.
+- Фото профиля сейчас сохраняется как временный `blob:` URL браузера, а не загружается в постоянное хранилище.
+- Для публикации фронтенда и API на разных сайтах необходимо отдельно проверить авторизацию: cookie использует `SameSite=Lax`.
 
 ## 🏗️ Инфраструктура
 
@@ -195,7 +208,7 @@ yarn dev                    # http://localhost:3000
 
 Для фронтенда выбран `Vite`: быстрый dev-сервер и сборка продакшен-версии через `vite build`. Команды описаны в `scripts` корневого `package.json`: `dev`, `build` (с предварительной проверкой типов), `preview`, `typecheck`.
 
-Фронтенд-working связь: `vite.config.ts` проксирует `/api` на `http://localhost:3000`; клиент (`src/api.ts`) шлёт запросы с `credentials: "include"` и использует httpOnly-cookie. Для опубликованной версии задайте `VITE_API_URL` (корень API, например `https://host/api`); шаблон — `env.example` в корне. Логин/регистрация создают реального пользователя в PostgreSQL, «Знакомства» читают `/api/discover`, стрелы — `/api/cupid`, настройки — `/api/me`.
+Локальная связка: `vite.config.ts` проксирует `/api` на `http://localhost:3000`; клиент (`src/api.ts`) шлёт запросы с `credentials: "include"` и использует httpOnly-cookie. Для опубликованной версии задайте `VITE_API_URL` (корень API, например `https://host/api`); шаблон — `.env.example` в корне. Логин и регистрация создают пользователя в PostgreSQL, «Знакомства» читают `/api/discover`, стрелы — `/api/cupid`, профиль и настройки — `/api/me`.
 
 ### 🤖 CI
 
