@@ -1,0 +1,25 @@
+import type { RequestHandler } from 'express';
+import { AppError } from '../errors.js';
+import { asyncHandler } from './error.js';
+import { consumeAuthRateLimit } from '../services/authRateLimit.js';
+
+export function authRateLimit(
+  scope: 'login-ip' | 'register-ip',
+  limit: number,
+  windowMs: number,
+): RequestHandler {
+  return asyncHandler(async (req, _res, next) => {
+    const subject = req.ip ?? req.socket.remoteAddress;
+    if (!subject) throw new Error('request IP is unavailable');
+    const result = await consumeAuthRateLimit(scope, subject, limit, windowMs, windowMs);
+    if (result.blocked) {
+      throw new AppError(
+        429,
+        'RATE_LIMITED',
+        'Слишком много попыток. Попробуйте позже.',
+        result.retryAfterSeconds,
+      );
+    }
+    next();
+  });
+}

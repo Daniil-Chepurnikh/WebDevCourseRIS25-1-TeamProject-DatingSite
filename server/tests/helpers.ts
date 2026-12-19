@@ -45,7 +45,7 @@ const INTERESTS: Array<[string, string]> = [
 
 export async function resetDb(): Promise<void> {
   await pool.query(
-    'TRUNCATE TABLE users, cities, interests, user_interests, likes, matches, messages, blocks, cupid_arrows RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE users, cities, interests, user_interests, likes, matches, messages, blocks, cupid_arrows, auth_rate_limits RESTART IDENTITY CASCADE',
   );
   for (const [nameRu, nameEn] of CITIES) {
     await pool.query('INSERT INTO cities (name_ru, name_en) VALUES ($1, $2)', [nameRu, nameEn]);

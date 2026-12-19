@@ -50,6 +50,16 @@ describe('POST /api/auth/register', () => {
     expect(res.body.error.code).toBe('EMAIL_TAKEN');
   });
 
+  it('ограничивает частоту попыток регистрации по IP', async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app).post('/api/auth/register').send({}).expect(422);
+    }
+    const res = await request(app).post('/api/auth/register').send({}).expect(429);
+    errorSchema.parse(res.body);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
   it('возраст 18 и 100 принимается', async () => {
     await request(app)
       .post('/api/auth/register')
@@ -165,6 +175,49 @@ describe('POST /api/auth/login', () => {
       .send({ email: 'nobody@example.com', password: 'password123' })
       .expect(401);
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('временно блокирует email после пяти неверных паролей, включая неизвестные адреса', async () => {
+    const user = await registerUser({ email: 'locked@example.com' });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'wrong-password' })
+        .expect(401);
+    }
+    const blocked = await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'wrong-password' })
+      .expect(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(429);
+
+    const unknownEmailAttempts = [];
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      unknownEmailAttempts.push(
+        request(app)
+          .post('/api/auth/login')
+          .send({ email: 'unknown-locked@example.com', password: 'wrong-password' })
+          .expect(401),
+      );
+    }
+    await Promise.all(unknownEmailAttempts);
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'unknown-locked@example.com', password: 'wrong-password' })
+      .expect(429);
+  });
+
+  it('ограничивает частоту запросов входа по IP', async () => {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await request(app).post('/api/auth/login').send({}).expect(422);
+    }
+    const res = await request(app).post('/api/auth/login').send({}).expect(429);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
   });
 
   it('вход ставит httpOnly-cookie, она пускает в /api/me, logout её сбрасывает', async () => {

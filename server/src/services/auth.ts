@@ -4,12 +4,29 @@ import { signToken } from '../auth/jwt.js';
 import { pool } from '../db/pool.js';
 import { withTx } from '../db/withTx.js';
 import { AppError, isPgError } from '../errors.js';
+import { clearLoginFailures, isLoginLocked, recordFailedLogin } from './authRateLimit.js';
 import type { LoginInput, RegisterInput } from '../validation/schemas.js';
 
 export interface PublicUser {
   id: number;
   email: string;
   name: string;
+}
+
+let dummyPasswordHash: Promise<string> | undefined;
+
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= argon2.hash('not-a-real-account-password', { type: argon2.argon2id });
+  return dummyPasswordHash;
+}
+
+function rateLimited(retryAfterSeconds: number): AppError {
+  return new AppError(
+    429,
+    'RATE_LIMITED',
+    'Слишком много попыток. Попробуйте позже.',
+    retryAfterSeconds,
+  );
 }
 
 async function assertReferences(c: PoolClient, cityId: number | null, interestIds: number[]): Promise<void> {
@@ -79,16 +96,22 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
 }
 
 export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
+  const lock = await isLoginLocked(input.email);
+  if (lock.blocked) throw rateLimited(lock.retryAfterSeconds);
+
   const { rows } = await pool.query<PublicUser & { password_hash: string }>(
     'SELECT id, email, name, password_hash FROM users WHERE email = $1',
     [input.email],
   );
   const user = rows[0];
-  const invalid = new AppError(401, 'INVALID_CREDENTIALS', 'Неверный email или пароль');
-  if (!user) throw invalid;
+  const fallbackHash = await getDummyPasswordHash();
+  const valid = await argon2.verify(user?.password_hash ?? fallbackHash, input.password);
+  if (!user || !valid) {
+    const attempts = await recordFailedLogin(input.email);
+    if (attempts.blocked) throw rateLimited(attempts.retryAfterSeconds);
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Неверная почта или пароль');
+  }
 
-  const valid = await argon2.verify(user.password_hash, input.password).catch(() => false);
-  if (!valid) throw invalid;
-
+  await clearLoginFailures(input.email);
   return { token: signToken(user.id), user: { id: user.id, email: user.email, name: user.name } };
 }
