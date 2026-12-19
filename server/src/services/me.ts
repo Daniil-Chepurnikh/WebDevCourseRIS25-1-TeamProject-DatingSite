@@ -163,7 +163,9 @@ export async function updateMe(userId: number, input: UpdateMeInput): Promise<Me
   return getMe(userId);
 }
 
-export async function heartbeat(userId: number): Promise<{ last_seen_at: string; online: boolean }> {
+export async function heartbeat(
+  userId: number,
+): Promise<{ last_seen_at: string; online: boolean }> {
   const { rows } = await pool.query<{ last_seen_at: Date }>(
     'UPDATE users SET last_seen_at = now() WHERE id = $1 RETURNING last_seen_at',
     [userId],

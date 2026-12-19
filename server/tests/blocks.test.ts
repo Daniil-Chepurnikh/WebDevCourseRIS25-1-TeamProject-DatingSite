@@ -4,7 +4,9 @@ import { pool } from '../src/db/pool.js';
 import { app, authHeader, createMatch, likeUser, registerUser, resetDb } from './helpers.js';
 
 async function count(table: string): Promise<number> {
-  const { rows } = await pool.query<{ count: number }>(`SELECT count(*)::int AS count FROM ${table}`);
+  const { rows } = await pool.query<{ count: number }>(
+    `SELECT count(*)::int AS count FROM ${table}`,
+  );
   return rows[0]?.count ?? -1;
 }
 
@@ -52,8 +54,16 @@ describe('POST /api/blocks', () => {
     const a = await registerUser();
     const b = await registerUser();
 
-    await request(app).post('/api/blocks').set(authHeader(a.token)).send({ blocked_id: b.id }).expect(200);
-    await request(app).post('/api/blocks').set(authHeader(a.token)).send({ blocked_id: b.id }).expect(200);
+    await request(app)
+      .post('/api/blocks')
+      .set(authHeader(a.token))
+      .send({ blocked_id: b.id })
+      .expect(200);
+    await request(app)
+      .post('/api/blocks')
+      .set(authHeader(a.token))
+      .send({ blocked_id: b.id })
+      .expect(200);
     expect(await count('blocks')).toBe(1);
   });
 
@@ -79,7 +89,11 @@ describe('DELETE /api/blocks/:blocked_id', () => {
     const a = await registerUser();
     const b = await registerUser();
     await createMatch(a, b);
-    await request(app).post('/api/blocks').set(authHeader(a.token)).send({ blocked_id: b.id }).expect(200);
+    await request(app)
+      .post('/api/blocks')
+      .set(authHeader(a.token))
+      .send({ blocked_id: b.id })
+      .expect(200);
 
     const res = await request(app)
       .delete(`/api/blocks/${b.id}`)

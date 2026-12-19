@@ -1,4 +1,3 @@
-import { format, subYears } from 'date-fns';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app, authHeader, registerUser, resetDb } from './helpers.js';
@@ -54,7 +53,7 @@ describe('POST /api/auth/register', () => {
   });
 
   it('ограничивает частоту попыток регистрации по IP', async () => {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
       await request(app).post('/api/auth/register').send({}).expect(422);
     }
     const res = await request(app).post('/api/auth/register').send({}).expect(429);
@@ -123,17 +122,19 @@ describe('POST /api/auth/register', () => {
   it('сохраняет необязательные поля анкеты и нормализует набор интересов', async () => {
     const res = await request(app)
       .post('/api/auth/register')
-      .send(registerBody({
-        phone: '+79991234567',
-        city_id: 1,
-        gender: 'female',
-        about: 'Учебная анкетная информация',
-        quote: 'Открыта к общению',
-        looking_for: 'all',
-        goal: 'friends',
-        photo_url: null,
-        interest_ids: [3, 3, 4],
-      }))
+      .send(
+        registerBody({
+          phone: '+79991234567',
+          city_id: 1,
+          gender: 'female',
+          about: 'Учебная анкетная информация',
+          quote: 'Открыта к общению',
+          looking_for: 'all',
+          goal: 'friends',
+          photo_url: null,
+          interest_ids: [3, 3, 4],
+        }),
+      )
       .expect(201);
 
     expect(res.body.user.id).toBeGreaterThan(0);
@@ -218,7 +219,7 @@ describe('POST /api/auth/login', () => {
   });
 
   it('ограничивает частоту запросов входа по IP', async () => {
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    for (let attempt = 0; attempt < 19; attempt += 1) {
       await request(app).post('/api/auth/login').send({}).expect(422);
     }
     const res = await request(app).post('/api/auth/login').send({}).expect(429);
@@ -236,7 +237,10 @@ describe('POST /api/auth/login', () => {
     expect(cookie.toLowerCase()).toContain('httponly');
 
     await request(app).get('/api/me').expect(401);
-    await request(app).get('/api/me').set('Cookie', cookie.split(';')[0] ?? '').expect(200);
+    await request(app)
+      .get('/api/me')
+      .set('Cookie', cookie.split(';')[0] ?? '')
+      .expect(200);
 
     const logout = await request(app).post('/api/auth/logout').expect(200);
     expect(logout.headers['set-cookie']?.[0] ?? '').toContain('blizko_session=;');

@@ -35,18 +35,13 @@ function isRealCalendarDate(iso: string): boolean {
   if (month < 1 || month > 12 || day < 1) return false;
   const date = new Date(0);
   date.setFullYear(year, month - 1, day);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 function validateBirthDate(value: string | undefined, bounds: BirthBounds): string | null {
   if (!value?.trim()) return "Укажите дату рождения.";
   const iso = normalizeBirthDate(value);
-  if (!iso)
-    return "Дата рождения должна быть указана в формате дд.мм.гггг, например 15.05.1995.";
+  if (!iso) return "Дата рождения должна быть указана в формате дд.мм.гггг, например 15.05.1995.";
   if (!isRealCalendarDate(iso))
     return "Проверьте дату рождения: такого дня не существует. Укажите дату в формате дд.мм.гггг.";
   if (iso < bounds.min || iso > bounds.max)
@@ -191,11 +186,7 @@ export function Auth({ mode }: AuthProps) {
             : "Не удалось связаться с сервером",
         );
       } else {
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : "Не удалось связаться с сервером",
-        );
+        setError(cause instanceof ApiError ? cause.message : "Не удалось связаться с сервером");
       }
     } finally {
       setBusy(false);
@@ -320,12 +311,7 @@ export function Auth({ mode }: AuthProps) {
                 Короткая цитата
                 <small>необязательно</small>
               </span>
-              <input
-                name="quote"
-                type="text"
-                maxLength={200}
-                placeholder="Одна фраза о себе"
-              />
+              <input name="quote" type="text" maxLength={200} placeholder="Одна фраза о себе" />
             </label>
           )}
           <Field
@@ -348,9 +334,7 @@ export function Auth({ mode }: AuthProps) {
 
           <p className="muted center">
             {isRegister ? "Уже есть профиль? " : "Ещё нет профиля? "}
-            <Link to={isRegister ? "/login" : "/register"}>
-              {isRegister ? "Войти" : "Создать"}
-            </Link>
+            <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Войти" : "Создать"}</Link>
           </p>
         </form>
       </main>

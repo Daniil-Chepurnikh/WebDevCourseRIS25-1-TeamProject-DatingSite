@@ -196,10 +196,7 @@ describe('GET /api/discover', () => {
       birth_date: '1995-04-12',
       interest_ids: [INTEREST.music],
     });
-    await pool.query(
-      'UPDATE users SET quote = $1 WHERE id = $2',
-      ['Учебная цитата', other.id],
-    );
+    await pool.query('UPDATE users SET quote = $1 WHERE id = $2', ['Учебная цитата', other.id]);
 
     const page = await getDiscover(me.token);
     expect(page.items[0]).toMatchObject({
@@ -210,21 +207,12 @@ describe('GET /api/discover', () => {
 
   it('некорректные city_id и cursor отклоняются', async () => {
     const me = await registerUser();
-    await request(app)
-      .get('/api/discover?city_id=abc')
-      .set(authHeader(me.token))
-      .expect(422);
-    await request(app)
-      .get('/api/discover?cursor=-1')
-      .set(authHeader(me.token))
-      .expect(422);
+    await request(app).get('/api/discover?city_id=abc').set(authHeader(me.token)).expect(422);
+    await request(app).get('/api/discover?cursor=-1').set(authHeader(me.token)).expect(422);
     await request(app)
       .get('/api/discover?min_age=30&max_age=20')
       .set(authHeader(me.token))
       .expect(422);
-    await request(app)
-      .get('/api/discover?any_age=maybe')
-      .set(authHeader(me.token))
-      .expect(422);
+    await request(app).get('/api/discover?any_age=maybe').set(authHeader(me.token)).expect(422);
   });
 });

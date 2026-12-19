@@ -94,7 +94,7 @@ function toCard(item: DiscoverItem, index: number): Card {
     zodiac: item.zodiac ?? "",
     city: item.city?.name_ru ?? "Без города",
     gender: genderLabel(item.gender),
-    goal: item.goal ? goalLabels[item.goal] ?? item.goal : "",
+    goal: item.goal ? (goalLabels[item.goal] ?? item.goal) : "",
     interests: item.interests,
     online: item.online,
     photo_url: item.photo_url,
@@ -260,7 +260,8 @@ export function Dating() {
   }, []);
 
   const card = cards[0];
-  const canSend = card !== undefined && remaining > 0 && card.accepts_cupid_arrows && !sent.includes(card.id);
+  const canSend =
+    card !== undefined && remaining > 0 && card.accepts_cupid_arrows && !sent.includes(card.id);
   const cityOptions: SelectOption[] = [
     { value: "", label: "Любой город" },
     ...reference.cities.map((city) => ({ value: String(city.id), label: city.name_ru })),
@@ -340,15 +341,16 @@ export function Dating() {
           <p className="muted">Находите людей, с которыми вам по пути</p>
         </div>
         <div className="toolbar">
-          <div className="segmented" role="group" aria-label="Вид списка">
+          <fieldset className="segmented">
+            <legend className="sr-only">Вид списка</legend>
             {viewOptions.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
                 {label}
               </button>
             ))}
-          </div>
-          <span className="count" aria-label={`Осталось стрел: ${remaining} из 3`}>
-            Стрел: {remaining}/3
+          </fieldset>
+          <span className="count">
+            <span className="sr-only">Осталось стрел:</span> {remaining}/3
           </span>
           <button
             type="button"
@@ -356,7 +358,8 @@ export function Dating() {
             aria-expanded={showFilters}
             onClick={() => setShowFilters(!showFilters)}
           >
-            <Icon name="filter" size={18} /> Фильтры <span className="count">{activeCount(applied)}</span>
+            <Icon name="filter" size={18} /> Фильтры{" "}
+            <span className="count">{activeCount(applied)}</span>
           </button>
         </div>
       </header>
@@ -398,15 +401,39 @@ export function Dating() {
               Любой возраст (18+)
             </span>
           </label>
-          <Select label="Пол анкеты" value={draft.gender} options={genderOptions} onChange={(value) => set("gender", value)} />
-          <Select label="Город" value={draft.city} options={cityOptions} onChange={(value) => set("city", value)} />
-          <Select label="Интересы" value={draft.interest} options={interestOptions} onChange={(value) => set("interest", value)} />
-          <Select label="Цель знакомства" value={draft.goal} options={goalOptions} onChange={(value) => set("goal", value)} />
-          <button className="btn" type="submit" disabled={loading}>Показать</button>
+          <Select
+            label="Кого ищем"
+            value={draft.gender}
+            options={genderOptions}
+            onChange={(value) => set("gender", value)}
+          />
+          <Select
+            label="Город"
+            value={draft.city}
+            options={cityOptions}
+            onChange={(value) => set("city", value)}
+          />
+          <Select
+            label="Интересы"
+            value={draft.interest}
+            options={interestOptions}
+            onChange={(value) => set("interest", value)}
+          />
+          <Select
+            label="Цель"
+            value={draft.goal}
+            options={goalOptions}
+            onChange={(value) => set("goal", value)}
+          />
+          <button className="btn" type="submit" disabled={loading}>
+            Показать
+          </button>
         </form>
       )}
 
-      <p className="toast" role="status">{note}</p>
+      <p className="toast" role="status">
+        {note}
+      </p>
 
       {loading && cards.length === 0 ? (
         <p className="muted">Загружаем анкеты…</p>
@@ -420,7 +447,9 @@ export function Dating() {
                 <p className="small">{candidate.about}</p>
                 <div className="chips">
                   {candidate.interests.map((interest) => (
-                    <span key={interest} className="chip">{interest}</span>
+                    <span key={interest} className="chip">
+                      {interest}
+                    </span>
                   ))}
                 </div>
               </Tile>
@@ -434,7 +463,9 @@ export function Dating() {
             {card.photo_url ? (
               <img className="profile-photo" src={card.photo_url} alt="" />
             ) : (
-              <span className="initial" aria-hidden="true">{card.name[0]}</span>
+              <span className="initial" aria-hidden="true">
+                {card.name[0]}
+              </span>
             )}
             <div className="profile-info">
               <h2>
@@ -475,7 +506,9 @@ export function Dating() {
                 placeholder="Например: Мне понравился ваш взгляд на путешествия"
               />
               <div className="arrow-form-row">
-                <span className="small muted">{arrowText.length}/200 · осталось {remaining} из 3</span>
+                <span className="small muted">
+                  {arrowText.length}/200 · осталось {remaining} из 3
+                </span>
                 <button type="button" className="btn btn-light" onClick={() => setArrowOpen(false)}>
                   Отмена
                 </button>
@@ -488,18 +521,26 @@ export function Dating() {
 
           <div className="actions">
             <button type="button" className="act" onClick={() => void react(false)}>
-              <span className="round"><Icon name="close" size={24} /></span>
+              <span className="round">
+                <Icon name="close" size={24} />
+              </span>
               Пропустить
             </button>
             {canSend && (
               <button type="button" className="act" onClick={openArrow}>
-                <span className="round"><Icon name="star" size={24} /></span>
+                <span className="round">
+                  <Icon name="star" size={24} />
+                </span>
                 Стрела Купидона
               </button>
             )}
-            {sent.includes(card.id) && <p className="small muted">Стрела отправлена, ждём ответа</p>}
+            {sent.includes(card.id) && (
+              <p className="small muted">Стрела отправлена, ждём ответа</p>
+            )}
             <button type="button" className="act primary" onClick={() => void react(true)}>
-              <span className="round"><Icon name="heart" size={24} /></span>
+              <span className="round">
+                <Icon name="heart" size={24} />
+              </span>
               Нравится
             </button>
           </div>
@@ -510,7 +551,12 @@ export function Dating() {
 
       {nextCursor && (
         <div className="center" style={{ marginTop: "24px" }}>
-          <button type="button" className="btn btn-light" disabled={loading} onClick={() => void load(applied, true)}>
+          <button
+            type="button"
+            className="btn btn-light"
+            disabled={loading}
+            onClick={() => void load(applied, true)}
+          >
             {loading ? "Загрузка…" : "Загрузить ещё анкеты"}
           </button>
         </div>
@@ -524,7 +570,9 @@ function Empty({ onReset }: { onReset: () => void }) {
     <div className="panel empty">
       <h2>Анкеты закончились</h2>
       <p className="muted">Попробуйте расширить фильтры, чтобы увидеть больше людей.</p>
-      <button type="button" className="btn" onClick={onReset}>Сбросить фильтры</button>
+      <button type="button" className="btn" onClick={onReset}>
+        Сбросить фильтры
+      </button>
     </div>
   );
 }

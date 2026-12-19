@@ -29,7 +29,11 @@ function rateLimited(retryAfterSeconds: number): AppError {
   );
 }
 
-async function assertReferences(c: PoolClient, cityId: number | null, interestIds: number[]): Promise<void> {
+async function assertReferences(
+  c: PoolClient,
+  cityId: number | null,
+  interestIds: number[],
+): Promise<void> {
   if (cityId !== null) {
     const city = await c.query('SELECT 1 FROM cities WHERE id = $1', [cityId]);
     if (!city.rowCount) throw new AppError(422, 'VALIDATION', 'Город не найден');
@@ -51,7 +55,8 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
   try {
     const user = await withTx(async (c) => {
       const existing = await c.query('SELECT 1 FROM users WHERE email = $1', [input.email]);
-      if (existing.rowCount) throw new AppError(409, 'EMAIL_TAKEN', 'Этот email уже зарегистрирован');
+      if (existing.rowCount)
+        throw new AppError(409, 'EMAIL_TAKEN', 'Этот email уже зарегистрирован');
 
       await assertReferences(c, input.city_id ?? null, input.interest_ids);
 
@@ -88,7 +93,8 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
 
     return { token: signToken(user.id), user };
   } catch (e) {
-    if (isPgError(e, '23505')) throw new AppError(409, 'EMAIL_TAKEN', 'Этот email уже зарегистрирован');
+    if (isPgError(e, '23505'))
+      throw new AppError(409, 'EMAIL_TAKEN', 'Этот email уже зарегистрирован');
     if (isPgError(e, '23514') || isPgError(e, '23503')) {
       throw new AppError(422, 'VALIDATION', 'Некорректные данные профиля');
     }

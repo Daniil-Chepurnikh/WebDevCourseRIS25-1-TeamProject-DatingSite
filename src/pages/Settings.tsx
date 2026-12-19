@@ -18,10 +18,19 @@ const groups: SettingGroup[] = [
     title: "Приватность",
     hint: "Выберите, что видят другие пользователи",
     items: [
-      ["online", "Показывать мой онлайн-статус", "Пока доступно только для других пользователей", true],
+      [
+        "online",
+        "Показывать мой онлайн-статус",
+        "Пока доступно только для других пользователей",
+        true,
+      ],
       ["distance", "Показывать расстояние до меня", "Пока недоступно", true],
       ["search", "Показывать профиль в поиске", "Вашу анкету смогут находить новые люди"],
-      ["cupid", "Принимать Стрелы Купидона", "Другие смогут отправить вам короткое сообщение без лайка"],
+      [
+        "cupid",
+        "Принимать Стрелы Купидона",
+        "Другие смогут отправить вам короткое сообщение без лайка",
+      ],
     ],
   },
   {
@@ -117,7 +126,9 @@ export function Settings() {
         <div>
           {groups.map((g) => (
             <section key={g.id} id={g.id} className="panel" aria-labelledby={`${g.id}-title`}>
-              <h2 id={`${g.id}-title`} className="h-small">{g.title}</h2>
+              <h2 id={`${g.id}-title`} className="h-small">
+                {g.title}
+              </h2>
               <p className="muted small">{g.hint}</p>
               {g.items.map(([key, label, hint, disabled]) => (
                 <label key={key} className="row">
@@ -129,6 +140,7 @@ export function Settings() {
                     type="checkbox"
                     role="switch"
                     checked={values[key]}
+                    aria-checked={values[key]}
                     disabled={disabled ?? false}
                     onChange={() => toggle(key)}
                   />
@@ -144,7 +156,9 @@ export function Settings() {
             <button type="button" className="link" onClick={() => void logout()}>
               Выйти из аккаунта
             </button>
-            <span role="status" className="small">{status}</span>
+            <span role="status" className="small">
+              {status}
+            </span>
           </div>
         </div>
       </div>

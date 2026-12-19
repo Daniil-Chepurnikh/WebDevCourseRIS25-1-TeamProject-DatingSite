@@ -49,14 +49,17 @@ describe('сиды', () => {
       .expect(200);
     const body = likeResponseSchema.parse(res.body);
     expect(body.match).not.toBeNull();
-    const matchId = body.match!.id;
+    if (body.match === null) throw new Error('Expected the like to create a match');
+    const matchId = body.match.id;
 
     const history = await request(app)
       .get(`/api/matches/${matchId}/messages`)
       .set(authHeader(token))
       .expect(200);
     const messages = messageListSchema.parse(history.body);
-    expect(messages.filter((m) => m.is_system && m.body === 'У вас взаимная симпатия')).toHaveLength(1);
+    expect(
+      messages.filter((m) => m.is_system && m.body === 'У вас взаимная симпатия'),
+    ).toHaveLength(1);
 
     const matches = await request(app).get('/api/matches').set(authHeader(token)).expect(200);
     expect(matchListSchema.parse(matches.body).some((m) => m.id === matchId)).toBe(true);

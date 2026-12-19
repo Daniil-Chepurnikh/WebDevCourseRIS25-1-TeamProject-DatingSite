@@ -95,7 +95,9 @@ export async function discover(userId: number, query: DiscoverQuery): Promise<Di
   if (!query.any_age) {
     const minAge = appendParameter(params, query.min_age);
     const maxAge = appendParameter(params, query.max_age);
-    filters.push(`EXTRACT(YEAR FROM age(CURRENT_DATE, u.birth_date))::int BETWEEN ${minAge} AND ${maxAge}`);
+    filters.push(
+      `EXTRACT(YEAR FROM age(CURRENT_DATE, u.birth_date))::int BETWEEN ${minAge} AND ${maxAge}`,
+    );
   }
   if (query.city_id !== undefined) {
     filters.push(`u.city_id = ${appendParameter(params, query.city_id)}`);

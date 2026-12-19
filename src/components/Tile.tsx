@@ -27,4 +27,3 @@ export function Tile({ person, children }: TileProps) {
     </article>
   );
 }
-

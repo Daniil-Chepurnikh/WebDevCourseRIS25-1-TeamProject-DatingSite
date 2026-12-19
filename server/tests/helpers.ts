@@ -82,6 +82,7 @@ export async function registerUser(overrides: RegisterOverrides = {}): Promise<T
   userCounter += 1;
   const email = overrides.email ?? `user${userCounter}@example.com`;
   const password = overrides.password ?? 'password123';
+  await pool.query('DELETE FROM auth_rate_limits WHERE scope = $1', ['register-ip']);
 
   const body: Record<string, unknown> = {
     email,
@@ -117,7 +118,8 @@ export function likeUser(from: TestUser, to: TestUser, isLike = true) {
 
 export async function createMatch(a: TestUser, b: TestUser): Promise<number> {
   const first = await likeUser(a, b);
-  if (first.status !== 200) throw new Error(`like failed: ${first.status} ${JSON.stringify(first.body)}`);
+  if (first.status !== 200)
+    throw new Error(`like failed: ${first.status} ${JSON.stringify(first.body)}`);
   const second = await likeUser(b, a);
   const matchId = second.body?.match?.id;
   if (second.status !== 200 || typeof matchId !== 'number') {

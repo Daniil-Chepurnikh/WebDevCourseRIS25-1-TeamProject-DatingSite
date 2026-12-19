@@ -69,11 +69,27 @@
 .campfire-seat {
   margin: 0;
   padding: 12px;
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.campfire-seat-select {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .campfire-seat:hover {
@@ -83,7 +99,9 @@
 
 .campfire-seat.selected-fire {
   border: 2px solid #e06d2c;
-  box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.25), 0 8px 22px rgba(224, 109, 44, 0.2);
+  box-shadow:
+    0 0 0 3px rgba(242, 166, 90, 0.25),
+    0 8px 22px rgba(224, 109, 44, 0.2);
 }
 
 .campfire-seat-head {
@@ -155,17 +173,11 @@
     top: 50%;
     width: 215px;
     pointer-events: auto;
-    transform: translate(
-      calc(-50% + var(--orbit-x)),
-      calc(-50% + var(--orbit-y))
-    );
+    transform: translate(calc(-50% + var(--orbit-x)), calc(-50% + var(--orbit-y)));
   }
 
   .campfire-seat:hover {
-    transform: translate(
-      calc(-50% + var(--orbit-x)),
-      calc(-50% + var(--orbit-y) - 4px)
-    );
+    transform: translate(calc(-50% + var(--orbit-x)), calc(-50% + var(--orbit-y) - 4px));
     z-index: 5;
   }
 }
@@ -205,13 +217,34 @@
   animation: spark-rise 2.4s ease-out infinite;
 }
 
-.spark-1 { animation-delay: 0s; animation-duration: 2.3s; }
-.spark-2 { animation-delay: 0.5s; animation-duration: 2.7s; }
-.spark-3 { animation-delay: 1.0s; animation-duration: 2.1s; }
-.spark-4 { animation-delay: 1.4s; animation-duration: 2.8s; }
-.spark-5 { animation-delay: 0.8s; animation-duration: 2.5s; }
-.spark-6 { animation-delay: 1.8s; animation-duration: 2.2s; }
-.spark-7 { animation-delay: 1.2s; animation-duration: 2.6s; }
+.spark-1 {
+  animation-delay: 0s;
+  animation-duration: 2.3s;
+}
+.spark-2 {
+  animation-delay: 0.5s;
+  animation-duration: 2.7s;
+}
+.spark-3 {
+  animation-delay: 1s;
+  animation-duration: 2.1s;
+}
+.spark-4 {
+  animation-delay: 1.4s;
+  animation-duration: 2.8s;
+}
+.spark-5 {
+  animation-delay: 0.8s;
+  animation-duration: 2.5s;
+}
+.spark-6 {
+  animation-delay: 1.8s;
+  animation-duration: 2.2s;
+}
+.spark-7 {
+  animation-delay: 1.2s;
+  animation-duration: 2.6s;
+}
 
 @keyframes glow-pulse {
   from {
@@ -225,35 +258,63 @@
 }
 
 @keyframes flicker-main {
-  0%   { transform: scale(1, 0.96) skewX(-2deg); }
-  50%  { transform: scale(1.04, 1.05) skewX(2.5deg); }
-  100% { transform: scale(0.98, 1.02) skewX(-1.5deg); }
+  0% {
+    transform: scale(1, 0.96) skewX(-2deg);
+  }
+  50% {
+    transform: scale(1.04, 1.05) skewX(2.5deg);
+  }
+  100% {
+    transform: scale(0.98, 1.02) skewX(-1.5deg);
+  }
 }
 
 @keyframes flicker-mid {
-  0%   { transform: scale(0.97, 1.03) skewX(2deg); }
-  50%  { transform: scale(1.05, 0.95) skewX(-2.5deg); }
-  100% { transform: scale(1, 1.06) skewX(1.5deg); }
+  0% {
+    transform: scale(0.97, 1.03) skewX(2deg);
+  }
+  50% {
+    transform: scale(1.05, 0.95) skewX(-2.5deg);
+  }
+  100% {
+    transform: scale(1, 1.06) skewX(1.5deg);
+  }
 }
 
 @keyframes flicker-core {
-  0%   { transform: scale(0.96, 0.94) skewX(-1.5deg); }
-  100% { transform: scale(1.06, 1.08) skewX(2deg); }
+  0% {
+    transform: scale(0.96, 0.94) skewX(-1.5deg);
+  }
+  100% {
+    transform: scale(1.06, 1.08) skewX(2deg);
+  }
 }
 
 @keyframes flicker-side-left {
-  0%   { transform: rotate(-4deg) scaleY(0.92); }
-  100% { transform: rotate(3deg) scaleY(1.08); }
+  0% {
+    transform: rotate(-4deg) scaleY(0.92);
+  }
+  100% {
+    transform: rotate(3deg) scaleY(1.08);
+  }
 }
 
 @keyframes flicker-side-right {
-  0%   { transform: rotate(4deg) scaleY(0.94); }
-  100% { transform: rotate(-3deg) scaleY(1.09); }
+  0% {
+    transform: rotate(4deg) scaleY(0.94);
+  }
+  100% {
+    transform: rotate(-3deg) scaleY(1.09);
+  }
 }
 
 @keyframes embers-pulse {
-  from { opacity: 0.52; }
-  to   { opacity: 0.85; }
+  from {
+    opacity: 0.52;
+  }
+  to {
+    opacity: 0.85;
+  }
 }
 
 @keyframes spark-rise {

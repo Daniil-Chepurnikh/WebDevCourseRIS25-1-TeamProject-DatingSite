@@ -181,7 +181,7 @@ yarn dev                    # http://localhost:3000
 
 ### 📦 Пакетный менеджер
 
-Используется `yarn` (`yarn.lock` в корне и в `server/`), как требует `AGENTS.md`. CI тоже работает через `yarn install --frozen-lockfile`. Старые `package-lock.json` удалены, чтобы не смешивать менеджеры пакетов и не получать предупреждение при установке.
+Используется Yarn Classic. Корневой фронтенд и `server/` — отдельные пакеты с собственными `yarn.lock`; Yarn Workspaces не настроены. Устанавливайте зависимости в обеих папках отдельно. CI использует `yarn install --frozen-lockfile` в каждой части.
 
 ### 🟢 Node.js
 
@@ -199,19 +199,26 @@ yarn dev                    # http://localhost:3000
 
 ### 🤖 CI
 
-GitHub Actions (`.github/workflows/ci.yml`) запускается на push и pull request в `main` и проверяет обе части:
+GitHub Actions (`.github/workflows/ci.yml`) запускается на push во все ветки и pull request в `main`:
 
-- 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build`;
-- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn test:coverage` на сервис-контейнере PostgreSQL 16. Отчёт покрытия сохраняется артефактом CI.
+- 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn lint`, `yarn format:check`, `yarn typecheck`, `yarn test`, `yarn build`;
+- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build` и `yarn test:coverage` на сервис-контейнере PostgreSQL 16. Отчёт покрытия сохраняется артефактом CI.
 
 ## 🧪 Тестирование
 
-Тесты есть у бэкенда: `vitest` + `supertest`, интеграционные. `tests/globalSetup.ts` создаёт тестовую БД при необходимости и накатывает миграции; перед каждым тестом выполняется `TRUNCATE ... RESTART IDENTITY CASCADE`.
+Тесты фронтенда используют Vitest, jsdom и Testing Library. Серверные интеграционные тесты используют Vitest + Supertest. `tests/globalSetup.ts` создаёт тестовую БД при необходимости и накатывает миграции; перед каждым серверным тестом выполняется `TRUNCATE ... RESTART IDENTITY CASCADE`.
+
+Запуск проверок фронтенда из корня:
+
+```bash
+yarn test
+yarn test:watch
+```
 
 > [!TIP]
 > ✅ **Покрыто:** авторизация (включая cookie и logout), справочники, профиль, выдача знакомств, лайки, матчи, сообщения, Стрелы Купидона, блокировки, схемы валидации и сиды.
 
-Запуск:
+Запуск серверных тестов:
 
 ```bash
 cd server
@@ -222,8 +229,7 @@ yarn test:watch      # режим наблюдения
 
 Команда `yarn test:coverage` использует провайдер V8 от Vitest. Отчёт выводится в терминале и сохраняется в каталоге `coverage/` в форматах HTML и JSON Summary. Каталог покрытия не добавляется в Git.
 
-> [!NOTE]
-> 🚧 Тесты фронтенда пока не настроены — это одна из задач следующего этапа (план: `vitest` + `@testing-library/react`, та же связка, что на бэкенде).
+Общий линтер и форматтер — Biome. `yarn lint` проверяет исходники обеих частей, `yarn format:check` проверяет форматирование, а `yarn format` применяет его. Аудиторские отчёты и issue-ссылки хранятся в [`docs/audits/`](docs/audits/README.md).
 
 ## ✅ Проверка демо
 

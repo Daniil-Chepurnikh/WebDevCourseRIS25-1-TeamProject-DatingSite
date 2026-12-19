@@ -42,10 +42,7 @@ describe('сообщения в матче', () => {
     const c = await registerUser();
     const matchId = await createMatch(a, b);
 
-    await request(app)
-      .get(`/api/matches/${matchId}/messages`)
-      .set(authHeader(c.token))
-      .expect(404);
+    await request(app).get(`/api/matches/${matchId}/messages`).set(authHeader(c.token)).expect(404);
     await request(app)
       .post(`/api/matches/${matchId}/messages`)
       .set(authHeader(c.token))
@@ -57,7 +54,11 @@ describe('сообщения в матче', () => {
     const a = await registerUser();
     const b = await registerUser();
     const matchId = await createMatch(a, b);
-    await request(app).patch('/api/me').set(authHeader(b.token)).send({ is_hidden: true }).expect(200);
+    await request(app)
+      .patch('/api/me')
+      .set(authHeader(b.token))
+      .send({ is_hidden: true })
+      .expect(200);
 
     await request(app)
       .post(`/api/matches/${matchId}/messages`)

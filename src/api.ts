@@ -1,5 +1,9 @@
 const configured = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/+$/, "");
-const API_BASE = configured ? (configured.endsWith("/api") ? configured : `${configured}/api`) : "/api";
+const API_BASE = configured
+  ? configured.endsWith("/api")
+    ? configured
+    : `${configured}/api`
+  : "/api";
 
 export class ApiError extends Error {
   constructor(
@@ -138,8 +142,20 @@ export interface ArrowResponse {
 export interface MatchListItem {
   id: number;
   created_at: string;
-  user: { id: number; name: string; photo_url: string | null; online: boolean; last_seen_at: string };
-  last_message: { id: number; sender_id: number; body: string; is_system: boolean; created_at: string } | null;
+  user: {
+    id: number;
+    name: string;
+    photo_url: string | null;
+    online: boolean;
+    last_seen_at: string;
+  };
+  last_message: {
+    id: number;
+    sender_id: number;
+    body: string;
+    is_system: boolean;
+    created_at: string;
+  } | null;
 }
 
 export interface ChatMessage {

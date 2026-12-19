@@ -112,7 +112,10 @@ export async function sendArrow(userId: number, toUserId: number, body: string) 
 
     const a = Math.min(userId, toUserId);
     const b = Math.max(userId, toUserId);
-    const matched = await c.query('SELECT 1 FROM matches WHERE user_a_id = $1 AND user_b_id = $2', [a, b]);
+    const matched = await c.query('SELECT 1 FROM matches WHERE user_a_id = $1 AND user_b_id = $2', [
+      a,
+      b,
+    ]);
     if (matched.rowCount) {
       throw new AppError(409, 'ALREADY_MATCHED', 'У вас уже есть матч с этим пользователем');
     }

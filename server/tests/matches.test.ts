@@ -56,7 +56,10 @@ describe('GET /api/matches/:id', () => {
     const b = await registerUser({ name: 'Борис' });
     const matchId = await createMatch(a, b);
 
-    const res = await request(app).get(`/api/matches/${matchId}`).set(authHeader(a.token)).expect(200);
+    const res = await request(app)
+      .get(`/api/matches/${matchId}`)
+      .set(authHeader(a.token))
+      .expect(200);
     const header = matchHeaderSchema.parse(res.body);
     expect(header.user.id).toBe(b.id);
     expect(header.user.name).toBe('Борис');

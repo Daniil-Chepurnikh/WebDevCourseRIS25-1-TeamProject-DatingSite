@@ -34,7 +34,9 @@ async function cleanupExpiredLimits(): Promise<void> {
 
 function decision(blockedUntil: Date | null, blocked: boolean): RateLimitDecision {
   const retryAfterSeconds =
-    blockedUntil === null ? 0 : Math.max(1, Math.ceil((blockedUntil.getTime() - Date.now()) / 1000));
+    blockedUntil === null
+      ? 0
+      : Math.max(1, Math.ceil((blockedUntil.getTime() - Date.now()) / 1000));
   return { blocked, retryAfterSeconds };
 }
 
@@ -107,8 +109,8 @@ export async function recordFailedLogin(email: string): Promise<RateLimitDecisio
 }
 
 export async function clearLoginFailures(email: string): Promise<void> {
-  await pool.query(
-    'DELETE FROM auth_rate_limits WHERE scope = $1 AND subject_hash = $2',
-    ['login-email', hashSubject(email)],
-  );
+  await pool.query('DELETE FROM auth_rate_limits WHERE scope = $1 AND subject_hash = $2', [
+    'login-email',
+    hashSubject(email),
+  ]);
 }
