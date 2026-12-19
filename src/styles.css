@@ -257,20 +257,166 @@ textarea {
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: clamp(8px, 0.8vw, 12px);
   color: var(--ink);
-  font-size: 22px;
-  font-weight: 800;
   text-decoration: none;
+  flex-shrink: 0;
 }
+
 .logo-mark {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
+  width: clamp(44px, 4.2vw, 68px);
+  height: clamp(44px, 4.2vw, 68px);
+  flex: none;
+  overflow: visible;
+}
+
+.logo-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 4px 10px rgba(168, 71, 91, 0.24));
+}
+
+.logo-glow {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.25s ease;
+}
+
+.logo-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.logo-sparkle,
+.logo-mini-heart {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.logo-text {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: clamp(27px, 2.6vw, 40px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.logo-initial {
+  font-size: 1.1em;
+  font-weight: 900;
+  color: var(--accent);
+  transition: color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.logo-rest {
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+.sidebar .logo-mark {
+  width: 50px;
+  height: 50px;
+}
+
+.sidebar .logo-text {
+  font-size: 30px;
+}
+
+/* Анимация при наведении и фокусе */
+.logo:hover .logo-svg,
+.logo:focus-visible .logo-svg {
+  filter: drop-shadow(0 6px 14px rgba(168, 71, 91, 0.36));
+}
+
+.logo:hover .logo-text,
+.logo:focus-visible .logo-text {
+  transform: translateX(1px);
+}
+
+.logo:hover .logo-initial,
+.logo:focus-visible .logo-initial {
+  color: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.logo:hover .logo-rest,
+.logo:focus-visible .logo-rest {
+  color: #4a2a35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo:hover .logo-heart,
+  .logo:focus-visible .logo-heart {
+    animation: logoHeartbeat 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .logo:hover .logo-glow,
+  .logo:focus-visible .logo-glow {
+    opacity: 1;
+    animation: logoGlow 0.9s ease-out forwards;
+  }
+
+  .logo:hover .logo-sparkle-1,
+  .logo:focus-visible .logo-sparkle-1 {
+    animation: logoSparkle 0.78s ease-out 0.08s forwards;
+  }
+
+  .logo:hover .logo-sparkle-2,
+  .logo:focus-visible .logo-sparkle-2 {
+    animation: logoSparkle 0.72s ease-out 0.2s forwards;
+  }
+
+  .logo:hover .logo-mini-heart,
+  .logo:focus-visible .logo-mini-heart {
+    animation: logoMiniFloat 0.95s ease-out 0.12s forwards;
+  }
+}
+
+@keyframes logoHeartbeat {
+  0%   { transform: scale(1) rotate(0deg); }
+  20%  { transform: scale(1.16) rotate(-5deg); }
+  36%  { transform: scale(0.96) rotate(2deg); }
+  54%  { transform: scale(1.12) rotate(-2deg); }
+  74%  { transform: scale(1.02) rotate(1deg); }
+  100% { transform: scale(1.04) rotate(0deg); }
+}
+
+@keyframes logoGlow {
+  0%   { transform: scale(0.75); opacity: 0; }
+  38%  { transform: scale(1.16); opacity: 0.9; }
+  100% { transform: scale(1.22); opacity: 0.45; }
+}
+
+@keyframes logoSparkle {
+  0%   { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  42%  { opacity: 1; transform: scale(1.15) rotate(25deg); }
+  100% { opacity: 0; transform: scale(0.45) rotate(60deg) translateY(-5px); }
+}
+
+@keyframes logoMiniFloat {
+  0%   { opacity: 0; transform: translate(0, 2px) scale(0.45) rotate(-10deg); }
+  30%  { opacity: 0.95; transform: translate(2px, -4px) scale(1.05) rotate(8deg); }
+  100% { opacity: 0; transform: translate(6px, -14px) scale(0.68) rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-glow,
+  .logo-text,
+  .logo-initial,
+  .logo-rest {
+    transition: none;
+  }
 }
 .hero {
   display: grid;
