@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Blizko&backgroundColor=b6e3f4&clothingColor=feebc3&hairColor=ffdbac&facialHairColor=000000&skinColor=d2a177" width="120" height="120" alt="Близко маскот" />
+</p>
+
+<p align="center">
   <a href="README.en.md">🇬🇧 English version</a> · <a href="spec.md">spec.md</a> · <a href="intent.md">intent.md</a> · <a href="AGENTS.md">AGENTS.md</a>
 </p>
 
@@ -27,7 +31,7 @@
 
 | 👤 Азими Ахад | 👤 Бабиков Никита | 👤 Бузанаков Айрат | 👤 Паклин Артём | 👤 Чепурных Даниил |
 |:-------------:|:-----------------:|:------------------:|:---------------:|:------------------:|
-| РИС25-1 | РИС25-1 | РИС25-2 | РИС25-2 | РИС25-1 |
+| РИС25-2 | РИС25-2 | РИС25-2 | РИС25-2 | РИС25-1 |
 
 > НИУ ВШЭ Пермь — учебный бригадный проект по Web-разработке.
 
@@ -293,5 +297,14 @@ yarn test:watch      # режим наблюдения
 | Dependency vulnerability scan | `7dac260` | Current snapshot | — |
 
 ---
+
+<p align="center">
+  🌸 Сделано с заботой и ❤️ в НИУ ВШЭ Пермь, студенческой командой РИС25-1 / РИС25-2.
+</p>
+
+<p align="center">
+  <img src="https://api.dicebear.com/7.x/notionists/svg?seed=BlizkoTeam&backgroundColor=fce7f3&clothingColor=fca5a5&hairColor=fcd34d&facialHairColor=000000&skinColor=d2a177" width="100" height="100" alt="Команда Близко" />
+  <img src="https://api.dicebear.com/7.x/notionists/svg?seed=BlizkoLove&backgroundColor=e0e7ff&clothingColor=a78bfa&hairColor=2dd4bf&facialHairColor=000000&skinColor=d2a177" width="100" height="100" alt="Любовь к коду" />
+</p>
 
 > 💘 Сделано с ❤️ в НИУ ВШЭ Пермь, студенческой командой РИС25-1 / РИС25-2.

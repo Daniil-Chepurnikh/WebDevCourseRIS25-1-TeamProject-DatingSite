@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Blizko&backgroundColor=b6e3f4&clothingColor=feebc3&hairColor=ffdbac&facialHairColor=000000&skinColor=d2a177" width="120" height="120" alt="Blizko mascot" />
+</p>
+
+<p align="center">
   <a href="README.md">🇷🇺 Русская версия</a> · <a href="spec.md">spec.md</a> · <a href="intent.md">intent.md</a> · <a href="AGENTS.md">AGENTS.md</a>
 </p>
 
@@ -27,7 +31,7 @@
 
 | 👤 Azimi Ahad | 👤 Babikov Nikita | 👤 Buzanakov Airat | 👤 Paklin Artem | 👤 Chepurnykh Daniil |
 |:-------------:|:-----------------:|:------------------:|:---------------:|:------------------:|
-| RIS25-1 | RIS25-1 | RIS25-2 | RIS25-2 | RIS25-1 |
+| RIS25-2 | RIS25-2 | RIS25-2 | RIS25-2 | RIS25-1 |
 
 > HSE University, Perm — educational web development team project.
 
@@ -296,5 +300,14 @@ The manual demo checklist is in [spec.md](spec.md), section "Demo verification c
 | Dependency vulnerability scan | `7dac260` | Current snapshot | — |
 
 ---
+
+<p align="center">
+  🌸 Made with care and ❤️ at HSE University, Perm, by student team RIS25-1 / RIS25-2.
+</p>
+
+<p align="center">
+  <img src="https://api.dicebear.com/7.x/notionists/svg?seed=BlizkoTeam&backgroundColor=fce7f3&clothingColor=fca5a5&hairColor=fcd34d&facialHairColor=000000&skinColor=d2a177" width="100" height="100" alt="Blizko team" />
+  <img src="https://api.dicebear.com/7.x/notionists/svg?seed=BlizkoLove&backgroundColor=e0e7ff&clothingColor=a78bfa&hairColor=2dd4bf&facialHairColor=000000&skinColor=d2a177" width="100" height="100" alt="Love for code" />
+</p>
 
 > 💘 Made with ❤️ at HSE University, Perm, by student team RIS25-1 / RIS25-2.
