@@ -45,7 +45,7 @@ const INTERESTS: Array<[string, string]> = [
 
 export async function resetDb(): Promise<void> {
   await pool.query(
-    'TRUNCATE TABLE users, cities, interests, user_interests, likes, matches, messages, blocks, cupid_arrows RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE users, cities, interests, user_interests, likes, matches, messages, blocks, cupid_arrows, auth_rate_limits RESTART IDENTITY CASCADE',
   );
   for (const [nameRu, nameEn] of CITIES) {
     await pool.query('INSERT INTO cities (name_ru, name_en) VALUES ($1, $2)', [nameRu, nameEn]);
@@ -72,6 +72,8 @@ export interface RegisterOverrides {
   city_id?: number | null;
   interest_ids?: number[];
   gender?: 'male' | 'female' | 'other';
+  looking_for?: 'all' | 'women' | 'men';
+  goal?: 'relationships' | 'friends' | 'interests';
   phone?: string | null;
   about?: string;
 }
@@ -80,16 +82,19 @@ export async function registerUser(overrides: RegisterOverrides = {}): Promise<T
   userCounter += 1;
   const email = overrides.email ?? `user${userCounter}@example.com`;
   const password = overrides.password ?? 'password123';
+  await pool.query('DELETE FROM auth_rate_limits WHERE scope = $1', ['register-ip']);
 
   const body: Record<string, unknown> = {
     email,
     password,
     name: overrides.name ?? `Пользователь ${userCounter}`,
     birth_date: overrides.birth_date ?? '1995-05-15',
+    gender: overrides.gender ?? 'female',
+    looking_for: overrides.looking_for ?? 'all',
+    goal: overrides.goal ?? 'relationships',
   };
   if (overrides.city_id !== undefined) body.city_id = overrides.city_id;
   if (overrides.interest_ids !== undefined) body.interest_ids = overrides.interest_ids;
-  if (overrides.gender !== undefined) body.gender = overrides.gender;
   if (overrides.phone !== undefined) body.phone = overrides.phone;
   if (overrides.about !== undefined) body.about = overrides.about;
 
@@ -113,7 +118,8 @@ export function likeUser(from: TestUser, to: TestUser, isLike = true) {
 
 export async function createMatch(a: TestUser, b: TestUser): Promise<number> {
   const first = await likeUser(a, b);
-  if (first.status !== 200) throw new Error(`like failed: ${first.status} ${JSON.stringify(first.body)}`);
+  if (first.status !== 200)
+    throw new Error(`like failed: ${first.status} ${JSON.stringify(first.body)}`);
   const second = await likeUser(b, a);
   const matchId = second.body?.match?.id;
   if (second.status !== 200 || typeof matchId !== 'number') {

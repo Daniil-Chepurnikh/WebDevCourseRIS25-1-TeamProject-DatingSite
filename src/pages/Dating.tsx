@@ -3,12 +3,13 @@ import type { FormEvent } from "react";
 import { Icon } from "../components/Icon";
 import { Tile } from "../components/Tile";
 import { api, apiMessage, post } from "../api";
-import type { CupidOverview, ArrowResult, DiscoverItem, DiscoverPage } from "../api";
+import type { CupidOverview, ArrowResult, DiscoverItem, DiscoverPage, Me, Reference } from "../api";
 import type { Person } from "../data";
 
 interface Filters {
   min: number;
   max: number;
+  anyAge: boolean;
   gender: string;
   city: string;
   interest: string;
@@ -19,7 +20,6 @@ interface Card {
   id: number;
   name: string;
   age: number;
-  birthDate: string;
   about: string;
   quote: string;
   zodiac: string;
@@ -34,15 +34,26 @@ interface Card {
   color: string;
 }
 
-const anyone: Filters = {
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+const defaultFilters: Filters = {
   min: 18,
   max: 100,
-  gender: "Все",
-  city: "Любой",
-  interest: "Любые",
-  goal: "Любая",
+  anyAge: false,
+  gender: "",
+  city: "",
+  interest: "",
+  goal: "",
 };
 const palette = ["#f2c9d2", "#e3d3ee", "#f6dcc4", "#cfe3dc", "#e8d5c4"];
+const goalLabels: Record<string, string> = {
+  relationships: "Серьёзные отношения",
+  friends: "Дружба",
+  interests: "Общение и интересы",
+};
 
 function ageOf(birthDate: string): number {
   const birth = new Date(birthDate);
@@ -57,25 +68,33 @@ function ageOf(birthDate: string): number {
   return age;
 }
 
+function defaultAgeFilters(birthDate: string): Filters {
+  const age = ageOf(birthDate);
+  return {
+    ...defaultFilters,
+    min: Math.max(18, age - 7),
+    max: Math.min(100, age + 7),
+  };
+}
+
 function genderLabel(gender: string | null): string {
-  if (gender === "female") return "Женщины";
-  if (gender === "male") return "Мужчины";
+  if (gender === "female") return "Женщина";
+  if (gender === "male") return "Мужчина";
   if (gender === "other") return "Другое";
-  return "Все";
+  return "Пол не указан";
 }
 
 function toCard(item: DiscoverItem, index: number): Card {
   return {
     id: item.id,
     name: item.name,
-    age: ageOf(item.birth_date),
-    birthDate: item.birth_date,
+    age: item.age,
     about: item.about ?? "",
     quote: item.quote ?? "",
     zodiac: item.zodiac ?? "",
     city: item.city?.name_ru ?? "Без города",
     gender: genderLabel(item.gender),
-    goal: item.looking_for ?? "",
+    goal: item.goal ? (goalLabels[item.goal] ?? item.goal) : "",
     interests: item.interests,
     online: item.online,
     photo_url: item.photo_url,
@@ -92,10 +111,16 @@ function toPerson(card: Card): Person {
     age: card.age,
     city: card.city,
     job: card.about,
-    birthDate: card.birthDate,
     zodiac: card.zodiac,
     quote: card.quote,
-    gender: card.gender === "Мужчины" ? "Мужчины" : "Женщины",
+    gender:
+      card.gender === "Мужчина"
+        ? "Мужчины"
+        : card.gender === "Женщина"
+          ? "Женщины"
+          : card.gender === "Другое"
+            ? "Другое"
+            : "Не указан",
     goal: card.goal,
     interests: card.interests,
     distance: 0,
@@ -105,31 +130,35 @@ function toPerson(card: Card): Person {
   };
 }
 
-function activeCount(f: Filters): number {
-  return [
-    f.gender !== "Все",
-    f.city !== "Любой",
-    f.interest !== "Любые",
-    f.goal !== "Любая",
-    f.min > 18 || f.max < 100,
-  ].filter(Boolean).length;
+function discoveryPath(filters: Filters, cursor: string | null): string {
+  const params = new URLSearchParams({
+    min_age: String(filters.min),
+    max_age: String(filters.max),
+    any_age: String(filters.anyAge),
+    limit: "20",
+  });
+  if (filters.gender) params.set("gender", filters.gender);
+  if (filters.city) params.set("city_id", filters.city);
+  if (filters.interest) params.set("interest_id", filters.interest);
+  if (filters.goal) params.set("goal", filters.goal);
+  if (cursor) params.set("cursor", cursor);
+  return `/discover?${params.toString()}`;
 }
 
-function fits(card: Card, f: Filters): boolean {
-  return (
-    card.age >= f.min &&
-    card.age <= f.max &&
-    (f.gender === "Все" || card.gender === f.gender) &&
-    (f.city === "Любой" || card.city === f.city) &&
-    (f.interest === "Любые" || card.interests.includes(f.interest)) &&
-    (f.goal === "Любая" || card.goal === f.goal)
-  );
+function activeCount(filters: Filters): number {
+  return [
+    filters.gender !== "",
+    filters.city !== "",
+    filters.interest !== "",
+    filters.goal !== "",
+    filters.anyAge || filters.min > 18 || filters.max < 100,
+  ].filter(Boolean).length;
 }
 
 interface SelectProps {
   label: string;
   value: string;
-  options: string[];
+  options: SelectOption[];
   onChange: (value: string) => void;
 }
 
@@ -138,9 +167,9 @@ function Select({ label, value, options, onChange }: SelectProps) {
     <label className="field">
       <span className="field-label">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </select>
@@ -157,48 +186,116 @@ export function Dating() {
   const [cards, setCards] = useState<Card[]>([]);
   const [remaining, setRemaining] = useState(0);
   const [sent, setSent] = useState<number[]>([]);
-  const [applied, setApplied] = useState<Filters>(anyone);
-  const [draft, setDraft] = useState<Filters>(anyone);
+  const [applied, setApplied] = useState<Filters>(defaultFilters);
+  const [draft, setDraft] = useState<Filters>(defaultFilters);
+  const [resetTo, setResetTo] = useState<Filters>(defaultFilters);
+  const [reference, setReference] = useState<Reference>({ cities: [], interests: [] });
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [view, setView] = useState<"cards" | "feed">("cards");
-  const [index, setIndex] = useState(0);
   const [note, setNote] = useState("");
   const [arrowOpen, setArrowOpen] = useState(false);
   const [arrowText, setArrowText] = useState("");
 
-  function load() {
-    Promise.all([api<DiscoverPage>("/discover?limit=50"), api<CupidOverview>("/cupid")])
-      .then(([page, cupid]) => {
-        setCards(page.items.map(toCard));
-        setRemaining(cupid.remaining);
-      })
-      .catch((error: unknown) => setNote(apiMessage(error)));
+  async function load(filters: Filters, append = false) {
+    const cursor = append ? nextCursor : null;
+    if (append && !cursor) return;
+    setLoading(true);
+    try {
+      const [page, cupid] = await Promise.all([
+        api<DiscoverPage>(discoveryPath(filters, cursor)),
+        append ? Promise.resolve(null) : api<CupidOverview>("/cupid"),
+      ]);
+      setCards((current) => {
+        const newCards = page.items.map((item, index) =>
+          toCard(item, append ? current.length + index : index),
+        );
+        return append ? [...current, ...newCards] : newCards;
+      });
+      setNextCursor(page.next_cursor);
+      if (cupid) setRemaining(cupid.remaining);
+      if (!append) setApplied(filters);
+    } catch (error) {
+      setNote(apiMessage(error));
+    } finally {
+      setLoading(false);
+    }
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([api<Me>("/me"), api<Reference>("/reference")])
+      .then(async ([me, refs]) => {
+        if (!active) return;
+        const initialFilters = defaultAgeFilters(me.birth_date);
+        setReference(refs);
+        setDraft(initialFilters);
+        setResetTo(initialFilters);
+        setApplied(initialFilters);
+        try {
+          const [page, cupid] = await Promise.all([
+            api<DiscoverPage>(discoveryPath(initialFilters, null)),
+            api<CupidOverview>("/cupid"),
+          ]);
+          if (!active) return;
+          setCards(page.items.map(toCard));
+          setNextCursor(page.next_cursor);
+          setRemaining(cupid.remaining);
+        } catch (error) {
+          if (active) setNote(apiMessage(error));
+        } finally {
+          if (active) setLoading(false);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setNote(apiMessage(error));
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const list = cards.filter((card) => fits(card, applied));
-  const card = list[index];
-  const cityOptions = ["Любой", ...new Set(cards.map((c) => c.city))];
-  const interestOptions = ["Любые", ...new Set(cards.flatMap((c) => c.interests))];
-  const goalOptions = ["Любая", ...new Set(cards.map((c) => c.goal).filter(Boolean))];
-  const canSend = card !== undefined && remaining > 0 && card.accepts_cupid_arrows && !sent.includes(card.id);
+  const card = cards[0];
+  const canSend =
+    card !== undefined && remaining > 0 && card.accepts_cupid_arrows && !sent.includes(card.id);
+  const cityOptions: SelectOption[] = [
+    { value: "", label: "Любой город" },
+    ...reference.cities.map((city) => ({ value: String(city.id), label: city.name_ru })),
+  ];
+  const interestOptions: SelectOption[] = [
+    { value: "", label: "Любые интересы" },
+    ...reference.interests.map((interest) => ({
+      value: String(interest.id),
+      label: interest.name_ru,
+    })),
+  ];
+  const genderOptions: SelectOption[] = [
+    { value: "", label: "Любой пол" },
+    { value: "female", label: "Женщина" },
+    { value: "male", label: "Мужчина" },
+    { value: "other", label: "Другое" },
+  ];
+  const goalOptions: SelectOption[] = [
+    { value: "", label: "Любая цель" },
+    ...Object.entries(goalLabels).map(([value, label]) => ({ value, label })),
+  ];
 
   function set<K extends keyof Filters>(key: K, value: Filters[K]) {
-    setDraft((d) => ({ ...d, [key]: value }));
+    setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function applyFilters(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setApplied(draft);
-    setIndex(0);
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void load(draft);
   }
 
   function resetFilters() {
-    setDraft(anyone);
-    setApplied(anyone);
-    setIndex(0);
-    load();
+    setDraft(resetTo);
+    void load(resetTo);
   }
 
   async function react(isLike: boolean) {
@@ -206,7 +303,7 @@ export function Dating() {
     const name = card.name;
     try {
       await post("/likes", { to_user_id: card.id, is_like: isLike });
-      setCards(cards.filter((c) => c.id !== card.id));
+      setCards((current) => current.filter((candidate) => candidate.id !== card.id));
       setNote(isLike ? `Вам понравилась ${name}` : "Анкета пропущена");
     } catch (error) {
       setNote(apiMessage(error));
@@ -219,15 +316,15 @@ export function Dating() {
     setArrowOpen(true);
   }
 
-  async function sendArrow(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function sendArrow(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!card) return;
     const body = arrowText.trim();
     if (!body) return;
     try {
       const result = await post<ArrowResult>("/cupid", { to_user_id: card.id, body });
       setRemaining(result.remaining);
-      setSent([...sent, card.id]);
+      setSent((current) => [...current, card.id]);
       setArrowOpen(false);
       setArrowText("");
       setNote(`Стрела отправлена ${card.name}. Осталось ${result.remaining} из 3`);
@@ -244,15 +341,16 @@ export function Dating() {
           <p className="muted">Находите людей, с которыми вам по пути</p>
         </div>
         <div className="toolbar">
-          <div className="segmented" role="group" aria-label="Вид списка">
+          <fieldset className="segmented">
+            <legend className="sr-only">Вид списка</legend>
             {viewOptions.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
                 {label}
               </button>
             ))}
-          </div>
-          <span className="count" aria-label={`Осталось стрел: ${remaining} из 3`}>
-            Стрел: {remaining}/3
+          </fieldset>
+          <span className="count">
+            <span className="sr-only">Осталось стрел:</span> {remaining}/3
           </span>
           <button
             type="button"
@@ -260,7 +358,8 @@ export function Dating() {
             aria-expanded={showFilters}
             onClick={() => setShowFilters(!showFilters)}
           >
-            <Icon name="filter" size={18} /> Фильтры <span className="count">{activeCount(applied)}</span>
+            <Icon name="filter" size={18} /> Фильтры{" "}
+            <span className="count">{activeCount(applied)}</span>
           </button>
         </div>
       </header>
@@ -276,7 +375,8 @@ export function Dating() {
                 max="100"
                 aria-label="Возраст от"
                 value={draft.min}
-                onChange={(e) => set("min", Number(e.target.value))}
+                disabled={draft.anyAge}
+                onChange={(event) => set("min", Number(event.target.value))}
               />
               <span aria-hidden="true">–</span>
               <input
@@ -285,31 +385,71 @@ export function Dating() {
                 max="100"
                 aria-label="Возраст до"
                 value={draft.max}
-                onChange={(e) => set("max", Number(e.target.value))}
+                disabled={draft.anyAge}
+                onChange={(event) => set("max", Number(event.target.value))}
               />
             </div>
           </fieldset>
-          <Select label="Кого ищем" value={draft.gender} options={["Все", "Женщины", "Мужчины", "Другое"]} onChange={(v) => set("gender", v)} />
-          <Select label="Город" value={draft.city} options={cityOptions} onChange={(v) => set("city", v)} />
-          <Select label="Интересы" value={draft.interest} options={interestOptions} onChange={(v) => set("interest", v)} />
-          <Select label="Цель" value={draft.goal} options={goalOptions} onChange={(v) => set("goal", v)} />
-          <button className="btn" type="submit">Показать</button>
+          <label className="field">
+            <span className="field-label">Возраст</span>
+            <span>
+              <input
+                type="checkbox"
+                checked={draft.anyAge}
+                onChange={(event) => set("anyAge", event.target.checked)}
+              />{" "}
+              Любой возраст (18+)
+            </span>
+          </label>
+          <Select
+            label="Кого ищем"
+            value={draft.gender}
+            options={genderOptions}
+            onChange={(value) => set("gender", value)}
+          />
+          <Select
+            label="Город"
+            value={draft.city}
+            options={cityOptions}
+            onChange={(value) => set("city", value)}
+          />
+          <Select
+            label="Интересы"
+            value={draft.interest}
+            options={interestOptions}
+            onChange={(value) => set("interest", value)}
+          />
+          <Select
+            label="Цель"
+            value={draft.goal}
+            options={goalOptions}
+            onChange={(value) => set("goal", value)}
+          />
+          <button className="btn" type="submit" disabled={loading}>
+            Показать
+          </button>
         </form>
       )}
 
-      <p className="toast" role="status">{note}</p>
+      <p className="toast" role="status">
+        {note}
+      </p>
 
-      {view === "feed" ? (
-        list.length === 0 ? (
+      {loading && cards.length === 0 ? (
+        <p className="muted">Загружаем анкеты…</p>
+      ) : view === "feed" ? (
+        cards.length === 0 ? (
           <Empty onReset={resetFilters} />
         ) : (
           <div className="grid">
-            {list.map((c) => (
-              <Tile key={c.id} person={toPerson(c)}>
-                <p className="small">{c.about}</p>
+            {cards.map((candidate) => (
+              <Tile key={candidate.id} person={toPerson(candidate)}>
+                <p className="small">{candidate.about}</p>
                 <div className="chips">
-                  {c.interests.map((i) => (
-                    <span key={i} className="chip">{i}</span>
+                  {candidate.interests.map((interest) => (
+                    <span key={interest} className="chip">
+                      {interest}
+                    </span>
                   ))}
                 </div>
               </Tile>
@@ -323,7 +463,9 @@ export function Dating() {
             {card.photo_url ? (
               <img className="profile-photo" src={card.photo_url} alt="" />
             ) : (
-              <span className="initial" aria-hidden="true">{card.name[0]}</span>
+              <span className="initial" aria-hidden="true">
+                {card.name[0]}
+              </span>
             )}
             <div className="profile-info">
               <h2>
@@ -338,8 +480,8 @@ export function Dating() {
               {card.quote && <p className="small muted">«{card.quote}»</p>}
               <p>{card.about}</p>
               <div className="tags">
-                {card.interests.map((i) => (
-                  <span key={i}>{i}</span>
+                {card.interests.map((interest) => (
+                  <span key={interest}>{interest}</span>
                 ))}
               </div>
             </div>
@@ -360,11 +502,13 @@ export function Dating() {
                 maxLength={200}
                 rows={3}
                 value={arrowText}
-                onChange={(e) => setArrowText(e.target.value)}
+                onChange={(event) => setArrowText(event.target.value)}
                 placeholder="Например: Мне понравился ваш взгляд на путешествия"
               />
               <div className="arrow-form-row">
-                <span className="small muted">{arrowText.length}/200 · осталось {remaining} из 3</span>
+                <span className="small muted">
+                  {arrowText.length}/200 · осталось {remaining} из 3
+                </span>
                 <button type="button" className="btn btn-light" onClick={() => setArrowOpen(false)}>
                   Отмена
                 </button>
@@ -377,24 +521,45 @@ export function Dating() {
 
           <div className="actions">
             <button type="button" className="act" onClick={() => void react(false)}>
-              <span className="round"><Icon name="close" size={24} /></span>
+              <span className="round">
+                <Icon name="close" size={24} />
+              </span>
               Пропустить
             </button>
             {canSend && (
               <button type="button" className="act" onClick={openArrow}>
-                <span className="round"><Icon name="star" size={24} /></span>
+                <span className="round">
+                  <Icon name="star" size={24} />
+                </span>
                 Стрела Купидона
               </button>
             )}
-            {sent.includes(card.id) && <p className="small muted">Стрела отправлена, ждём ответа</p>}
+            {sent.includes(card.id) && (
+              <p className="small muted">Стрела отправлена, ждём ответа</p>
+            )}
             <button type="button" className="act primary" onClick={() => void react(true)}>
-              <span className="round"><Icon name="heart" size={24} /></span>
+              <span className="round">
+                <Icon name="heart" size={24} />
+              </span>
               Нравится
             </button>
           </div>
         </section>
       ) : (
         <Empty onReset={resetFilters} />
+      )}
+
+      {nextCursor && (
+        <div className="center" style={{ marginTop: "24px" }}>
+          <button
+            type="button"
+            className="btn btn-light"
+            disabled={loading}
+            onClick={() => void load(applied, true)}
+          >
+            {loading ? "Загрузка…" : "Загрузить ещё анкеты"}
+          </button>
+        </div>
       )}
     </>
   );
@@ -405,7 +570,9 @@ function Empty({ onReset }: { onReset: () => void }) {
     <div className="panel empty">
       <h2>Анкеты закончились</h2>
       <p className="muted">Попробуйте расширить фильтры, чтобы увидеть больше людей.</p>
-      <button type="button" className="btn" onClick={onReset}>Сбросить фильтры</button>
+      <button type="button" className="btn" onClick={onReset}>
+        Сбросить фильтры
+      </button>
     </div>
   );
 }

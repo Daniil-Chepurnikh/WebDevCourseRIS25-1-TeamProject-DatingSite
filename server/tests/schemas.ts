@@ -22,6 +22,7 @@ export const meSchema = z.object({
   birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   phone: z.string().nullable(),
   gender: z.string().nullable(),
+  goal: z.string().nullable(),
   about: z.string().nullable(),
   quote: z.string().nullable(),
   zodiac: z.string().nullable(),
@@ -83,9 +84,9 @@ export const messageListSchema = z.array(messageSchema);
 export const discoverItemSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
-  birth_date: z.string(),
+  age: z.number().int().min(18).max(100),
   gender: z.string().nullable(),
-  looking_for: z.string().nullable(),
+  goal: z.string().nullable(),
   about: z.string().nullable(),
   quote: z.string().nullable(),
   zodiac: z.string().nullable(),
@@ -99,5 +100,5 @@ export const discoverItemSchema = z.object({
 
 export const discoverResponseSchema = z.object({
   items: z.array(discoverItemSchema),
-  next_cursor: z.number().int().nullable(),
+  next_cursor: z.string().nullable(),
 });

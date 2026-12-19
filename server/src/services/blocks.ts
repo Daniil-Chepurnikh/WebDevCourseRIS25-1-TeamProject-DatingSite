@@ -3,7 +3,8 @@ import { withTx } from '../db/withTx.js';
 import { AppError } from '../errors.js';
 
 export async function blockUser(userId: number, blockedId: number): Promise<{ blocked: true }> {
-  if (blockedId === userId) throw new AppError(422, 'VALIDATION', 'Нельзя заблокировать самого себя');
+  if (blockedId === userId)
+    throw new AppError(422, 'VALIDATION', 'Нельзя заблокировать самого себя');
 
   await withTx(async (c) => {
     const target = await c.query('SELECT 1 FROM users WHERE id = $1', [blockedId]);

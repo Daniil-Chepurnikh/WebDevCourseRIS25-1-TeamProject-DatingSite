@@ -1,4 +1,3 @@
-import { format, subYears } from 'date-fns';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app, authHeader, registerUser, resetDb } from './helpers.js';
@@ -13,6 +12,9 @@ function registerBody(overrides: Record<string, unknown> = {}): Record<string, u
     password: 'password123',
     name: 'Новый пользователь',
     birth_date: '1995-05-15',
+    gender: 'female',
+    looking_for: 'all',
+    goal: 'relationships',
     ...overrides,
   };
 }
@@ -48,6 +50,16 @@ describe('POST /api/auth/register', () => {
     const res = await request(app).post('/api/auth/register').send(body).expect(409);
     errorSchema.parse(res.body);
     expect(res.body.error.code).toBe('EMAIL_TAKEN');
+  });
+
+  it('ограничивает частоту попыток регистрации по IP', async () => {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await request(app).post('/api/auth/register').send({}).expect(422);
+    }
+    const res = await request(app).post('/api/auth/register').send({}).expect(429);
+    errorSchema.parse(res.body);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 
   it('возраст 18 и 100 принимается', async () => {
@@ -110,16 +122,19 @@ describe('POST /api/auth/register', () => {
   it('сохраняет необязательные поля анкеты и нормализует набор интересов', async () => {
     const res = await request(app)
       .post('/api/auth/register')
-      .send(registerBody({
-        phone: '+79991234567',
-        city_id: 1,
-        gender: 'female',
-        about: 'Учебная анкетная информация',
-        quote: 'Открыта к общению',
-        looking_for: 'friends',
-        photo_url: null,
-        interest_ids: [3, 3, 4],
-      }))
+      .send(
+        registerBody({
+          phone: '+79991234567',
+          city_id: 1,
+          gender: 'female',
+          about: 'Учебная анкетная информация',
+          quote: 'Открыта к общению',
+          looking_for: 'all',
+          goal: 'friends',
+          photo_url: null,
+          interest_ids: [3, 3, 4],
+        }),
+      )
       .expect(201);
 
     expect(res.body.user.id).toBeGreaterThan(0);
@@ -129,7 +144,8 @@ describe('POST /api/auth/register', () => {
       gender: 'female',
       about: 'Учебная анкетная информация',
       quote: 'Открыта к общению',
-      looking_for: 'friends',
+      looking_for: 'all',
+      goal: 'friends',
       city: { id: 1 },
     });
     expect(me.body.interests.map((item: { id: number }) => item.id)).toEqual([3, 4]);
@@ -167,6 +183,49 @@ describe('POST /api/auth/login', () => {
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
+  it('временно блокирует email после пяти неверных паролей, включая неизвестные адреса', async () => {
+    const user = await registerUser({ email: 'locked@example.com' });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'wrong-password' })
+        .expect(401);
+    }
+    const blocked = await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'wrong-password' })
+      .expect(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(429);
+
+    const unknownEmailAttempts = [];
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      unknownEmailAttempts.push(
+        request(app)
+          .post('/api/auth/login')
+          .send({ email: 'unknown-locked@example.com', password: 'wrong-password' })
+          .expect(401),
+      );
+    }
+    await Promise.all(unknownEmailAttempts);
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'unknown-locked@example.com', password: 'wrong-password' })
+      .expect(429);
+  });
+
+  it('ограничивает частоту запросов входа по IP', async () => {
+    for (let attempt = 0; attempt < 19; attempt += 1) {
+      await request(app).post('/api/auth/login').send({}).expect(422);
+    }
+    const res = await request(app).post('/api/auth/login').send({}).expect(429);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
+  });
+
   it('вход ставит httpOnly-cookie, она пускает в /api/me, logout её сбрасывает', async () => {
     const user = await registerUser({ email: 'cookie@example.com' });
     const login = await request(app)
@@ -178,7 +237,10 @@ describe('POST /api/auth/login', () => {
     expect(cookie.toLowerCase()).toContain('httponly');
 
     await request(app).get('/api/me').expect(401);
-    await request(app).get('/api/me').set('Cookie', cookie.split(';')[0] ?? '').expect(200);
+    await request(app)
+      .get('/api/me')
+      .set('Cookie', cookie.split(';')[0] ?? '')
+      .expect(200);
 
     const logout = await request(app).post('/api/auth/logout').expect(200);
     expect(logout.headers['set-cookie']?.[0] ?? '').toContain('blizko_session=;');

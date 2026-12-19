@@ -38,6 +38,7 @@ interface SeedUser {
   birthDate: string;
   city: string;
   gender: 'male' | 'female' | 'other';
+  goal: 'relationships' | 'friends' | 'interests';
   about: string;
   quote: string;
   photoUrl?: string;
@@ -52,6 +53,7 @@ const USERS: SeedUser[] = [
     birthDate: '1995-04-12',
     city: 'Москва',
     gender: 'male',
+    goal: 'relationships',
     about: 'Демо-пользователь для проверки сайта.',
     quote: 'Люблю находить общие интересы.',
     interests: ['Спорт', 'Кино', 'Музыка', 'Путешествия'],
@@ -63,6 +65,7 @@ const USERS: SeedUser[] = [
     birthDate: '1998-07-03',
     city: 'Москва',
     gender: 'female',
+    goal: 'relationships',
     about: 'Люблю музыку, путешествия и хорошие книги.',
     quote: 'Хорошая музыка всегда рядом.',
     photoUrl: 'https://placehold.co/400x400?text=Yulia',
@@ -75,6 +78,7 @@ const USERS: SeedUser[] = [
     birthDate: '1997-02-14',
     city: 'Санкт-Петербург',
     gender: 'female',
+    goal: 'friends',
     about: 'Кино, выставки и прогулки по набережным.',
     quote: 'Искусство делает город ближе.',
     interests: ['Кино', 'Искусство', 'Путешествия'],
@@ -86,6 +90,7 @@ const USERS: SeedUser[] = [
     birthDate: '1993-11-21',
     city: 'Москва',
     gender: 'male',
+    goal: 'interests',
     about: 'Спортзал, игры и немного кода.',
     quote: 'Люблю командные игры.',
     interests: ['Спорт', 'Игры', 'Технологии'],
@@ -97,6 +102,7 @@ const USERS: SeedUser[] = [
     birthDate: '2000-06-30',
     city: 'Казань',
     gender: 'female',
+    goal: 'friends',
     about: 'Готовлю и много гуляю с камерой.',
     quote: 'В кадре всегда есть история.',
     interests: ['Кулинария', 'Природа', 'Фотография'],
@@ -108,6 +114,7 @@ const USERS: SeedUser[] = [
     birthDate: '1990-01-09',
     city: 'Екатеринбург',
     gender: 'male',
+    goal: 'interests',
     about: 'Музыка, книги и всё про технологии.',
     quote: 'Лучшие идеи рождаются в разговоре.',
     interests: ['Технологии', 'Музыка', 'Книги'],
@@ -119,6 +126,7 @@ const USERS: SeedUser[] = [
     birthDate: '1996-09-17',
     city: 'Новосибирск',
     gender: 'female',
+    goal: 'friends',
     about: 'Танцую, рисую и смотрю кино.',
     quote: 'Движение и творчество вдохновляют.',
     interests: ['Танцы', 'Искусство', 'Кино'],
@@ -130,6 +138,7 @@ const USERS: SeedUser[] = [
     birthDate: '1988-12-05',
     city: 'Москва',
     gender: 'male',
+    goal: 'relationships',
     about: 'Природа, спорт и готовка на выходных.',
     quote: 'На природе я чувствую себя дома.',
     interests: ['Природа', 'Спорт', 'Кулинария'],
@@ -151,14 +160,16 @@ async function upsertUser(db: Db, user: SeedUser): Promise<number> {
   if (id === undefined) {
     const passwordHash = await argon2.hash(user.password, { type: argon2.argon2id });
     const inserted = await db.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, about, quote, photo_url)
-       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9
+      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, goal, about, quote, photo_url)
+       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9, $10
        FROM cities c
        WHERE c.name_ru = $5
        RETURNING id`,
-      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.about, user.quote, user.photoUrl ?? null],
+      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.goal, user.about, user.quote, user.photoUrl ?? null],
     );
     id = inserted.rows[0]?.id;
+  } else {
+    await db.query('UPDATE users SET goal = $2 WHERE id = $1', [id, user.goal]);
   }
 
   if (id === undefined) throw new Error(`failed to seed user ${user.email}`);

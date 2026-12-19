@@ -26,4 +26,3 @@ export function Avatar({ person, size = 40 }: AvatarProps) {
     </span>
   );
 }
-

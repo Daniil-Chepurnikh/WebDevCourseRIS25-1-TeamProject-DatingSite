@@ -1,5 +1,9 @@
 const configured = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/+$/, "");
-const API_BASE = configured ? (configured.endsWith("/api") ? configured : `${configured}/api`) : "/api";
+const API_BASE = configured
+  ? configured.endsWith("/api")
+    ? configured
+    : `${configured}/api`
+  : "/api";
 
 export class ApiError extends Error {
   constructor(
@@ -77,6 +81,7 @@ export interface Me {
   birth_date: string;
   phone: string | null;
   gender: string | null;
+  goal: "relationships" | "friends" | "interests" | null;
   about: string | null;
   quote: string | null;
   zodiac: string | null;
@@ -91,9 +96,9 @@ export interface Me {
 export interface DiscoverItem {
   id: number;
   name: string;
-  birth_date: string;
+  age: number;
   gender: string | null;
-  looking_for: string | null;
+  goal: "relationships" | "friends" | "interests" | null;
   about: string | null;
   quote: string | null;
   zodiac: string | null;
@@ -107,7 +112,7 @@ export interface DiscoverItem {
 
 export interface DiscoverPage {
   items: DiscoverItem[];
-  next_cursor: number | null;
+  next_cursor: string | null;
 }
 
 export interface ArrowView {
@@ -137,8 +142,20 @@ export interface ArrowResponse {
 export interface MatchListItem {
   id: number;
   created_at: string;
-  user: { id: number; name: string; photo_url: string | null; online: boolean; last_seen_at: string };
-  last_message: { id: number; sender_id: number; body: string; is_system: boolean; created_at: string } | null;
+  user: {
+    id: number;
+    name: string;
+    photo_url: string | null;
+    online: boolean;
+    last_seen_at: string;
+  };
+  last_message: {
+    id: number;
+    sender_id: number;
+    body: string;
+    is_system: boolean;
+    created_at: string;
+  } | null;
 }
 
 export interface ChatMessage {

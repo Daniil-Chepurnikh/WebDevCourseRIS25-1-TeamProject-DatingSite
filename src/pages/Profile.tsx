@@ -4,6 +4,17 @@ import { Icon } from "../components/Icon";
 import { api, patch } from "../api";
 import type { Me, ReferenceItem } from "../api";
 
+const lookingForLabels: Record<string, string> = {
+  all: "Всех",
+  women: "Женщин",
+  men: "Мужчин",
+};
+const goalLabels: Record<string, string> = {
+  relationships: "Серьёзные отношения",
+  friends: "Дружба",
+  interests: "Общение и интересы",
+};
+
 function ageOf(birthDate: string): number {
   const birth = new Date(birthDate);
   const today = new Date();
@@ -17,7 +28,10 @@ function ageOf(birthDate: string): number {
 
 export function Profile() {
   const [user, setUser] = useState<Me | null>(null);
-  const [reference, setReference] = useState<{ cities: ReferenceItem[]; interests: ReferenceItem[] } | null>(null);
+  const [reference, setReference] = useState<{
+    cities: ReferenceItem[];
+    interests: ReferenceItem[];
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,19 +39,24 @@ export function Profile() {
   const [editing, setEditing] = useState(false);
   const [about, setAbout] = useState("");
   const [quote, setQuote] = useState("");
-  const [lookingFor, setLookingFor] = useState("");
+  const [lookingFor, setLookingFor] = useState("all");
+  const [goal, setGoal] = useState("");
   const [cityId, setCityId] = useState<number | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<number[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api<Me>("/me"), api<{ cities: ReferenceItem[]; interests: ReferenceItem[] }>("/reference")])
+    Promise.all([
+      api<Me>("/me"),
+      api<{ cities: ReferenceItem[]; interests: ReferenceItem[] }>("/reference"),
+    ])
       .then(([userData, refData]) => {
         setUser(userData);
         setReference(refData);
         setAbout(userData.about ?? "");
         setQuote(userData.quote ?? "");
-        setLookingFor(userData.looking_for ?? "");
+        setLookingFor(userData.looking_for ?? "all");
+        setGoal(userData.goal ?? "");
         setCityId(userData.city?.id ?? null);
         setSelectedInterests(userData.interests.map((i) => i.id));
         setPhoto(userData.photo_url ?? null);
@@ -65,6 +84,7 @@ export function Profile() {
         about: about || null,
         quote: quote || null,
         looking_for: lookingFor || null,
+        goal: goal || null,
         city_id: cityId,
         interest_ids: selectedInterests,
         photo_url: photo,
@@ -97,7 +117,9 @@ export function Profile() {
         selectedInterests.length > 0,
         photo,
         lookingFor.trim(),
-      ].filter(Boolean).length * 10,
+        goal,
+      ].filter(Boolean).length *
+        10,
   );
 
   return (
@@ -109,7 +131,12 @@ export function Profile() {
         </div>
         <div style={{ display: "flex", gap: "12px" }}>
           {editing && (
-            <button type="button" className="btn btn-light" onClick={() => setEditing(false)} disabled={saving}>
+            <button
+              type="button"
+              className="btn btn-light"
+              onClick={() => setEditing(false)}
+              disabled={saving}
+            >
               Отмена
             </button>
           )}
@@ -125,12 +152,21 @@ export function Profile() {
             }}
             disabled={saving}
           >
-            <Icon name="edit" size={18} /> {saving ? "Сохранение..." : editing ? "Сохранить" : "Редактировать"}
+            <Icon name="edit" size={18} />{" "}
+            {saving ? "Сохранение..." : editing ? "Сохранить" : "Редактировать"}
           </button>
         </div>
       </header>
 
-      {error && <p className="error-message" role="alert" style={{ marginBottom: "16px", color: "var(--accent)" }}>{error}</p>}
+      {error && (
+        <p
+          className="error-message"
+          role="alert"
+          style={{ marginBottom: "16px", color: "var(--accent)" }}
+        >
+          {error}
+        </p>
+      )}
 
       <div className="profile">
         <section className="panel flat" aria-label="Карточка профиля">
@@ -202,17 +238,35 @@ export function Profile() {
             <p>{quote ? `«${quote}»` : "Цитата не указана"}</p>
           )}
 
-          <h2 className="h-small">Ищу</h2>
+          <h2 className="h-small">Кого ищу</h2>
           {editing ? (
-            <textarea
-              rows={2}
-              aria-label="Ищу"
+            <select
+              aria-label="Кого ищу"
               value={lookingFor}
-              onChange={(e) => setLookingFor(e.target.value)}
-              placeholder="Кого и что вы ищете в сервисе..."
-            />
+              onChange={(event) => setLookingFor(event.target.value)}
+            >
+              <option value="all">Всех</option>
+              <option value="women">Женщин</option>
+              <option value="men">Мужчин</option>
+            </select>
           ) : (
-            <p>{lookingFor || "Цель знакомства и пожелания не указаны"}</p>
+            <p>{lookingForLabels[lookingFor] ?? "Не указано"}</p>
+          )}
+
+          <h2 className="h-small">Цель знакомства</h2>
+          {editing ? (
+            <select
+              aria-label="Цель знакомства"
+              value={goal}
+              onChange={(event) => setGoal(event.target.value)}
+            >
+              <option value="">Не выбрана</option>
+              <option value="relationships">Серьёзные отношения</option>
+              <option value="friends">Дружба</option>
+              <option value="interests">Общение и интересы</option>
+            </select>
+          ) : (
+            <p>{goalLabels[goal] ?? "Не указана"}</p>
           )}
 
           {editing && reference && (
@@ -222,7 +276,12 @@ export function Profile() {
                 aria-label="Город"
                 value={cityId ?? ""}
                 onChange={(e) => setCityId(e.target.value ? Number(e.target.value) : null)}
-                style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--line)" }}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  borderRadius: "8px",
+                  border: "1px solid var(--line)",
+                }}
               >
                 <option value="">Не выбран</option>
                 {reference.cities.map((c) => (
@@ -234,9 +293,14 @@ export function Profile() {
             </div>
           )}
 
-          <h2 className="h-small" style={{ marginTop: "20px" }}>Интересы</h2>
+          <h2 className="h-small" style={{ marginTop: "20px" }}>
+            Интересы
+          </h2>
           {editing && reference ? (
-            <div className="interest-picker" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <div
+              className="interest-picker"
+              style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}
+            >
               {reference.interests.map((interest) => {
                 const selected = selectedInterests.includes(interest.id);
                 return (
@@ -276,4 +340,3 @@ export function Profile() {
     </>
   );
 }
-

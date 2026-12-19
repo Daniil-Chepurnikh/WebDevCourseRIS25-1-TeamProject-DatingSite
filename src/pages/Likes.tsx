@@ -38,7 +38,9 @@ export function Likes() {
       <div className="grid">
         {liked.map((p) => (
           <Tile key={p.id} person={p}>
-            <p className="small accent-text">{p.isNew ? "У вас взаимная симпатия" : "Вы понравились друг другу"}</p>
+            <p className="small accent-text">
+              {p.isNew ? "У вас взаимная симпатия" : "Вы понравились друг другу"}
+            </p>
             <Link to={`/app/messages?with=${p.id}`} className="btn btn-light">
               <Icon name="chat" size={18} /> Написать
             </Link>
@@ -48,4 +50,3 @@ export function Likes() {
     </>
   );
 }
-

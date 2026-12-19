@@ -60,7 +60,8 @@ export function Campfire() {
         <div className="panel empty">
           <h2>У костра пока тихо</h2>
           <p className="muted">
-            Здесь собираются только взаимные симпатии. Поставьте лайки в разделе «Знакомства», чтобы здесь появились собеседники.
+            Здесь собираются только взаимные симпатии. Поставьте лайки в разделе «Знакомства», чтобы
+            здесь появились собеседники.
           </p>
           <Link to="/app" className="btn">
             Перейти к знакомствам
@@ -74,7 +75,7 @@ export function Campfire() {
           >
             <div className="campfire-orbit">
               {/* Центральный костёр */}
-              <div className="campfire-center" aria-label="Анимированный костёр">
+              <div className="campfire-center" role="img" aria-label="Анимированный костёр">
                 <div className="campfire-glow" />
                 <svg
                   className="campfire-svg"
@@ -116,7 +117,15 @@ export function Campfire() {
                   <ellipse cx="156" cy="147" rx="12" ry="7" fill="#463d39" />
 
                   {/* Угли */}
-                  <ellipse className="cf-embers" cx="110" cy="148" rx="34" ry="11" fill="#a8475b" opacity="0.65" />
+                  <ellipse
+                    className="cf-embers"
+                    cx="110"
+                    cy="148"
+                    rx="34"
+                    ry="11"
+                    fill="#a8475b"
+                    opacity="0.65"
+                  />
                   <circle cx="96" cy="150" r="3" fill="#ff9f38" opacity="0.85" />
                   <circle cx="112" cy="152" r="3.5" fill="#ff7b29" opacity="0.9" />
                   <circle cx="124" cy="149" r="2.5" fill="#ffd166" opacity="0.8" />
@@ -176,7 +185,14 @@ export function Campfire() {
                       fill="#7c5036"
                       opacity="0.6"
                     />
-                    <ellipse cx="163" cy="158" rx="6" ry="7.5" transform="rotate(14 163 158)" fill="#b98a5f" />
+                    <ellipse
+                      cx="163"
+                      cy="158"
+                      rx="6"
+                      ry="7.5"
+                      transform="rotate(14 163 158)"
+                      fill="#b98a5f"
+                    />
 
                     <rect
                       x="54"
@@ -197,7 +213,14 @@ export function Campfire() {
                       fill="#6e452e"
                       opacity="0.55"
                     />
-                    <ellipse cx="57" cy="160" rx="6" ry="7.5" transform="rotate(-14 57 160)" fill="#a8794f" />
+                    <ellipse
+                      cx="57"
+                      cy="160"
+                      rx="6"
+                      ry="7.5"
+                      transform="rotate(-14 57 160)"
+                      fill="#a8794f"
+                    />
 
                     {/* Небольшое поперечное бревно впереди */}
                     <rect x="86" y="150" width="48" height="12" rx="6" fill="#3a2317" />
@@ -238,7 +261,7 @@ export function Campfire() {
                   const { x, y } = getOrbitPosition(index, matchedPeople.length);
 
                   return (
-                    <div
+                    <article
                       key={p.id}
                       className={`panel campfire-seat ${isSelected ? "selected-fire" : ""}`}
                       style={
@@ -247,50 +270,44 @@ export function Campfire() {
                           "--orbit-y": `${y}px`,
                         } as CSSProperties
                       }
-                      onClick={() => toggleSelect(p.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          toggleSelect(p.id);
-                        }
-                      }}
                     >
-                      <div className="campfire-seat-head">
-                        <Avatar
-                          person={{ name: p.name, color: p.color, photo: p.photo }}
-                          size={44}
-                        />
-                        <div className="campfire-seat-meta">
-                          <h3>
-                            {p.name}, {p.age}
-                          </h3>
-                          <p className="muted small">{p.city}</p>
+                      <button
+                        type="button"
+                        className="campfire-seat-select"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleSelect(p.id)}
+                      >
+                        <div className="campfire-seat-head">
+                          <Avatar
+                            person={{ name: p.name, color: p.color, photo: p.photo }}
+                            size={44}
+                          />
+                          <div className="campfire-seat-meta">
+                            <h3>
+                              {p.name}, {p.age}
+                            </h3>
+                            <p className="muted small">{p.city}</p>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="chips campfire-seat-chips">
-                        {p.interests.slice(0, 2).map((interest) => (
-                          <span key={interest} className="chip">
-                            {interest}
-                          </span>
-                        ))}
-                      </div>
+                        <div className="chips campfire-seat-chips">
+                          {p.interests.slice(0, 2).map((interest) => (
+                            <span key={interest} className="chip">
+                              {interest}
+                            </span>
+                          ))}
+                        </div>
+                      </button>
 
                       <div className="campfire-seat-actions">
                         <span className={`badge ${isSelected ? "" : "muted"}`}>
                           {isSelected ? "Выбран" : "Выбрать"}
                         </span>
-                        <Link
-                          to={`/app/messages?with=${p.id}`}
-                          className="btn btn-light"
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                        <Link to={`/app/messages?with=${p.id}`} className="btn btn-light">
                           <Icon name="chat" size={14} /> Чат
                         </Link>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -308,7 +325,7 @@ export function Campfire() {
                 }}
               >
                 <h3 className="h-small">Сравнение выбранных ({selectedPeople.length}/3)</h3>
-                <button className="link" onClick={() => setSelectedIds([])}>
+                <button type="button" className="link" onClick={() => setSelectedIds([])}>
                   Сбросить выбор
                 </button>
               </div>
@@ -328,10 +345,7 @@ export function Campfire() {
                         marginBottom: "12px",
                       }}
                     >
-                      <Avatar
-                        person={{ name: p.name, color: p.color, photo: p.photo }}
-                        size={48}
-                      />
+                      <Avatar person={{ name: p.name, color: p.color, photo: p.photo }} size={48} />
                       <div>
                         <strong>
                           {p.name}, {p.age}

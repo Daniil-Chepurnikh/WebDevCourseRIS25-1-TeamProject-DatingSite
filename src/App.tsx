@@ -27,5 +27,3 @@ export function App() {
     </Routes>
   );
 }
-
-
