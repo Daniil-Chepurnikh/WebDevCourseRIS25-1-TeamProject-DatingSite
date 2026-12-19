@@ -111,6 +111,7 @@ interface AuthFormData {
   gender?: string;
   city_id?: string;
   looking_for?: string;
+  goal?: string;
 }
 
 interface AuthProps {
@@ -174,6 +175,7 @@ export function Auth({ mode }: AuthProps) {
           gender: data.gender || undefined,
           city_id: data.city_id ? Number(data.city_id) : undefined,
           looking_for: data.looking_for || undefined,
+          goal: data.goal || undefined,
         });
       } else {
         await post("/auth/login", { email, password });
@@ -283,9 +285,20 @@ export function Auth({ mode }: AuthProps) {
                   <option value="" disabled>
                     Выберите вариант
                   </option>
-                  <option value="всех">Всех</option>
-                  <option value="женщин">Женщин</option>
-                  <option value="мужчин">Мужчин</option>
+                  <option value="all">Всех</option>
+                  <option value="women">Женщин</option>
+                  <option value="men">Мужчин</option>
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Цель знакомства</span>
+                <select name="goal" defaultValue="" required>
+                  <option value="" disabled>
+                    Выберите цель
+                  </option>
+                  <option value="relationships">Серьёзные отношения</option>
+                  <option value="friends">Дружба</option>
+                  <option value="interests">Общение и интересы</option>
                 </select>
               </label>
               <label className="field">

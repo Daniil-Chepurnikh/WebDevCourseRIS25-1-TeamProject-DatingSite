@@ -4,6 +4,17 @@ import { Icon } from "../components/Icon";
 import { api, patch } from "../api";
 import type { Me, ReferenceItem } from "../api";
 
+const lookingForLabels: Record<string, string> = {
+  all: "Всех",
+  women: "Женщин",
+  men: "Мужчин",
+};
+const goalLabels: Record<string, string> = {
+  relationships: "Серьёзные отношения",
+  friends: "Дружба",
+  interests: "Общение и интересы",
+};
+
 function ageOf(birthDate: string): number {
   const birth = new Date(birthDate);
   const today = new Date();
@@ -25,7 +36,8 @@ export function Profile() {
   const [editing, setEditing] = useState(false);
   const [about, setAbout] = useState("");
   const [quote, setQuote] = useState("");
-  const [lookingFor, setLookingFor] = useState("");
+  const [lookingFor, setLookingFor] = useState("all");
+  const [goal, setGoal] = useState("");
   const [cityId, setCityId] = useState<number | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<number[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -37,7 +49,8 @@ export function Profile() {
         setReference(refData);
         setAbout(userData.about ?? "");
         setQuote(userData.quote ?? "");
-        setLookingFor(userData.looking_for ?? "");
+        setLookingFor(userData.looking_for ?? "all");
+        setGoal(userData.goal ?? "");
         setCityId(userData.city?.id ?? null);
         setSelectedInterests(userData.interests.map((i) => i.id));
         setPhoto(userData.photo_url ?? null);
@@ -65,6 +78,7 @@ export function Profile() {
         about: about || null,
         quote: quote || null,
         looking_for: lookingFor || null,
+        goal: goal || null,
         city_id: cityId,
         interest_ids: selectedInterests,
         photo_url: photo,
@@ -96,7 +110,8 @@ export function Profile() {
         about.trim(),
         selectedInterests.length > 0,
         photo,
-        lookingFor.trim(),
+        lookingFor,
+        goal,
       ].filter(Boolean).length * 10,
   );
 
@@ -202,17 +217,35 @@ export function Profile() {
             <p>{quote ? `«${quote}»` : "Цитата не указана"}</p>
           )}
 
-          <h2 className="h-small">Ищу</h2>
+          <h2 className="h-small">Кого ищу</h2>
           {editing ? (
-            <textarea
-              rows={2}
-              aria-label="Ищу"
+            <select
+              aria-label="Кого ищу"
               value={lookingFor}
-              onChange={(e) => setLookingFor(e.target.value)}
-              placeholder="Кого и что вы ищете в сервисе..."
-            />
+              onChange={(event) => setLookingFor(event.target.value)}
+            >
+              <option value="all">Всех</option>
+              <option value="women">Женщин</option>
+              <option value="men">Мужчин</option>
+            </select>
           ) : (
-            <p>{lookingFor || "Цель знакомства и пожелания не указаны"}</p>
+            <p>{lookingForLabels[lookingFor] ?? "Не указано"}</p>
+          )}
+
+          <h2 className="h-small">Цель знакомства</h2>
+          {editing ? (
+            <select
+              aria-label="Цель знакомства"
+              value={goal}
+              onChange={(event) => setGoal(event.target.value)}
+            >
+              <option value="">Не выбрана</option>
+              <option value="relationships">Серьёзные отношения</option>
+              <option value="friends">Дружба</option>
+              <option value="interests">Общение и интересы</option>
+            </select>
+          ) : (
+            <p>{goalLabels[goal] ?? "Не указана"}</p>
           )}
 
           {editing && reference && (

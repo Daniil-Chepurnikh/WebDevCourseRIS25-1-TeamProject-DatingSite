@@ -77,6 +77,7 @@ export interface Me {
   birth_date: string;
   phone: string | null;
   gender: string | null;
+  goal: "relationships" | "friends" | "interests" | null;
   about: string | null;
   quote: string | null;
   zodiac: string | null;
@@ -91,9 +92,9 @@ export interface Me {
 export interface DiscoverItem {
   id: number;
   name: string;
-  birth_date: string;
+  age: number;
   gender: string | null;
-  looking_for: string | null;
+  goal: "relationships" | "friends" | "interests" | null;
   about: string | null;
   quote: string | null;
   zodiac: string | null;
@@ -107,7 +108,7 @@ export interface DiscoverItem {
 
 export interface DiscoverPage {
   items: DiscoverItem[];
-  next_cursor: number | null;
+  next_cursor: string | null;
 }
 
 export interface ArrowView {

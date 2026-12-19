@@ -2,7 +2,7 @@
 
 import { zodiacForBirthDate } from "./zodiac";
 
-export type Gender = "Женщины" | "Мужчины";
+export type Gender = "Женщины" | "Мужчины" | "Другое" | "Не указан";
 export type Sender = "me" | "them";
 
 export interface Person {
@@ -11,7 +11,7 @@ export interface Person {
   age: number;
   city: string;
   job: string;
-  birthDate: string;
+  birthDate?: string;
   zodiac: string;
   quote: string;
   gender: Gender;
