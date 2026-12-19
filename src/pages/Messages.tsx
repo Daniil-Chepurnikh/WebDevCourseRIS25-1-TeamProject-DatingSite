@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
@@ -32,14 +32,17 @@ export function Messages() {
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const [profile, list, cupid] = await Promise.all([
       api<Me>("/me"),
       api<MatchListItem[]>("/matches"),
       api<CupidOverview>("/cupid"),
     ]);
     const histories = await Promise.all(
-      list.map(async (match) => [match.id, await api<ChatMessage[]>(`/matches/${match.id}/messages`)] as const),
+      list.map(
+        async (match) =>
+          [match.id, await api<ChatMessage[]>(`/matches/${match.id}/messages`)] as const,
+      ),
     );
     const map: Record<number, ChatMessage[]> = {};
     for (const [id, messages] of histories) map[id] = messages;
@@ -51,11 +54,11 @@ export function Messages() {
     setActiveId((current) =>
       current !== null && list.some((m) => m.id === current) ? current : (list[0]?.id ?? null),
     );
-  }
+  }, []);
 
   useEffect(() => {
     void load().catch((error: unknown) => setStatus(apiMessage(error)));
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     const wanted = Number(params.get("with"));
@@ -136,7 +139,9 @@ export function Messages() {
           onChange={(e) => setSearch(e.target.value)}
         />
         {status && (
-          <p className="muted small center" role="status">{status}</p>
+          <p className="muted small center" role="status">
+            {status}
+          </p>
         )}
         {incoming.length > 0 && (
           <section className="cupid-inbox" aria-label="Входящие Стрелы Купидона">
@@ -148,7 +153,11 @@ export function Messages() {
                   <strong>{arrow.from.name}</strong>
                   <span className="small muted">{arrow.body}</span>
                   <div className="cupid-actions">
-                    <button type="button" className="btn" onClick={() => void answerRequest(arrow.id, true)}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => void answerRequest(arrow.id, true)}
+                    >
                       Принять
                     </button>
                     <button
@@ -177,7 +186,9 @@ export function Messages() {
                 <Avatar person={avatarFor(m.user.name, m.user.photo_url)} size={48} />
                 <span className="dialog-text">
                   <strong>{m.user.name}</strong>
-                  <span className="small muted clip">{m.last_message?.body ?? "Начните общение"}</span>
+                  <span className="small muted clip">
+                    {m.last_message?.body ?? "Начните общение"}
+                  </span>
                 </span>
                 <span className="dialog-meta small muted">
                   {m.last_message ? timeOf(m.last_message.created_at) : ""}

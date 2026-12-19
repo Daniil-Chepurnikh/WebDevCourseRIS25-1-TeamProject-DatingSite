@@ -35,18 +35,13 @@ function isRealCalendarDate(iso: string): boolean {
   if (month < 1 || month > 12 || day < 1) return false;
   const date = new Date(0);
   date.setFullYear(year, month - 1, day);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 function validateBirthDate(value: string | undefined, bounds: BirthBounds): string | null {
   if (!value?.trim()) return "Укажите дату рождения.";
   const iso = normalizeBirthDate(value);
-  if (!iso)
-    return "Дата рождения должна быть указана в формате дд.мм.гггг, например 15.05.1995.";
+  if (!iso) return "Дата рождения должна быть указана в формате дд.мм.гггг, например 15.05.1995.";
   if (!isRealCalendarDate(iso))
     return "Проверьте дату рождения: такого дня не существует. Укажите дату в формате дд.мм.гггг.";
   if (iso < bounds.min || iso > bounds.max)
@@ -184,14 +179,14 @@ export function Auth({ mode }: AuthProps) {
     } catch (cause) {
       if (!isRegister) {
         setError(
-          cause instanceof ApiError ? "Неверная почта или пароль" : "Не удалось связаться с сервером",
-        );
-      } else {
-        setError(
           cause instanceof ApiError
-            ? cause.message
+            ? cause.code === "RATE_LIMITED"
+              ? cause.message
+              : "Неверная почта или пароль"
             : "Не удалось связаться с сервером",
         );
+      } else {
+        setError(cause instanceof ApiError ? cause.message : "Не удалось связаться с сервером");
       }
     } finally {
       setBusy(false);
@@ -255,11 +250,13 @@ export function Auth({ mode }: AuthProps) {
               />
               <Field
                 label="Дата рождения"
-                hint="дд.мм.гггг (18–100 лет)"
+                hint="18+"
                 name="birth"
-                type="date"
-                min={minBirthDate}
-                max={maxBirthDate}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="дд.мм.гггг"
+                maxLength={10}
                 required
               />
               <label className="field">
@@ -279,9 +276,20 @@ export function Auth({ mode }: AuthProps) {
                   <option value="" disabled>
                     Выберите вариант
                   </option>
-                  <option value="всех">Всех</option>
-                  <option value="женщин">Женщин</option>
-                  <option value="мужчин">Мужчин</option>
+                  <option value="all">Всех</option>
+                  <option value="women">Женщин</option>
+                  <option value="men">Мужчин</option>
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Цель знакомства</span>
+                <select name="goal" defaultValue="" required>
+                  <option value="" disabled>
+                    Выберите цель
+                  </option>
+                  <option value="relationships">Серьёзные отношения</option>
+                  <option value="friends">Дружба</option>
+                  <option value="interests">Общение и интересы</option>
                 </select>
               </label>
               <label className="field">
@@ -334,9 +342,7 @@ export function Auth({ mode }: AuthProps) {
 
           <p className="muted center">
             {isRegister ? "Уже есть профиль? " : "Ещё нет профиля? "}
-            <Link to={isRegister ? "/login" : "/register"}>
-              {isRegister ? "Войти" : "Создать"}
-            </Link>
+            <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Войти" : "Создать"}</Link>
           </p>
         </form>
       </main>

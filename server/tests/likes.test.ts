@@ -88,7 +88,11 @@ describe('POST /api/likes', () => {
   it('скрытая анкета → 404', async () => {
     const a = await registerUser();
     const b = await registerUser();
-    await request(app).patch('/api/me').set(authHeader(b.token)).send({ is_hidden: true }).expect(200);
+    await request(app)
+      .patch('/api/me')
+      .set(authHeader(b.token))
+      .send({ is_hidden: true })
+      .expect(200);
 
     await likeUser(a, b).expect(404);
   });

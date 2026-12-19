@@ -59,7 +59,8 @@ describe('PATCH /api/me', () => {
         phone: '+79991112233',
         photo_url: '/test-avatar.png',
         quote: 'Короткая цитата',
-        looking_for: 'interests',
+        looking_for: 'women',
+        goal: 'interests',
       })
       .expect(200);
 
@@ -68,7 +69,8 @@ describe('PATCH /api/me', () => {
       phone: '+79991112233',
       photo_url: '/test-avatar.png',
       quote: 'Короткая цитата',
-      looking_for: 'interests',
+      looking_for: 'women',
+      goal: 'interests',
     });
   });
 

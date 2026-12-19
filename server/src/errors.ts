@@ -2,6 +2,7 @@ export type ErrorCode =
   | 'VALIDATION'
   | 'EMAIL_TAKEN'
   | 'INVALID_CREDENTIALS'
+  | 'RATE_LIMITED'
   | 'NOT_FOUND'
   | 'FORBIDDEN'
   | 'BLOCKED'
@@ -18,6 +19,7 @@ export class AppError extends Error {
     public readonly status: number,
     public readonly code: ErrorCode,
     message: string,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'AppError';
@@ -25,5 +27,7 @@ export class AppError extends Error {
 }
 
 export function isPgError(e: unknown, code: string): boolean {
-  return typeof e === 'object' && e !== null && 'code' in e && (e as { code?: unknown }).code === code;
+  return (
+    typeof e === 'object' && e !== null && 'code' in e && (e as { code?: unknown }).code === code
+  );
 }

@@ -4,7 +4,7 @@ import { pool } from '../src/db/pool.js';
 import { app, authHeader, createMatch, likeUser, registerUser, resetDb } from './helpers.js';
 import { matchListSchema, messageListSchema } from './schemas.js';
 
-function send(userId: number, token: string, toUserId: number, body = 'Привет!)') {
+function send(_userId: number, token: string, toUserId: number, body = 'Привет!)') {
   return request(app)
     .post('/api/cupid')
     .set(authHeader(token))
@@ -88,10 +88,7 @@ describe('Стрелы Купидона', () => {
     await send(a.id, a.token, b.id).expect(201);
     const arrowId = (await cupid(b.token).expect(200)).body.incoming[0].id as number;
 
-    await request(app)
-      .post(`/api/cupid/${arrowId}/decline`)
-      .set(authHeader(b.token))
-      .expect(200);
+    await request(app).post(`/api/cupid/${arrowId}/decline`).set(authHeader(b.token)).expect(200);
     const repeated = await request(app)
       .post(`/api/cupid/${arrowId}/accept`)
       .set(authHeader(b.token))

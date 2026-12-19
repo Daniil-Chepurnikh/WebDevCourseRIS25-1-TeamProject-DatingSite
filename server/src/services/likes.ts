@@ -35,7 +35,10 @@ export async function likeUser(userId: number, input: LikeInput): Promise<LikeRe
     if (blocked.rowCount) throw new AppError(403, 'BLOCKED', 'Действие недоступно');
 
     if (!input.is_like) {
-      const matched = await c.query('SELECT 1 FROM matches WHERE user_a_id = $1 AND user_b_id = $2', [a, b]);
+      const matched = await c.query(
+        'SELECT 1 FROM matches WHERE user_a_id = $1 AND user_b_id = $2',
+        [a, b],
+      );
       if (matched.rowCount) {
         throw new AppError(409, 'ALREADY_MATCHED', 'У вас уже есть матч с этим пользователем');
       }
@@ -73,6 +76,10 @@ export async function likeUser(userId: number, input: LikeInput): Promise<LikeRe
       }
     }
 
-    return { liked: true, is_like: input.is_like, match: matchId !== null ? { id: matchId } : null };
+    return {
+      liked: true,
+      is_like: input.is_like,
+      match: matchId !== null ? { id: matchId } : null,
+    };
   });
 }

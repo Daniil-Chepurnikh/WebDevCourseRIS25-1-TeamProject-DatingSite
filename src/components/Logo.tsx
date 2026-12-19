@@ -10,9 +10,17 @@ export function Logo() {
           fill="none"
           shapeRendering="geometricPrecision"
           xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
           <defs>
-            <linearGradient id="logo-heart-fill" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="logo-heart-fill"
+              x1="12"
+              y1="8"
+              x2="36"
+              y2="40"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop offset="0%" stopColor="#ec8297" />
               <stop offset="48%" stopColor="#a8475b" />
               <stop offset="100%" stopColor="#7a293c" />
