@@ -253,13 +253,11 @@ export function Auth({ mode }: AuthProps) {
               />
               <Field
                 label="Дата рождения"
-                hint="18+"
+                hint="дд.мм.гггг (18–100 лет)"
                 name="birth"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="дд.мм.гггг"
-                maxLength={10}
+                type="date"
+                min={minBirthDate}
+                max={maxBirthDate}
                 required
               />
               <label className="field">
