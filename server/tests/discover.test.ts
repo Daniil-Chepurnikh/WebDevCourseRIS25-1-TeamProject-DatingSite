@@ -9,6 +9,10 @@ async function getDiscover(token: string, query = '') {
   return discoverResponseSchema.parse(res.body);
 }
 
+function birthDateForAge(age: number): string {
+  return `${new Date().getFullYear() - age}-01-01`;
+}
+
 describe('GET /api/discover', () => {
   beforeEach(resetDb);
 
@@ -78,11 +82,93 @@ describe('GET /api/discover', () => {
 
     const first = await getDiscover(me.token, '?limit=2');
     expect(first.items).toHaveLength(2);
-    expect(first.next_cursor).toBe(2);
+    expect(first.next_cursor).not.toBeNull();
 
-    const second = await getDiscover(me.token, '?limit=2&cursor=2');
+    const second = await getDiscover(
+      me.token,
+      `?limit=2&cursor=${encodeURIComponent(first.next_cursor ?? '')}`,
+    );
     expect(second.items).toHaveLength(2);
     expect(second.next_cursor).toBeNull();
+  });
+
+  it('применяет возраст, пол, цель и интерес до пагинации и не раскрывает дату рождения', async () => {
+    const me = await registerUser({
+      gender: 'female',
+      looking_for: 'women',
+      goal: 'friends',
+      interest_ids: [INTEREST.music],
+    });
+    const firstCandidate = await registerUser({
+      birth_date: birthDateForAge(28),
+      gender: 'female',
+      looking_for: 'women',
+      goal: 'friends',
+      interest_ids: [INTEREST.music],
+    });
+    const secondCandidate = await registerUser({
+      birth_date: birthDateForAge(28),
+      gender: 'female',
+      looking_for: 'women',
+      goal: 'friends',
+      interest_ids: [INTEREST.music],
+    });
+    await registerUser({
+      birth_date: birthDateForAge(40),
+      gender: 'female',
+      looking_for: 'women',
+      goal: 'friends',
+      interest_ids: [INTEREST.music],
+    });
+    await registerUser({
+      birth_date: birthDateForAge(28),
+      gender: 'female',
+      looking_for: 'men',
+      goal: 'friends',
+      interest_ids: [INTEREST.music],
+    });
+    await registerUser({
+      birth_date: birthDateForAge(28),
+      gender: 'male',
+      looking_for: 'women',
+      goal: 'friends',
+      interest_ids: [INTEREST.music],
+    });
+    await registerUser({
+      birth_date: birthDateForAge(28),
+      gender: 'female',
+      looking_for: 'women',
+      goal: 'relationships',
+      interest_ids: [INTEREST.music],
+    });
+
+    const filters = '?min_age=27&max_age=29&gender=female&goal=friends&interest_id=3&limit=1';
+    const firstResponse = await request(app)
+      .get(`/api/discover${filters}`)
+      .set(authHeader(me.token))
+      .expect(200);
+    expect(firstResponse.body.items[0]).not.toHaveProperty('birth_date');
+    const first = discoverResponseSchema.parse(firstResponse.body);
+    expect(first.items).toHaveLength(1);
+    expect(first.items[0]).toMatchObject({ id: firstCandidate.id, age: 28, goal: 'friends' });
+    expect(first.next_cursor).not.toBeNull();
+
+    await likeUser(me, firstCandidate).expect(200);
+    const second = await getDiscover(
+      me.token,
+      `${filters}&cursor=${encodeURIComponent(first.next_cursor ?? '')}`,
+    );
+    expect(second.items.map((item) => item.id)).toEqual([secondCandidate.id]);
+  });
+
+  it('переключатель «Любой возраст» снимает диапазон, сохраняя ограничения совместимости', async () => {
+    const me = await registerUser({ looking_for: 'all' });
+    const younger = await registerUser({ birth_date: birthDateForAge(25) });
+
+    expect((await getDiscover(me.token, '?min_age=40&max_age=50')).items).toHaveLength(0);
+    const anyAge = await getDiscover(me.token, '?min_age=40&max_age=50&any_age=true');
+    expect(anyAge.items.map((item) => item.id)).toEqual([younger.id]);
+    expect(anyAge.items[0]?.age).toBe(25);
   });
 
   it('отдаёт online, но не точный last_seen_at', async () => {
@@ -130,6 +216,14 @@ describe('GET /api/discover', () => {
       .expect(422);
     await request(app)
       .get('/api/discover?cursor=-1')
+      .set(authHeader(me.token))
+      .expect(422);
+    await request(app)
+      .get('/api/discover?min_age=30&max_age=20')
+      .set(authHeader(me.token))
+      .expect(422);
+    await request(app)
+      .get('/api/discover?any_age=maybe')
       .set(authHeader(me.token))
       .expect(422);
   });
