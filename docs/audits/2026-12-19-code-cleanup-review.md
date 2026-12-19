@@ -1,3 +1,15 @@
+---
+title: Code cleanup review
+audit_date: 2026-12-19
+audited_branch: DC
+audited_revision: cef4cc2
+status: historical-snapshot
+tracking_issues:
+  - 40
+---
+
+> Historical snapshot; confirm current references before acting. Track the proposed cleanup in [issue #40](https://github.com/Daniil-Chepurnikh/WebDevCourseRIS25-1-TeamProject-DatingSite/issues/40).
+
 # Отчёт о поиске неиспользуемого кода и файлового мусора
 
 Дата проверки: 2026-12-19
@@ -9,11 +21,11 @@
 
 | Файл и строки | Находка | Причина |
 |---|---|---|
-| [`src/data.ts`](src/data.ts#L29) | Тип `Me` и объект `me` (примерно строки 29 и 65) | Потребителей вне demo-файла не найдено; текущая страница профиля загружает данные через API. |
-| [`src/data.ts`](src/data.ts#L44) | Типы `Sender`, `Message`, `Chat` и `firstChats` (примерно строки 6, 44, 50 и 90) | Используются только demo-фикстурой `firstChats`; за пределами неё потребителей нет. |
-| [`src/data.ts`](src/data.ts#L56) | Тип `Filters` | Не импортируется; фильтры страницы знакомств реализованы отдельно. |
-| [`src/data.ts`](src/data.ts#L104) | Экспорты `cities`, `interestOptions`, `goals`, `genders` | Потребителей в приложении не найдено. |
-| [`src/data.ts`](src/data.ts#L110) | Функция `is_possible` | Не импортируется; аналогичная фильтрация реализована на странице знакомств. |
+| [`src/data.ts`](../../src/data.ts#L29) | Тип `Me` и объект `me` (примерно строки 29 и 65) | Потребителей вне demo-файла не найдено; текущая страница профиля загружает данные через API. |
+| [`src/data.ts`](../../src/data.ts#L44) | Типы `Sender`, `Message`, `Chat` и `firstChats` (примерно строки 6, 44, 50 и 90) | Используются только demo-фикстурой `firstChats`; за пределами неё потребителей нет. |
+| [`src/data.ts`](../../src/data.ts#L56) | Тип `Filters` | Не импортируется; фильтры страницы знакомств реализованы отдельно. |
+| [`src/data.ts`](../../src/data.ts#L104) | Экспорты `cities`, `interestOptions`, `goals`, `genders` | Потребителей в приложении не найдено. |
+| [`src/data.ts`](../../src/data.ts#L110) | Функция `is_possible` | Не импортируется; аналогичная фильтрация реализована на странице знакомств. |
 
 Экспорты `people` и `Person` оставлены вне списка на удаление: они продолжают использоваться компонентами и страницами демо-интерфейса.
 
@@ -31,7 +43,7 @@
 
 ## Другие замечания
 
-- В [`server/README.md`](server/README.md) есть TODO о refresh-токенах, `Secure` cookie, HTTPS и rate limiting. Это backlog для production, а не неиспользуемый код.
+- В [`server/README.md`](../../server/README.md) есть TODO о refresh-токенах, `Secure` cookie, HTTPS и rate limiting. Это backlog для production, а не неиспользуемый код.
 - `package-lock.json` и `pnpm-lock.yaml` в репозитории и рабочем каталоге не обнаружены; проект использует Yarn.
 - Неиспользуемые импорты/локальные символы, отключённые тесты (`.only`, `.skip`, `.todo`) и закомментированные блоки кода не обнаружены.
 
