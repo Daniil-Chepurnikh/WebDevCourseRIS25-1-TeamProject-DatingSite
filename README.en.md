@@ -126,7 +126,7 @@ Discovery query parameters include `city_id`, `min_age`, `max_age`, `any_age`, `
 - A block removes likes and the match, including its message history. Unblocking does not restore that data.
 - Cupid's Arrows are limited to three per calendar month and are charged when sent. Sending another arrow after a previous one was declined is currently allowed. Accepting a pending arrow does not currently re-check whether either participant has blocked the other.
 
-For current security findings and review scope, see [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
+Dated audit snapshots and their tracking issues are listed in the [audit index](docs/audits/README.md).
 
 ## Current limitations
 
@@ -134,13 +134,23 @@ For current security findings and review scope, see [SECURITY-REVIEW.md](SECURIT
 - Likes and Campfire display local demo data rather than matches loaded from the API.
 - Chats load messages when the page opens; there is no polling or WebSocket-based live refresh.
 - Profile photos currently use a temporary browser `blob:` URL instead of persistent file storage.
-- The app does not yet include frontend tests. The backend integration suite requires a working PostgreSQL test database.
+- Focused frontend tests use Vitest, jsdom, and Testing Library. The backend integration suite requires a working PostgreSQL test database.
 
 ## Testing and CI
 
-Backend integration tests use Vitest and Supertest. `server/tests/globalSetup.ts` prepares the test database and applies migrations; PostgreSQL must be available and `TEST_DATABASE_URL` configured.
+Run frontend checks from the repository root:
 
-The GitHub Actions workflow checks frontend type safety and build output, then runs server type checks and coverage tests against PostgreSQL 16.
+```bash
+yarn lint
+yarn format:check
+yarn typecheck
+yarn test
+yarn build
+```
+
+Backend integration tests use Vitest and Supertest. From `server/`, run `yarn typecheck`, `yarn build`, or `yarn test:coverage`. `server/tests/globalSetup.ts` prepares the test database and applies migrations; PostgreSQL must be available and `TEST_DATABASE_URL` configured.
+
+GitHub Actions runs lint and format checks, frontend type checking, tests and build, plus server type checking, build, and coverage tests against PostgreSQL 16.
 
 ## License and privacy
 
