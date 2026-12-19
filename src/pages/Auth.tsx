@@ -182,7 +182,11 @@ export function Auth({ mode }: AuthProps) {
     } catch (cause) {
       if (!isRegister) {
         setError(
-          cause instanceof ApiError ? "Неверная почта или пароль" : "Не удалось связаться с сервером",
+          cause instanceof ApiError
+            ? cause.code === "RATE_LIMITED"
+              ? cause.message
+              : "Неверная почта или пароль"
+            : "Не удалось связаться с сервером",
         );
       } else {
         setError(
