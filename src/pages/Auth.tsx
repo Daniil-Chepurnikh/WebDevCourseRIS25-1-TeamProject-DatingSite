@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, InputHTMLAttributes } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
@@ -360,17 +360,19 @@ export function Auth({ mode }: AuthProps) {
 
   const bounds = useMemo(() => birthDateBounds(), []);
 
-  const update = <K extends keyof AuthFormState>(
-    key: K,
-    value: AuthFormState[K],
-  ) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  };
-
-  useEffect(() => {
+  const [prevMode, setPrevMode] = useState(mode);
+  if (prevMode !== mode) {
+    setPrevMode(mode);
     setPage(0);
     setError("");
-  }, [mode]);
+  }
+
+  const update = useCallback(
+    <K extends keyof AuthFormState>(key: K, value: AuthFormState[K]) => {
+      setForm((prev) => ({ ...prev, [key]: value }));
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!isRegister) return;
@@ -585,13 +587,17 @@ export function Auth({ mode }: AuthProps) {
         ),
       },
     ],
-    [form, bounds, reference.cities],
+    [form, bounds, reference.cities, update],
   );
 
   const totalPages = isRegister
     ? Math.max(1, Math.ceil(registerItems.length / fieldsPerPage))
     : 1;
   const safePage = Math.min(page, totalPages - 1);
+  const pageNumbers = useMemo(
+    () => Array.from({ length: totalPages }, (_, idx) => idx + 1),
+    [totalPages],
+  );
   const visibleItems = isRegister
     ? registerItems.slice(
         safePage * fieldsPerPage,
@@ -760,7 +766,7 @@ export function Auth({ mode }: AuthProps) {
 
           <div className="auth-foot">
             {isRegister && totalPages > 1 && (
-              <div className="auth-pager" aria-label="Страницы формы">
+              <nav className="auth-pager" aria-label="Страницы формы">
                 <button
                   type="button"
                   className="btn btn-light auth-pager-btn"
@@ -770,16 +776,19 @@ export function Auth({ mode }: AuthProps) {
                   Назад
                 </button>
                 <div className="auth-pager-dots">
-                  {Array.from({ length: totalPages }, (_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className={`auth-dot ${i === safePage ? "active" : ""}`}
-                      aria-label={`Страница ${i + 1} из ${totalPages}`}
-                      aria-current={i === safePage ? "step" : undefined}
-                      onClick={() => setPage(i)}
-                    />
-                  ))}
+                  {pageNumbers.map((pageNum) => {
+                    const i = pageNum - 1;
+                    return (
+                      <button
+                        key={`page-${pageNum}`}
+                        type="button"
+                        className={`auth-dot ${i === safePage ? "active" : ""}`}
+                        aria-label={`Страница ${pageNum} из ${totalPages}`}
+                        aria-current={i === safePage ? "step" : undefined}
+                        onClick={() => setPage(i)}
+                      />
+                    );
+                  })}
                   <span className="muted small">
                     {safePage + 1} / {totalPages}
                   </span>
@@ -794,7 +803,7 @@ export function Auth({ mode }: AuthProps) {
                 >
                   Далее
                 </button>
-              </div>
+              </nav>
             )}
 
             {error && (
