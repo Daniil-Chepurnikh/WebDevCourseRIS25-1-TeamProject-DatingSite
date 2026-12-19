@@ -68,26 +68,29 @@ textarea { padding: 10px 12px; resize: vertical; }
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(8px, 0.8vw, 12px);
   color: var(--ink);
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .logo-mark {
   position: relative;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  /* Адаптивно от телефона (44px) до большого монитора (68px) */
+  width: clamp(44px, 4.2vw, 68px);
+  height: clamp(44px, 4.2vw, 68px);
   flex: none;
   overflow: visible;
 }
 
 .logo-svg {
   display: block;
-  width: 46px;
-  height: 46px;
+  width: 100%;
+  height: 100%;
   overflow: visible;
+  filter: drop-shadow(0 4px 10px rgba(168, 71, 91, 0.24));
 }
 
 .logo-glow {
@@ -100,8 +103,6 @@ textarea { padding: 10px 12px; resize: vertical; }
 .logo-heart {
   transform-box: fill-box;
   transform-origin: center;
-  filter: drop-shadow(0 4px 10px rgba(168, 71, 91, 0.28));
-  transition: filter 0.25s ease;
 }
 
 .logo-sparkle,
@@ -112,25 +113,59 @@ textarea { padding: 10px 12px; resize: vertical; }
 }
 
 .logo-text {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 29px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: baseline;
+  font-family: "Nunito", "Rounded Mplus 1c", ui-rounded, "Manrope", system-ui, sans-serif;
+  font-size: clamp(27px, 2.6vw, 40px);
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   color: var(--ink);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.logo-initial {
+  font-size: 1.1em;
+  font-weight: 900;
+  color: var(--accent);
   transition: color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.logo-rest {
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+/* В узком сайдбаре (240px) держим крупно, но без вылезания за край */
+.sidebar .logo-mark {
+  width: 50px;
+  height: 50px;
+}
+
+.sidebar .logo-text {
+  font-size: 30px;
+}
+
 /* Анимация при наведении и фокусе */
-.logo:hover .logo-heart,
-.logo:focus-visible .logo-heart {
-  filter: drop-shadow(0 7px 16px rgba(168, 71, 91, 0.42));
+.logo:hover .logo-svg,
+.logo:focus-visible .logo-svg {
+  filter: drop-shadow(0 6px 14px rgba(168, 71, 91, 0.36));
 }
 
 .logo:hover .logo-text,
 .logo:focus-visible .logo-text {
-  color: var(--accent-dark);
   transform: translateX(1px);
+}
+
+.logo:hover .logo-initial,
+.logo:focus-visible .logo-initial {
+  color: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.logo:hover .logo-rest,
+.logo:focus-visible .logo-rest {
+  color: #4a2a35;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -163,11 +198,11 @@ textarea { padding: 10px 12px; resize: vertical; }
 
 @keyframes logoHeartbeat {
   0%   { transform: scale(1) rotate(0deg); }
-  20%  { transform: scale(1.18) rotate(-5deg); }
+  20%  { transform: scale(1.16) rotate(-5deg); }
   36%  { transform: scale(0.96) rotate(2deg); }
-  54%  { transform: scale(1.13) rotate(-2deg); }
+  54%  { transform: scale(1.12) rotate(-2deg); }
   74%  { transform: scale(1.02) rotate(1deg); }
-  100% { transform: scale(1.05) rotate(0deg); }
+  100% { transform: scale(1.04) rotate(0deg); }
 }
 
 @keyframes logoGlow {
@@ -190,8 +225,9 @@ textarea { padding: 10px 12px; resize: vertical; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo-glow,
-  .logo-heart,
-  .logo-text {
+  .logo-text,
+  .logo-initial,
+  .logo-rest {
     transition: none;
   }
 }
@@ -353,19 +389,7 @@ input[role="switch"]:checked::after { left: 23px; background: #fff; }
   .thread { height: 70vh; }
   .stack { height: 380px; }
 
-/* Campfire styles */
-.campfire-scene { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
-.campfire-flame-wrapper { position: relative; display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: 8px; }
-.campfire-glow { position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(circle, rgba(168,71,91,0.25) 0%, rgba(242,217,166,0) 70%); z-index: 0; }
-.campfire-svg-box { position: relative; z-index: 1; }
-.campfire-card.selected-fire { border: 2px solid var(--accent); background: var(--tint); }
-@media (prefers-reduced-motion: no-preference) {
-  .campfire-icon-anim { animation: campfireFlicker 1.8s ease-in-out infinite alternate; transform-origin: bottom center; }
-}
-@keyframes campfireFlicker {
-  0% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
-  100% { transform: scale(1.08) rotate(2deg); opacity: 1; }
-}
+  /*здесь был старый код для костра */
 
   .top-links { gap: 12px; }
   .actions { gap: 12px; }

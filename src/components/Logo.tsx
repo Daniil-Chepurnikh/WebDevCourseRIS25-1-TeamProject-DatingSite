@@ -6,10 +6,9 @@ export function Logo() {
       <span className="logo-mark" aria-hidden="true">
         <svg
           className="logo-svg"
-          viewBox="0 0 48 48"
-          width="46"
-          height="46"
+          viewBox="3 4 42 39"
           fill="none"
+          shapeRendering="geometricPrecision"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
@@ -83,7 +82,10 @@ export function Logo() {
           />
         </svg>
       </span>
-      <span className="logo-text">Близко</span>
+      <span className="logo-text">
+        <span className="logo-initial">Б</span>
+        <span className="logo-rest">лизко</span>
+      </span>
     </Link>
   );
 }
