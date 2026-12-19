@@ -1,157 +1,300 @@
-# Blizko Dating App
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" width="64" height="64" alt="HTML5" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg" width="64" height="64" alt="CSS3" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="64" height="64" alt="TypeScript" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" width="64" height="64" alt="React" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="64" height="64" alt="Node.js" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="64" height="64" alt="PostgreSQL" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/yarn/yarn-original.svg" width="64" height="64" alt="Yarn" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/githubactions/githubactions-original.svg" width="64" height="64" alt="GitHub Actions" />
+</p>
 
-[Русская версия](README.md)
+<h1 align="center">
+  💘 Blizko Dating App
+</h1>
 
-> 💘 **Blizko** is an educational dating app with user profiles, discovery filters, likes, matches, and private messages.
+<p align="center">
+  <b>An educational dating app with user profiles, discovery filters, likes, matches, and private messages.</b>
+</p>
 
-**Team:** RIS25-1, RIS25-2, HSE University, Perm
+<p align="center">
+  <a href="README.md">🇷🇺 Русская версия</a> · <a href="spec.md">spec.md</a> · <a href="intent.md">intent.md</a> · <a href="AGENTS.md">AGENTS.md</a>
+</p>
+
+---
+
+## 👥 Team
+
+| 👤 Azimi Ahad | 👤 Babikov Nikita | 👤 Buzanakov Airat | 👤 Paklin Artem | 👤 Chepurnykh Daniil |
+|:-------------:|:-----------------:|:------------------:|:---------------:|:------------------:|
+| RIS25-1 | RIS25-1 | RIS25-2 | RIS25-2 | RIS25-1 |
+
+> HSE University, Perm — educational web development team project.
+
+---
 
 > [!IMPORTANT]
-> The Discover section is available after completing the required profile fields.
+> The **Discover** section is available only after completing the required profile fields.
 >
-> Disliking a match is not allowed. Hiding a profile removes it from discovery but does not prevent conversations in existing chats.
+> **Disliking a match is not allowed** — the match and message history are preserved.
+>
+> A **hidden profile** disappears from discovery, but its chat history remains readable.
 
-## About
+---
+
+## 📑 Table of Contents
+
+- [📖 About](#about)
+- [🖥️ Frontend](#frontend)
+  - [⚛️ React](#react)
+  - [🧭 Routing](#routing)
+  - [🔄 State](#state)
+  - [🎨 Styling](#styling)
+  - [♿ Accessibility](#accessibility)
+- [⚙️ Backend](#backend)
+  - [🧱 Stack](#stack)
+  - [🚀 Quick Start](#quick-start)
+  - [🔌 API](#api)
+  - [🤔 Design Decisions](#design-decisions)
+- [🏗️ Infrastructure](#infrastructure)
+  - [📦 Package Manager](#package-manager)
+  - [🟢 Node.js](#nodejs)
+  - [🔷 TypeScript](#typescript)
+  - [⚡ Bundler](#bundler)
+  - [🤖 CI](#ci)
+- [🧪 Testing](#testing)
+- [✅ Demo Checklist](#demo-checklist)
+- [📊 Audit Status](#audit-status)
+
+---
+
+## 📖 About
 
 Blizko is a student web development project. The frontend is a React single-page application in `src/`; the REST API and PostgreSQL integration are in `server/`.
 
 The interface is currently in Russian. See [intent.md](intent.md) for the project brief and [spec.md](spec.md) for the original product specification. Some specified features are not implemented yet; see [Current limitations](#current-limitations).
 
-## Frontend
+| Document | Description |
+|----------|-------------|
+| 📝 [intent.md](intent.md) | Project brief: problem, target audience, constraints |
+| 📘 [spec.md](spec.md) | Final v3 specification: architecture, routes, auth, discovery, likes, messages, settings |
+| 🤖 [AGENTS.md](AGENTS.md) | Repository rules and instructions for team members and AI agents |
 
-- React 18, TypeScript, Vite, and React Router DOM 6.
-- Entry point: `src/main.tsx`; reusable UI components are in `src/components/`, and pages are in `src/pages/`.
-- The app uses component state with React hooks; there is no shared client-side cache or automatic chat refresh.
-- Styles are in `src/styles.css`. The layout adapts to mobile screens and respects `prefers-reduced-motion`.
-- Forms and controls include accessibility labels, keyboard interaction, and visible `:focus-visible` states.
+---
 
-### Routes
+## 🖥️ Frontend
+
+### ⚛️ React
+
+**React 18** single-page application. Entry point `src/main.tsx` mounts `App` in `#root`. Components live in `src/components/` (Avatar, Icon, Layout, Logo, Tile) and pages in `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings, Campfire).
+
+Profiles from `src/data.ts` provide decorative content and demo sections. Registration, profile, settings, discovery, messages, and Cupid's Arrows use the server API. Likes and Campfire currently use local demo data.
+
+> [!IMPORTANT]
+> ✅ **Strict typing** across all files: `strict`, `noUnusedLocals`, `noUnusedParameters` are enabled. Type checking is a required part of the build.
+
+### 🧭 Routing
+
+Uses `react-router-dom` 6. Routes:
 
 | Path | Page |
-| --- | --- |
-| `/` | Landing page |
-| `/login`, `/register` | Sign in and registration |
-| `/app` | Discover |
-| `/app/likes` | Likes |
-| `/app/campfire` | Campfire |
-| `/app/messages` | Messages |
-| `/app/profile` | My profile |
-| `/app/settings` | Settings |
+|------|------|
+| `/` | Landing page (`Landing`) |
+| `/login`, `/register` | Sign in and registration (`Auth`) |
+| `/app` | Discover (`Dating`) |
+| `/app/likes` | Likes (`Likes`) |
+| `/app/campfire` | Campfire (`Campfire`) |
+| `/app/messages` | Messages (`Messages`) |
+| `/app/profile` | My profile (`Profile`) |
+| `/app/settings` | Settings (`Settings`) |
 
-Profile registration, profile and settings updates, discovery, messages, and Cupid's Arrows use the server API. Likes and Campfire currently use local demo data.
+Unknown routes redirect to the landing page via a catch-all `Route`, so a typo in the URL never leaves the user on a blank page.
 
-## Backend
+### 🔄 State
 
-The backend uses Node.js 20+, TypeScript strict mode, Express 4, PostgreSQL, `pg` (no ORM), Zod, Argon2id, and JWT. See [server/README.md](server/README.md) for the full backend guide.
+No external state manager: state lives in components via `useState` (discovery filters, active conversation, message draft, profile editing). Data is loaded from the REST API; there is no shared client cache or automatic chat refresh yet.
 
-### Local development
+### 🎨 Styling
 
-Requirements: Node.js 20+ and Yarn. A local PostgreSQL instance is required; Docker Compose can start PostgreSQL 16.
+Styles are in a single `src/styles.css` with design tokens in `:root` (palette: warm light background + ink + rose accent). **CSS Grid** is used for the app layout and card grids; **Flexbox** for panels, buttons, and chats.
 
-```bash
-# From the repository root
-yarn install
-yarn dev
-```
+📱 **Responsiveness:** on tablets and phones, the sidebar becomes a bottom panel, grids collapse into a single column.
 
-In another terminal:
+🎬 **Animations** (smooth button transitions, animated toggles in settings) are disabled when `prefers-reduced-motion: reduce`.
+
+### ♿ Accessibility
+
+- 🏷️ Semantic markup and accessibility attributes: `aria-label`, `aria-pressed`, `aria-current`, `role="alert"`, `role="status"`, `role="switch"`, `role="progressbar"`;
+- ⌨️ Controls are keyboard-operable with visible `:focus-visible` focus;
+- 📝 Form field labels and hints (`hint`) are associated via `label`;
+- 🎯 Color contrast and font sizes target **WCAG 2.2 AA** (see `spec.md`);
+- 🙈 Decorative elements are hidden from screen readers (`aria-hidden`).
+
+---
+
+## ⚙️ Backend
+
+The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict), Express 4, PostgreSQL 16, no ORM.
+
+> [!TIP]
+> 📚 Full backend documentation, design decisions, and security section — in [`server/README.md`](server/README.md).
+
+### 🧱 Stack
+
+| Component | Technology |
+|-----------|------------|
+| 🟢 Runtime | Node.js >= 20, TypeScript strict |
+| 🚂 Framework | Express 4, PostgreSQL 16 (`pg` driver with pool) |
+| 🔐 Security | `argon2` (argon2id) for passwords, `jsonwebtoken` (HS256) for sessions |
+| ✅ Validation | `zod` for validation, `date-fns` for age calculation |
+| 🗄️ Database | Migrations (`server/migrations/`), seeds (`server/seeds/`), integration tests (`server/tests/`) |
+
+### 🚀 Quick Start
 
 ```bash
 cd server
 cp .env.example .env
-# Set DATABASE_URL, TEST_DATABASE_URL, and a private JWT_SECRET.
-docker compose up -d db
+# Edit DATABASE_URL, TEST_DATABASE_URL, and JWT_SECRET
+
+docker compose up -d db      # PostgreSQL 16, if Docker is available
 yarn install
-yarn migrate
-yarn seed
-yarn dev
+yarn migrate                # migrations, tracked in schema_migrations
+yarn seed                   # idempotent demo data
+yarn dev                    # http://localhost:3000
 ```
 
-The Vite development server proxies `/api` to `http://localhost:3000`. If Docker is unavailable, create the `blizko` and `blizko_test` PostgreSQL databases and configure the connection strings in `server/.env`.
+If Docker is unavailable, any local PostgreSQL 16+ works: create databases `blizko` and `blizko_test` and point to them in `.env`.
 
-Useful root commands:
+### 🔌 API
 
-| Command | Description |
-| --- | --- |
-| `yarn dev` | Start the frontend development server |
-| `yarn typecheck` | Type-check the frontend |
-| `yarn build` | Type-check and build the frontend |
+Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_session` httpOnly cookie (set by login/registration; the browser client uses the cookie).
 
-Useful server commands, run from `server/`:
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `POST` | `/api/auth/register` | — | Register an account and profile (transaction) |
+| `POST` | `/api/auth/login` | — | Sign in; returns JWT and sets cookie |
+| `POST` | `/api/auth/logout` | — | Clear browser cookie |
+| `GET` | `/api/reference` | — | List cities and interests |
+| `GET` | `/api/me` | Bearer/cookie | Read profile, city, interests |
+| `PATCH` | `/api/me` | Bearer/cookie | Update profile / hide profile |
+| `POST` | `/api/me/heartbeat` | Bearer/cookie | Update `last_seen_at` |
+| `GET` | `/api/discover` | Bearer/cookie | Filtered profiles with keyset pagination |
+| `POST` | `/api/likes` | Bearer/cookie | Like or pass on a profile (transaction) |
+| `GET` | `/api/matches` | Bearer/cookie | List matches with online status |
+| `GET` | `/api/matches/:id` | Bearer/cookie | Match header + online |
+| `GET` | `/api/matches/:id/messages` | Bearer/cookie | Message history |
+| `POST` | `/api/matches/:id/messages` | Bearer/cookie | Send a message (transaction) |
+| `GET` | `/api/cupid` | Bearer/cookie | Arrow balance + incoming arrows |
+| `POST` | `/api/cupid` | Bearer/cookie | Send an arrow (transaction) |
+| `POST` | `/api/cupid/:id/accept` | Bearer/cookie | Accept an arrow, open chat |
+| `POST` | `/api/cupid/:id/decline` | Bearer/cookie | Decline an arrow |
+| `POST` | `/api/blocks` | Bearer/cookie | Block a user (transaction) |
+| `DELETE` | `/api/blocks/:blocked_id` | Bearer/cookie | Remove a block |
 
-| Command | Description |
-| --- | --- |
-| `yarn dev` | Start the API with `tsx watch` |
-| `yarn typecheck` | Type-check the server |
-| `yarn build` | Build the server |
-| `yarn migrate` | Apply database migrations |
-| `yarn seed` | Insert demo data |
-| `yarn test` | Run the integration tests |
-| `yarn test:coverage` | Run tests and generate coverage reports |
+Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }`. Codes: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
 
-## API
+### 🤔 Design Decisions
 
-Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_session` httpOnly cookie. The browser client uses the cookie and sends requests with `credentials: "include"`.
+> [!IMPORTANT]
+> 🔒 **Passwords** are stored only as argon2id hashes; passwords, hashes, and tokens are **not logged**.
+>
+> 💉 **All SQL queries are parameterized**; `.env` is in `.gitignore`, only `.env.example` is in the repository.
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `POST` | `/api/auth/register` | Register an account and profile |
-| `POST` | `/api/auth/login` | Sign in; returns a JWT and sets a cookie |
-| `POST` | `/api/auth/logout` | Clear the browser cookie |
-| `GET` | `/api/reference` | List cities and interests |
-| `GET`, `PATCH` | `/api/me` | Read or update the current profile |
-| `POST` | `/api/me/heartbeat` | Update the last-seen timestamp |
-| `GET` | `/api/discover` | Discover profiles with server-side filters and keyset pagination |
-| `POST` | `/api/likes` | Like or pass on a profile |
-| `GET` | `/api/matches` | List matches |
-| `GET` | `/api/matches/:id` | Read match details |
-| `GET`, `POST` | `/api/matches/:id/messages` | Read or send chat messages |
-| `GET`, `POST` | `/api/cupid` | Read incoming Cupid's Arrows or send one |
-| `POST` | `/api/cupid/:id/accept` | Accept an arrow and create a match |
-| `POST` | `/api/cupid/:id/decline` | Decline an arrow |
-| `POST` | `/api/blocks` | Block a user |
-| `DELETE` | `/api/blocks/:blocked_id` | Remove a block |
+- **Auth rate limiting:** up to 20 login attempts per 15 minutes per IP, up to 5 registrations per hour per IP; after five wrong passwords, an email is locked for 15 minutes. Counters are stored in PostgreSQL; unknown emails undergo a dummy Argon2 verification.
+- 🎯 **Mutual-like race:** user pairs are serialized with `pg_advisory_xact_lock`; `UNIQUE (user_a_id, user_b_id)` + `ON CONFLICT DO NOTHING` guarantee one match per pair.
+- 🚫 **Dislike after match is forbidden:** `409 ALREADY_MATCHED`. Match and message history are not deleted.
+- 💘 **Cupid's Arrows:** limit of 3 per calendar month is enforced in PostgreSQL; the button in Discover appears only if arrows remain and the recipient accepts arrows. No like required. Arrow appears in Messages; acceptance creates a match; charge is non-refundable. After a decline, a repeat arrow is currently allowed.
+- 🙈 **Blocking** removes likes and the match including message history. Unblocking does not restore that data.
+- 🙈 **Hidden profile** disappears from discovery, but conversations in already opened chats continue.
+- 🎂 **Age 18–100** is validated both in the Zod schema and at the database level (`CHECK` on `birth_date`).
 
-Discovery query parameters include `city_id`, `min_age`, `max_age`, `any_age`, `gender`, `interest_id`, `goal`, `limit`, and `cursor`. Filtering is performed by the server before pagination. Public discovery responses include age, not the exact date of birth.
+### Current limitations
 
-## Security and behavior
-
-- Passwords are stored as Argon2id hashes. SQL queries are parameterized, and credentials are not stored in browser `localStorage`.
-- Login is limited to 20 requests per 15 minutes per IP; registration is limited to 5 requests per hour per IP. Five failed password attempts temporarily lock an email for 15 minutes. Unknown emails undergo a dummy Argon2 verification.
-- Rate-limit counters are stored in PostgreSQL. `429` responses include `Retry-After`.
-- JWTs expire after seven days. Logging out clears the browser cookie; Bearer tokens cannot be revoked before expiry.
-- The production cookie is `Secure` and uses `SameSite=Lax`. Hosting the frontend and API on different sites may prevent the browser from sending it. Prefer same-site deployment or carefully configure and test cross-site cookies and CSRF protection.
-- Behind a reverse proxy, configure trust only for known proxy addresses so IP-based limits use the client IP safely.
-- Demo seeds contain publicly known passwords. Do not use them in a production database without isolating demo accounts.
-- A block removes likes and the match, including its message history. Unblocking does not restore that data.
-- Cupid's Arrows are limited to three per calendar month and are charged when sent. Sending another arrow after a previous one was declined is currently allowed. Accepting a pending arrow does not currently re-check whether either participant has blocked the other.
-
-Dated audit snapshots and their tracking issues are listed in the [audit index](docs/audits/README.md).
-
-## Current limitations
-
-- Blind Date and report-submission flows are not implemented.
-- Likes and Campfire display local demo data rather than matches loaded from the API.
-- Chats load messages when the page opens; there is no polling or WebSocket-based live refresh.
+- Blind Date and report submission are not implemented yet.
+- Likes and Campfire show local demo data rather than matches loaded from the API.
+- Chats load messages when the page opens; no polling or WebSocket live refresh yet.
 - Profile photos currently use a temporary browser `blob:` URL instead of persistent file storage.
-- Focused frontend tests use Vitest, jsdom, and Testing Library. The backend integration suite requires a working PostgreSQL test database.
+- When publishing frontend and API on different sites, auth must be verified separately: the cookie uses `SameSite=Lax`.
 
-## Testing and CI
+---
 
-Run frontend checks from the repository root:
+## 🏗️ Infrastructure
+
+### 📦 Package Manager
+
+**Yarn Classic**. The root frontend and `server/` are separate packages with their own `yarn.lock`; Yarn Workspaces are not configured. Install dependencies in both folders separately. CI runs `yarn install --frozen-lockfile` in each part.
+
+### 🟢 Node.js
+
+Minimum version is pinned in `engines` in `server/package.json`: `>=20`. Tested on 20 and 24.
+
+### 🔷 TypeScript
+
+Strict configuration (`strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`) in both frontend and backend. `typecheck` commands (`tsc --noEmit`) are added in both root `package.json` and `server/package.json`.
+
+### ⚡ Bundler
+
+**Vite** for the frontend: fast dev server and production build via `vite build`. Commands are in root `package.json` `scripts`: `dev`, `build` (with type checking first), `preview`, `typecheck`.
+
+Local connection: `vite.config.ts` proxies `/api` to `http://localhost:3000`; the client (`src/api.ts`) sends requests with `credentials: "include"` and uses the httpOnly cookie. For published versions, set `VITE_API_URL` (API root, e.g. `https://host/api`); template is `.env.example` in the root. Login and registration create the user in PostgreSQL, Discover reads `/api/discover`, arrows use `/api/cupid`, profile and settings use `/api/me`.
+
+### 🤖 CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on push to all branches and pull requests to `main`:
+
+- 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn lint`, `yarn format:check`, `yarn typecheck`, `yarn test`, `yarn build`;
+- ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build`, and `yarn test:coverage` against a PostgreSQL 16 service container. Coverage report is saved as a CI artifact.
+
+---
+
+## 🧪 Testing
+
+Frontend tests use **Vitest**, **jsdom**, and **Testing Library**. Server integration tests use **Vitest + Supertest**. `server/tests/globalSetup.ts` prepares the test database and applies migrations; before each server test, `TRUNCATE ... RESTART IDENTITY CASCADE` is run.
+
+### Frontend checks (from repository root)
 
 ```bash
 yarn lint
 yarn format:check
 yarn typecheck
 yarn test
+yarn test:watch
 yarn build
 ```
 
-Backend integration tests use Vitest and Supertest. From `server/`, run `yarn typecheck`, `yarn build`, or `yarn test:coverage`. `server/tests/globalSetup.ts` prepares the test database and applies migrations; PostgreSQL must be available and `TEST_DATABASE_URL` configured.
+> [!TIP]
+> ✅ **Covered:** authentication (including cookie and logout), reference data, profile, discovery, likes, matches, messages, Cupid's Arrows, blocks, validation schemas, and seeds.
 
-GitHub Actions runs lint and format checks, frontend type checking, tests and build, plus server type checking, build, and coverage tests against PostgreSQL 16.
+### Backend tests (from `server/`)
 
-## License and privacy
+```bash
+yarn test            # full suite
+yarn test:coverage   # tests with coverage report
+yarn test:watch      # watch mode
+```
 
-This is an educational project. Use fictional test data and a dedicated test password. Do not put real personal data, passwords, tokens, or secrets in source code or browser storage. The team writes the Terms of Service and Privacy Policy.
+`yarn test:coverage` uses the Vitest V8 provider. Output is printed to the terminal and saved in `coverage/` as HTML and JSON Summary. Coverage is not committed to Git.
+
+The common linter and formatter is **Biome**. `yarn lint` checks sources of both parts, `yarn format:check` verifies formatting, and `yarn format` applies it. Audit reports and issue links are stored in [`docs/audits/`](docs/audits/README.md).
+
+---
+
+## ✅ Demo Checklist
+
+The manual demo checklist is in [spec.md](spec.md), section "Demo verification checklist": registration and repeat login, profile completion, profile discovery, likes and matches, message search, hidden profile, blocking, and independent demo in another browser.
+
+---
+
+## 📊 Audit Status
+
+| Report | Revision | Status | Tracking |
+|--------|----------|--------|----------|
+| Security review | `03235c1` | Historical snapshot | [#39](#) |
+| Security review follow-up | `a69b6bd` | Current snapshot | [#39](#) |
+| Code cleanup review | `cef4cc2` | Historical snapshot | [#40](#) |
+| Project recommendations | `7de36d7` | Historical snapshot | [#39][#40][#45][#46][#47] |
+| Dependency vulnerability scan | `7dac260` | Current snapshot | — |
+
+---
+
+> 💘 Made with ❤️ at HSE University, Perm, by student team RIS25-1 / RIS25-2.
