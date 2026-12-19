@@ -56,8 +56,8 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
       await assertReferences(c, input.city_id ?? null, input.interest_ids);
 
       const inserted = await c.query<PublicUser>(
-        `INSERT INTO users (email, password_hash, name, birth_date, phone, city_id, gender, about, quote, looking_for, photo_url)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        `INSERT INTO users (email, password_hash, name, birth_date, phone, city_id, gender, about, quote, looking_for, goal, photo_url)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING id, email, name`,
         [
           input.email,
@@ -69,7 +69,8 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
           input.gender ?? null,
           input.about ?? null,
           input.quote ?? null,
-          input.looking_for ?? null,
+          input.looking_for,
+          input.goal,
           input.photo_url ?? null,
         ],
       );

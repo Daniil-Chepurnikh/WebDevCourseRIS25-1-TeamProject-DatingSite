@@ -13,6 +13,9 @@ function registerBody(overrides: Record<string, unknown> = {}): Record<string, u
     password: 'password123',
     name: 'Новый пользователь',
     birth_date: '1995-05-15',
+    gender: 'female',
+    looking_for: 'all',
+    goal: 'relationships',
     ...overrides,
   };
 }
@@ -126,7 +129,8 @@ describe('POST /api/auth/register', () => {
         gender: 'female',
         about: 'Учебная анкетная информация',
         quote: 'Открыта к общению',
-        looking_for: 'friends',
+        looking_for: 'all',
+        goal: 'friends',
         photo_url: null,
         interest_ids: [3, 3, 4],
       }))
@@ -139,7 +143,8 @@ describe('POST /api/auth/register', () => {
       gender: 'female',
       about: 'Учебная анкетная информация',
       quote: 'Открыта к общению',
-      looking_for: 'friends',
+      looking_for: 'all',
+      goal: 'friends',
       city: { id: 1 },
     });
     expect(me.body.interests.map((item: { id: number }) => item.id)).toEqual([3, 4]);

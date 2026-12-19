@@ -12,6 +12,7 @@ interface MeRow {
   birth_date: string;
   phone: string | null;
   gender: string | null;
+  goal: string | null;
   about: string | null;
   quote: string | null;
   looking_for: string | null;
@@ -32,6 +33,7 @@ export interface MeProfile {
   birth_date: string;
   phone: string | null;
   gender: string | null;
+  goal: string | null;
   about: string | null;
   quote: string | null;
   zodiac: string | null;
@@ -48,7 +50,7 @@ export interface MeProfile {
 export async function getMe(userId: number): Promise<MeProfile> {
   const { rows } = await pool.query<MeRow>(
     `SELECT u.id, u.email, u.name, to_char(u.birth_date, 'YYYY-MM-DD') AS birth_date,
-            u.phone, u.gender, u.about, u.quote, u.looking_for, u.photo_url, u.is_hidden,
+            u.phone, u.gender, u.goal, u.about, u.quote, u.looking_for, u.photo_url, u.is_hidden,
             u.accept_cupid_arrows, u.last_seen_at, u.created_at,
             c.id AS city_id, c.name_ru AS city_name_ru, c.name_en AS city_name_en
      FROM users u
@@ -75,6 +77,7 @@ export async function getMe(userId: number): Promise<MeProfile> {
     birth_date: row.birth_date,
     phone: row.phone,
     gender: row.gender,
+    goal: row.goal,
     about: row.about,
     quote: row.quote,
     zodiac: zodiacForBirthDate(row.birth_date),
@@ -97,6 +100,7 @@ const COLUMNS = {
   phone: 'phone',
   city_id: 'city_id',
   gender: 'gender',
+  goal: 'goal',
   about: 'about',
   quote: 'quote',
   looking_for: 'looking_for',

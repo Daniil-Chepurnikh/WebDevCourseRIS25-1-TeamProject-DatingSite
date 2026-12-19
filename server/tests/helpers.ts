@@ -72,6 +72,8 @@ export interface RegisterOverrides {
   city_id?: number | null;
   interest_ids?: number[];
   gender?: 'male' | 'female' | 'other';
+  looking_for?: 'all' | 'women' | 'men';
+  goal?: 'relationships' | 'friends' | 'interests';
   phone?: string | null;
   about?: string;
 }
@@ -86,10 +88,12 @@ export async function registerUser(overrides: RegisterOverrides = {}): Promise<T
     password,
     name: overrides.name ?? `Пользователь ${userCounter}`,
     birth_date: overrides.birth_date ?? '1995-05-15',
+    gender: overrides.gender ?? 'female',
+    looking_for: overrides.looking_for ?? 'all',
+    goal: overrides.goal ?? 'relationships',
   };
   if (overrides.city_id !== undefined) body.city_id = overrides.city_id;
   if (overrides.interest_ids !== undefined) body.interest_ids = overrides.interest_ids;
-  if (overrides.gender !== undefined) body.gender = overrides.gender;
   if (overrides.phone !== undefined) body.phone = overrides.phone;
   if (overrides.about !== undefined) body.about = overrides.about;
 
