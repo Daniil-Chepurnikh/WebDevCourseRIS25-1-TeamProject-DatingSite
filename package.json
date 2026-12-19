@@ -15,7 +15,6 @@
     "format:check": "biome format src server/src server/tests package.json server/package.json biome.json vite.config.ts"
   },
   "dependencies": {
-    "@fontsource/nunito": "^5.3.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.0"
