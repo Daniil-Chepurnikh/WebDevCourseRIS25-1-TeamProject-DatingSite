@@ -111,6 +111,7 @@ interface AuthFormData {
   gender?: string;
   city_id?: string;
   looking_for?: string;
+  about?: string;
 }
 
 interface AuthProps {
@@ -174,6 +175,7 @@ export function Auth({ mode }: AuthProps) {
           gender: data.gender || undefined,
           city_id: data.city_id ? Number(data.city_id) : undefined,
           looking_for: data.looking_for || undefined,
+          about: data.about?.trim() || undefined,
         });
       } else {
         await post("/auth/login", { email, password });
@@ -284,8 +286,10 @@ export function Auth({ mode }: AuthProps) {
               </label>
               <label className="field">
                 <span className="field-label">Город</span>
-                <select name="city_id" defaultValue="" required={reference.cities.length > 0}>
-                  <option value="">Любой</option>
+                <select name="city_id" defaultValue="" required style={{ width: "100%" }}>
+                  <option value="" disabled>
+                    Выберите город
+                  </option>
                   {reference.cities.map((city) => (
                     <option key={city.id} value={city.id}>
                       {city.name_ru}
@@ -296,18 +300,19 @@ export function Auth({ mode }: AuthProps) {
             </>
           )}
           {isRegister && (
-            <label className="field">
-              <span className="field-label">
-                Короткая цитата
-                <small>необязательно</small>
-              </span>
-              <input
-                name="quote"
-                type="text"
-                maxLength={200}
-                placeholder="Одна фраза о себе"
-              />
-            </label>
+              <label className="field">
+                <span className="field-label">
+                  Немного о себе
+                  <small>необязательно</small>
+                </span>
+                <textarea
+                  name="about"
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Расскажите немного о себе, ваших интересах и целях..."
+                  style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--line)", fontFamily: "inherit", fontSize: "inherit", resize: "vertical" }}
+                />
+              </label>
           )}
           <Field
             label="Пароль"
