@@ -443,6 +443,23 @@ describe("Dating", () => {
     expect(screen.getByRole("heading", { level: 3, name: /Ольга, 31/ })).toBeInTheDocument();
   });
 
+  it("shows empty state when city filter matches no one", async () => {
+    const fetchMock = stubDatingApi({ items: [], myAge: 28 });
+    render(<Dating />);
+    await screen.findByRole("heading", { name: "Анкеты закончились" });
+
+    openFilters();
+    fireEvent.change(screen.getByLabelText("Город"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Показать" }));
+
+    await waitFor(() => expect(discoverUrls(fetchMock).length).toBeGreaterThan(1));
+    const lastUrl = new URL(discoverUrls(fetchMock).at(-1) as string, "http://local");
+    expect(lastUrl.searchParams.get("city_id")).toBe("2");
+
+    expect(await screen.findByRole("heading", { name: "Анкеты закончились" })).toBeInTheDocument();
+    expect(screen.getByText(/Попробуйте расширить фильтры/)).toBeInTheDocument();
+  });
+
   it("shows the session error when the profile request fails", async () => {
     stubDatingApi({ meFails: true });
     render(<Dating />);

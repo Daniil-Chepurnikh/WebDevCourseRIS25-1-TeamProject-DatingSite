@@ -230,9 +230,11 @@ describe("Settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Включить высокий контраст" }));
     expect(screen.getByRole("button", { name: "Выключить высокий контраст" })).toBeInTheDocument();
     expect(document.documentElement.getAttribute("data-contrast")).toBe("high");
+    expect(window.localStorage.getItem("blizko.a11y")).toContain('"highContrast":true');
 
     fireEvent.click(screen.getByRole("button", { name: "Включить тёмную тему" }));
     expect(screen.getByRole("button", { name: "Включить светлую тему" })).toBeInTheDocument();
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(window.localStorage.getItem("blizko.a11y")).toContain('"theme":"dark"');
   });
 });
