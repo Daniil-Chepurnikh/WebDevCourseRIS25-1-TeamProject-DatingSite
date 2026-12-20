@@ -5,7 +5,6 @@ import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
 import { A11yToggle } from "./A11yToggle";
 import { ThemeToggle } from "./ThemeToggle";
-import { TextScaleToggle } from "./TextScaleToggle";
 import type { IconName } from "./Icon";
 import { api } from "../api";
 import type { Me } from "../api";
@@ -55,7 +54,6 @@ export function Layout() {
         <Logo />
         <div className="a11y-toggle-wrap">
           <A11yToggle />
-          <TextScaleToggle />
           <ThemeToggle />
         </div>
         <ul>

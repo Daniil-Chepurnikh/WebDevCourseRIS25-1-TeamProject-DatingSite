@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Icon } from "../components/Icon";
-import { A11yToggle } from "../components/A11yToggle";
-import { ThemeToggle } from "../components/ThemeToggle";
 import type { IconName } from "../components/Icon";
 import { people } from "../data";
 
@@ -21,20 +19,14 @@ export function Landing() {
     <>
       <header className="wrap top">
         <Logo />
-        <div className="top-right">
-          <nav className="top-links" aria-label="Вход и регистрация">
-            <Link to="/login" className="plain">
-              Войти
-            </Link>
-            <Link to="/register" className="btn">
-              Создать профиль
-            </Link>
-          </nav>
-          <div className="top-a11y">
-            <A11yToggle />
-            <ThemeToggle />
-          </div>
-        </div>
+        <nav className="top-links" aria-label="Вход и регистрация">
+          <Link to="/login" className="plain">
+            Войти
+          </Link>
+          <Link to="/register" className="btn">
+            Создать профиль
+          </Link>
+        </nav>
       </header>
 
       <main>
