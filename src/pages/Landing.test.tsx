@@ -29,6 +29,12 @@ describe("Landing", () => {
     );
   });
 
+  it("shows theme and contrast controls in the header", () => {
+    renderLanding();
+    expect(screen.getByRole("button", { name: "Включить тёмную тему" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Включить высокий контраст" })).toBeInTheDocument();
+  });
+
   it("shows the trust badges", () => {
     renderLanding();
     expect(screen.getByText("Бережное пространство для знакомств")).toBeInTheDocument();
