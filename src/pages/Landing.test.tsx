@@ -1,8 +1,17 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Landing } from "./Landing";
 import { people } from "../data";
+import { installLocalStorageMock, resetDocumentA11yAttributes } from "../test/helpers";
+
+beforeEach(() => {
+  installLocalStorageMock();
+});
+
+afterEach(() => {
+  resetDocumentA11yAttributes();
+});
 
 function renderLanding() {
   return render(
@@ -27,6 +36,19 @@ describe("Landing", () => {
       "href",
       "/register",
     );
+  });
+
+  it("offers text-size, contrast and theme controls on the main screen", () => {
+    renderLanding();
+
+    const size = screen.getByRole("button", { name: /Размер текста 100%/ });
+    expect(size).toBeInTheDocument();
+
+    fireEvent.click(size);
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.15");
+    expect(screen.getByRole("button", { name: /Размер текста 115%/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Включить высокий контраст" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Включить тёмную тему" })).toBeInTheDocument();
   });
 
   it("shows the trust badges", () => {

@@ -10,6 +10,9 @@
   --accent: #a8475b;
   --accent-dark: #8c3548;
   --gold: #f2d9a6;
+  --info-bg: var(--ink);
+  --info-fg: #ffffff;
+  --info-muted: #f0e4e7;
   --r-s: 8px; /* inputs, chips, small buttons */
   --r-m: 14px; /* panels and cards */
 
@@ -317,6 +320,8 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 12px;
   padding-top: 20px;
   padding-bottom: 20px;
 }
@@ -325,10 +330,28 @@ textarea {
   align-items: center;
   gap: 20px;
 }
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.top-a11y {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .plain {
   color: var(--ink);
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .logo {
   display: inline-flex;
@@ -380,7 +403,7 @@ textarea {
   display: inline-flex;
   align-items: baseline;
   font-family: "Manrope", system-ui, sans-serif;
-  font-size: clamp(1.6875rem, 2.6vw, 2.5rem);
+  font-size: calc(clamp(1.6875rem, 2.6vw, 2.5rem) * var(--font-scale, 1));
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -544,7 +567,7 @@ textarea {
   padding-bottom: 96px;
 }
 .hero h1 {
-  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-size: calc(clamp(2.5rem, 6vw, 4.25rem) * var(--font-scale, 1));
   line-height: 1.05;
   font-weight: 700;
 }
@@ -594,8 +617,8 @@ textarea {
   position: absolute;
   inset: auto 0 0;
   padding: 16px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--info-bg);
+  color: var(--info-fg);
   font-weight: 700;
   font-size: 1.125rem;
 }
@@ -609,7 +632,8 @@ textarea {
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 600;
   max-width: 230px;
@@ -639,7 +663,7 @@ textarea {
   gap: 8px;
 }
 .wrap h2.center {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-size: calc(clamp(1.75rem, 4vw, 2.5rem) * var(--font-scale, 1));
   margin-top: 80px;
 }
 .steps {
@@ -713,7 +737,7 @@ textarea {
 .auth-title {
   max-width: 380px;
   margin-bottom: 10px;
-  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  font-size: calc(clamp(1.75rem, 3.2vw, 2.75rem) * var(--font-scale, 1));
   line-height: 1.1;
   font-weight: 600;
 }
@@ -1062,8 +1086,11 @@ fieldset.segmented {
   flex-direction: column;
   gap: 4px;
   padding: 20px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+.profile-info .muted {
+  color: var(--info-muted);
 }
 .profile-info h2 {
   font-size: 1.75rem;
@@ -1076,14 +1103,24 @@ fieldset.segmented {
   font-size: 0.8125rem;
   font-weight: 700;
 }
+.online-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
 .online {
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-left: 8px;
   border-radius: 50%;
   background: #7bd389;
   border: 2px solid var(--ink);
+}
+.online-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .actions {
   display: flex;
@@ -1564,6 +1601,16 @@ input[role="switch"]:checked::after {
   .top-links {
     gap: 12px;
   }
+  .top-right {
+    gap: 12px;
+  }
+  .top-a11y {
+    gap: 6px;
+  }
+  .top-a11y .btn {
+    min-height: 40px;
+    padding: 0 12px;
+  }
   .actions {
     gap: 12px;
   }
@@ -1641,6 +1688,9 @@ input[role="switch"]:checked::after {
   --accent: #7a1f31;
   --accent-dark: #5a1522;
   --gold: #e6c878;
+  --info-bg: #000000;
+  --info-fg: #ffffff;
+  --info-muted: #ffffff;
 }
 @media (prefers-contrast: more) {
   :root {
@@ -1679,6 +1729,41 @@ input[role="switch"]:checked::after {
   --accent: #d46a80;
   --accent-dark: #e8a0b0;
   --gold: #d4a373;
+  --info-bg: var(--surface);
+  --info-fg: var(--ink);
+  --info-muted: var(--muted);
+}
+
+/* В тёмной теме акцентный фон светлый, поэтому текст на нём должен быть тёмным. */
+:root[data-theme="dark"] .btn:not(.btn-light):not(:where(.theme-toggle, .a11y-toggle)),
+:root[data-theme="dark"] .btn:not(.btn-light):hover:not(:where(.theme-toggle, .a11y-toggle)),
+:root[data-theme="dark"] .count,
+:root[data-theme="dark"] .badge,
+:root[data-theme="dark"] .act.primary .round,
+:root[data-theme="dark"] .act.primary:hover .round,
+:root[data-theme="dark"] .theme-toggle:hover,
+:root[data-theme="dark"] .a11y-toggle:hover,
+:root[data-theme="dark"] .a11y-toggle[aria-pressed="true"] {
+  color: #000000;
+}
+
+/* Операционный системный высокий контраст вместе с тёмной темой. */
+@media (prefers-contrast: more) {
+  :root[data-theme="dark"] {
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --ink: #ffffff;
+    --muted: #b0b0b0;
+    --line: #404040;
+    --field-line: #606060;
+    --tint: #1a1a1a;
+    --accent: #ffffff;
+    --accent-dark: #e0e0e0;
+    --gold: #ffd700;
+    --info-bg: #000000;
+    --info-fg: #ffffff;
+    --info-muted: #ffffff;
+  }
 }
 
 /* High contrast on top of dark theme. */
@@ -1693,6 +1778,9 @@ input[role="switch"]:checked::after {
   --accent: #ffffff;
   --accent-dark: #e0e0e0;
   --gold: #ffd700;
+  --info-bg: #000000;
+  --info-fg: #ffffff;
+  --info-muted: #ffffff;
 }
 
 :root[data-theme="dark"] :focus-visible {

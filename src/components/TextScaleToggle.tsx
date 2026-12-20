@@ -42,9 +42,7 @@ export function TextScaleToggle() {
       onClick={cycle}
     >
       <Icon name="text-scale" size={18} />
-      <span className="a11y-toggle-label">
-        {readTextScaleLabel(settings.textScale)}
-      </span>
+      <span className="a11y-toggle-label">{readTextScaleLabel(settings.textScale)}</span>
     </button>
   );
 }
