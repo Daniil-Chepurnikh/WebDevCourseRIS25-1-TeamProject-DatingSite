@@ -461,7 +461,13 @@ export function Dating() {
           {card.shared > 0 && <p className="match-chip">Общих интересов: {card.shared}</p>}
           <article className="profile-card" style={{ background: card.color }}>
             {card.photo_url ? (
-              <img className="profile-photo" src={card.photo_url} alt="" />
+              <img
+                className="profile-photo"
+                src={card.photo_url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <span className="initial" aria-hidden="true">
                 {card.name[0]}

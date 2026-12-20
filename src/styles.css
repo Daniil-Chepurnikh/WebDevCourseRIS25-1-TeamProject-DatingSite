@@ -1660,6 +1660,7 @@ input[role="switch"]:checked::after {
 
 /* Dark theme tokens. WCAG AA verified: ink-on-bg ~15:1, muted-on-bg ~5.4:1, accent-on-bg ~5.1:1. */
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0f0a0e;
   --surface: #1e161c;
   --ink: #f5eef0;

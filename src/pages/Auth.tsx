@@ -797,7 +797,7 @@ export function Auth({ mode }: AuthProps) {
                 {error}
               </p>
             )}
-            <button className="btn big" type="submit" disabled={busy}>
+            <button className="btn big" type="submit" disabled={busy} aria-busy={busy}>
               {busy ? "Подождите…" : isRegister ? "Создать профиль" : "Войти"}
             </button>
 
