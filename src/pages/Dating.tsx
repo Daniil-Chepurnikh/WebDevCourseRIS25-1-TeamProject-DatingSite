@@ -461,13 +461,7 @@ export function Dating() {
           {card.shared > 0 && <p className="match-chip">Общих интересов: {card.shared}</p>}
           <article className="profile-card" style={{ background: card.color }}>
             {card.photo_url ? (
-              <img
-                className="profile-photo"
-                src={card.photo_url}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
+              <img className="profile-photo" src={card.photo_url} alt="" />
             ) : (
               <span className="initial" aria-hidden="true">
                 {card.name[0]}
@@ -476,12 +470,7 @@ export function Dating() {
             <div className="profile-info">
               <h2>
                 {card.name}, {card.age}
-                {card.online && (
-                  <span className="online-wrap">
-                    <span className="online" aria-hidden="true" />
-                    <span className="online-label">онлайн</span>
-                  </span>
-                )}
+                {card.online && <span className="online" role="img" aria-label="Сейчас онлайн" />}
               </h2>
               <p className="small">
                 {card.city}

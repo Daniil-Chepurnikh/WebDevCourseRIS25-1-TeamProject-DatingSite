@@ -10,16 +10,8 @@
   --accent: #a8475b;
   --accent-dark: #8c3548;
   --gold: #f2d9a6;
-  --info-bg: var(--ink);
-  --info-fg: #ffffff;
-  --info-muted: #f0e4e7;
   --r-s: 8px; /* inputs, chips, small buttons */
   --r-m: 14px; /* panels and cards */
-
-  /* Responsive base via clamp; text-size setting multiplies it (rem scales off this). */
-  --font-base: clamp(16px, 0.5vw + 14px, 19px);
-  --font-scale: 1;
-  font-size: calc(var(--font-base) * var(--font-scale));
 }
 
 * {
@@ -39,13 +31,11 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 2rem;
+  font-size: 32px;
   line-height: 1.15;
 }
 a {
   color: var(--accent-dark);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 ul,
 ol {
@@ -90,7 +80,7 @@ button:disabled {
   color: var(--muted);
 }
 .small {
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 .block {
   display: block;
@@ -112,7 +102,7 @@ button:disabled {
   white-space: nowrap;
 }
 .h-small {
-  font-size: 1.125rem;
+  font-size: 18px;
   font-weight: 600;
   margin-bottom: 8px;
 }
@@ -134,7 +124,7 @@ button:disabled {
   border-radius: 11px;
   background: var(--accent);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 700;
 }
 .chips,
@@ -148,7 +138,7 @@ button:disabled {
   border-radius: var(--r-s);
   background: var(--tint);
   color: var(--accent-dark);
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -165,7 +155,7 @@ button:disabled {
   background: var(--accent);
   color: #fff;
   font-family: inherit;
-  font-size: 0.9375rem;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -176,76 +166,7 @@ button:disabled {
 .btn.big {
   min-height: 52px;
   padding: 0 28px;
-  font-size: 1rem;
-}
-
-/* Кнопки переключения контраста и темы — заметные, с любой страницы приложения. */
-.a11y-toggle-wrap {
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.a11y-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 2px solid var(--accent-dark);
-  background: var(--tint);
-  color: var(--ink);
-}
-.theme-toggle:hover {
-  background: var(--accent-dark);
-  color: #fff;
-  border-color: var(--accent-dark);
-}
-.theme-toggle-label {
-  font-weight: 800;
-}
-.a11y-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 2px solid var(--accent-dark);
-  background: var(--tint);
-  color: var(--ink);
-}
-.a11y-toggle:hover {
-  background: var(--accent-dark);
-  color: #fff;
-  border-color: var(--accent-dark);
-}
-.a11y-toggle[aria-pressed="true"] {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(168, 71, 91, 0.35);
-}
-.a11y-toggle-label {
-  font-weight: 800;
-}
-@media (prefers-contrast: more) {
-  .a11y-toggle {
-    border-width: 3px;
-  }
-  .a11y-toggle[aria-pressed="true"] {
-    box-shadow: 0 0 0 5px #000;
-  }
-}
-.text-scale-toggle[aria-pressed="true"] {
-  box-shadow: 0 0 0 4px rgba(168, 71, 91, 0.35);
-}
-@media (prefers-contrast: more) {
-  .text-scale-toggle[aria-pressed="true"] {
-    box-shadow: 0 0 0 5px #000;
-  }
+  font-size: 16px;
 }
 .btn-light {
   background: var(--surface);
@@ -279,7 +200,7 @@ button:disabled {
 .field-label {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 700;
 }
 input[type="text"],
@@ -296,7 +217,7 @@ textarea {
   padding: 0 12px;
   border: 1px solid var(--field-line);
   border-radius: var(--r-s);
-  background: var(--surface);
+  background: #fff;
   color: var(--ink);
   font: inherit;
   font-weight: 500;
@@ -320,8 +241,6 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  row-gap: 12px;
   padding-top: 20px;
   padding-bottom: 20px;
 }
@@ -330,28 +249,10 @@ textarea {
   align-items: center;
   gap: 20px;
 }
-.top-right {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.top-a11y {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .plain {
   color: var(--ink);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 .logo {
   display: inline-flex;
@@ -403,7 +304,7 @@ textarea {
   display: inline-flex;
   align-items: baseline;
   font-family: "Manrope", system-ui, sans-serif;
-  font-size: calc(clamp(1.6875rem, 2.6vw, 2.5rem) * var(--font-scale, 1));
+  font-size: clamp(27px, 2.6vw, 40px);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -431,7 +332,7 @@ textarea {
 }
 
 .sidebar .logo-text {
-  font-size: 1.875rem;
+  font-size: 30px;
 }
 
 /* Анимация при наведении и фокусе */
@@ -567,7 +468,7 @@ textarea {
   padding-bottom: 96px;
 }
 .hero h1 {
-  font-size: calc(clamp(2.5rem, 6vw, 4.25rem) * var(--font-scale, 1));
+  font-size: clamp(40px, 6vw, 68px);
   line-height: 1.05;
   font-weight: 700;
 }
@@ -580,7 +481,7 @@ textarea {
 .lead {
   max-width: 480px;
   margin: 24px 0 32px;
-  font-size: 1.125rem;
+  font-size: 18px;
   color: var(--muted);
 }
 .stack {
@@ -595,7 +496,7 @@ textarea {
   overflow: hidden;
 }
 .mini span {
-  font-size: 7.5rem;
+  font-size: 120px;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.18);
 }
@@ -617,24 +518,23 @@ textarea {
   position: absolute;
   inset: auto 0 0;
   padding: 16px;
-  background: var(--info-bg);
-  color: var(--info-fg);
+  background: var(--ink);
+  color: #fff;
   font-weight: 700;
-  font-size: 1.125rem;
+  font-size: 18px;
 }
 .mini small {
   display: block;
   font-weight: 500;
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 .float {
   position: absolute;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.8125rem;
+  background: #fff;
+  font-size: 13px;
   font-weight: 600;
   max-width: 230px;
 }
@@ -655,7 +555,7 @@ textarea {
   border-block: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 14px;
 }
 .trust span {
   display: inline-flex;
@@ -663,7 +563,7 @@ textarea {
   gap: 8px;
 }
 .wrap h2.center {
-  font-size: calc(clamp(1.75rem, 4vw, 2.5rem) * var(--font-scale, 1));
+  font-size: clamp(28px, 4vw, 40px);
   margin-top: 80px;
 }
 .steps {
@@ -683,7 +583,7 @@ textarea {
   position: absolute;
   top: 20px;
   right: 24px;
-  font-size: 1.5rem;
+  font-size: 24px;
   font-weight: 800;
   color: var(--line);
 }
@@ -698,7 +598,7 @@ textarea {
   color: var(--accent-dark);
 }
 .steps h3 {
-  font-size: 1.125rem;
+  font-size: 18px;
   margin-bottom: 8px;
 }
 
@@ -739,7 +639,7 @@ textarea {
 .auth-title {
   max-width: 380px;
   margin-bottom: 10px;
-  font-size: calc(clamp(1.75rem, 3.2vw, 2.75rem) * var(--font-scale, 1));
+  font-size: clamp(28px, 3.2vw, 44px);
   line-height: 1.1;
   font-weight: 600;
 }
@@ -776,8 +676,7 @@ textarea {
   flex: none;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 .auth-fields {
@@ -802,7 +701,7 @@ textarea {
   min-height: 36px;
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: 14px;
 }
 
 .req {
@@ -857,7 +756,7 @@ textarea {
 .auth-pager-btn {
   min-height: 36px;
   padding: 0 14px;
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 
 .auth-pager-dots {
@@ -902,7 +801,7 @@ textarea {
   .auth-title {
     max-width: none;
     margin: 0;
-    font-size: 1rem;
+    font-size: 16px;
   }
 }
 
@@ -964,7 +863,7 @@ textarea {
   padding-top: 16px;
   margin-top: 16px;
   border-top: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: 14px;
 }
 .content {
   width: 100%;
@@ -1049,7 +948,7 @@ fieldset.segmented {
   min-height: 24px;
   margin-bottom: 8px;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent-dark);
 }
@@ -1063,7 +962,7 @@ fieldset.segmented {
   padding: 6px 12px;
   border-radius: var(--r-s);
   background: var(--gold);
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 700;
 }
 .profile-card {
@@ -1077,7 +976,7 @@ fieldset.segmented {
   box-shadow: 0 12px 32px rgba(45, 34, 39, 0.18);
 }
 .initial {
-  font-size: 11.25rem;
+  font-size: 180px;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.18);
 }
@@ -1088,41 +987,26 @@ fieldset.segmented {
   flex-direction: column;
   gap: 4px;
   padding: 20px;
-  background: var(--info-bg);
-  color: var(--info-fg);
-}
-.profile-info .muted {
-  color: var(--info-muted);
+  background: var(--ink);
+  color: #fff;
 }
 .profile-info h2 {
-  font-size: 1.75rem;
+  font-size: 28px;
 }
 .tags span {
   padding: 4px 12px;
   border-radius: var(--r-s);
   background: #4a3a41;
-  color: #ffffff;
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 700;
-}
-.online-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-  vertical-align: middle;
 }
 .online {
   display: inline-block;
   width: 10px;
   height: 10px;
+  margin-left: 8px;
   border-radius: 50%;
   background: #7bd389;
-  border: 2px solid var(--ink);
-}
-.online-label {
-  font-size: 0.8125rem;
-  font-weight: 700;
 }
 .actions {
   display: flex;
@@ -1138,7 +1022,7 @@ fieldset.segmented {
   border: 0;
   color: var(--muted);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 600;
 }
 .round {
@@ -1182,7 +1066,7 @@ fieldset.segmented {
   flex: none;
   width: 140px;
   object-fit: cover;
-  font-size: 3.5rem;
+  font-size: 56px;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.35);
 }
@@ -1194,7 +1078,7 @@ fieldset.segmented {
   padding: 16px;
 }
 .tile-body h3 {
-  font-size: 1.0625rem;
+  font-size: 17px;
 }
 .matches {
   display: flex;
@@ -1209,7 +1093,7 @@ fieldset.segmented {
   gap: 2px;
   min-width: 64px;
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1331,7 +1215,7 @@ fieldset.segmented {
   place-items: center;
   aspect-ratio: 1;
   background: var(--tint);
-  font-size: 7.5rem;
+  font-size: 120px;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.25);
 }
@@ -1346,7 +1230,7 @@ fieldset.segmented {
   left: 50%;
   transform: translateX(-50%);
   min-height: 40px;
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 .upload:focus-within {
   outline: 3px solid var(--ink);
@@ -1518,7 +1402,7 @@ input[role="switch"]:checked::after {
     gap: 2px;
     min-height: 52px;
     padding: 0 4px;
-    font-size: 0.75rem;
+    font-size: 12px;
   }
   .nav-link .badge {
     position: absolute;
@@ -1533,7 +1417,7 @@ input[role="switch"]:checked::after {
     padding: 0 0 72px;
   }
   h1 {
-    font-size: 1.625rem;
+    font-size: 26px;
   }
   .chat-layout {
     grid-template-columns: 1fr;
@@ -1603,16 +1487,6 @@ input[role="switch"]:checked::after {
   .top-links {
     gap: 12px;
   }
-  .top-right {
-    gap: 12px;
-  }
-  .top-a11y {
-    gap: 6px;
-  }
-  .top-a11y .btn {
-    min-height: 40px;
-    padding: 0 12px;
-  }
   .actions {
     gap: 12px;
   }
@@ -1677,152 +1551,4 @@ input[role="switch"]:checked::after {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-/* High contrast: applied by the settings toggle and by the OS-level preference. */
-:root[data-contrast="high"] {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --ink: #000000;
-  --muted: #3a3137;
-  --line: #6b5a60;
-  --field-line: #3a3137;
-  --tint: #efefef;
-  --accent: #7a1f31;
-  --accent-dark: #5a1522;
-  --gold: #e6c878;
-  --info-bg: #000000;
-  --info-fg: #ffffff;
-  --info-muted: #ffffff;
-}
-@media (prefers-contrast: more) {
-  :root {
-    --bg: #ffffff;
-    --surface: #ffffff;
-    --ink: #000000;
-    --muted: #3a3137;
-    --line: #6b5a60;
-    --field-line: #3a3137;
-    --tint: #efefef;
-    --accent: #7a1f31;
-    --accent-dark: #5a1522;
-    --gold: #e6c878;
-  }
-}
-:root[data-contrast="high"] :focus-visible {
-  outline-width: 4px;
-  outline-color: #000000;
-}
-/* Hardcoded text-on-dark surfaces need explicit light text in high contrast. */
-:root[data-contrast="high"] .tags span,
-:root[data-contrast="high"] .mini span {
-  color: #ffffff;
-}
-
-/* Dark theme tokens. WCAG AA verified: ink-on-bg ~15:1, muted-on-bg ~5.4:1, accent-on-bg ~5.1:1. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0f0a0e;
-  --surface: #1e161c;
-  --ink: #f5eef0;
-  --muted: #b0a0a6;
-  --line: #3d3237;
-  --field-line: #8f7d83;
-  --tint: #2a2026;
-  --accent: #d46a80;
-  --accent-dark: #e8a0b0;
-  --gold: #d4a373;
-  --info-bg: var(--surface);
-  --info-fg: var(--ink);
-  --info-muted: var(--muted);
-}
-
-/* В тёмной теме акцентный фон светлый, поэтому текст на нём должен быть тёмным. */
-:root[data-theme="dark"] .btn:not(.btn-light):not(:where(.theme-toggle, .a11y-toggle)),
-:root[data-theme="dark"] .btn:not(.btn-light):hover:not(:where(.theme-toggle, .a11y-toggle)),
-:root[data-theme="dark"] .count,
-:root[data-theme="dark"] .badge,
-:root[data-theme="dark"] .act.primary .round,
-:root[data-theme="dark"] .act.primary:hover .round,
-:root[data-theme="dark"] .theme-toggle:hover,
-:root[data-theme="dark"] .a11y-toggle:hover,
-:root[data-theme="dark"] .a11y-toggle[aria-pressed="true"] {
-  color: #000000;
-}
-
-/* Операционный системный высокий контраст вместе с тёмной темой. */
-@media (prefers-contrast: more) {
-  :root[data-theme="dark"] {
-    --bg: #000000;
-    --surface: #0a0a0a;
-    --ink: #ffffff;
-    --muted: #b0b0b0;
-    --line: #404040;
-    --field-line: #606060;
-    --tint: #1a1a1a;
-    --accent: #ffffff;
-    --accent-dark: #e0e0e0;
-    --gold: #ffd700;
-    --info-bg: #000000;
-    --info-fg: #ffffff;
-    --info-muted: #ffffff;
-  }
-}
-
-/* High contrast on top of dark theme. */
-:root[data-theme="dark"][data-contrast="high"] {
-  --bg: #000000;
-  --surface: #0a0a0a;
-  --ink: #ffffff;
-  --muted: #b0b0b0;
-  --line: #404040;
-  --field-line: #606060;
-  --tint: #1a1a1a;
-  --accent: #ffffff;
-  --accent-dark: #e0e0e0;
-  --gold: #ffd700;
-  --info-bg: #000000;
-  --info-fg: #ffffff;
-  --info-muted: #ffffff;
-}
-
-:root[data-theme="dark"] :focus-visible {
-  outline-width: 4px;
-  outline-color: #f5eef0;
-}
-
-/* Тёмный высокий контраст: кнопки читаемы — чёрный текст и граница на белом акценте. */
-:root[data-theme="dark"][data-contrast="high"] .btn:not(.btn-light),
-:root[data-theme="dark"][data-contrast="high"] .btn:not(.btn-light):hover {
-  color: #000000;
-  border-color: #000000;
-}
-
-:root[data-theme="dark"][data-contrast="high"] .theme-toggle,
-:root[data-theme="dark"][data-contrast="high"] .a11y-toggle {
-  background: var(--accent);
-  color: #000000;
-  border-color: #000000;
-}
-
-:root[data-theme="dark"][data-contrast="high"] .theme-toggle:hover,
-:root[data-theme="dark"][data-contrast="high"] .a11y-toggle:hover,
-:root[data-theme="dark"][data-contrast="high"] .a11y-toggle[aria-pressed="true"] {
-  background: #e0e0e0;
-  color: #000000;
-  border-color: #000000;
-}
-
-/* Поля всегда читаемы: контрастная граница в высоком контрасте. */
-:root[data-contrast="high"] input,
-:root[data-contrast="high"] select,
-:root[data-contrast="high"] textarea {
-  border-width: 2px;
-}
-
-:root[data-theme="dark"][data-contrast="high"] input,
-:root[data-theme="dark"][data-contrast="high"] select,
-:root[data-theme="dark"][data-contrast="high"] textarea {
-  background: #0a0a0a;
-  color: #ffffff;
-  border-color: #ffffff;
 }

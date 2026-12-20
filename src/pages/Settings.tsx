@@ -2,16 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, apiMessage, patch, post } from "../api";
 import type { Me } from "../api";
-import { A11yToggle } from "../components/A11yToggle";
-import { ThemeToggle } from "../components/ThemeToggle";
-import {
-  TEXT_SCALES,
-  type A11ySettings,
-  type TextScale,
-  readTextScaleLabel,
-  loadA11ySettings,
-  setA11ySettings,
-} from "../lib/a11y";
 
 type SettingsKey = "online" | "distance" | "search" | "matches" | "messages" | "cupid";
 
@@ -67,17 +57,6 @@ export function Settings() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Настройки размера текста и темы хранятся на клиенте и применяются сразу (без сервера).
-  const [a11y, setA11y] = useState<A11ySettings>(loadA11ySettings());
-
-  useEffect(() => {
-    function sync() {
-      setA11y(loadA11ySettings());
-    }
-    window.addEventListener("a11y:change", sync);
-    return () => window.removeEventListener("a11y:change", sync);
-  }, []);
-
   useEffect(() => {
     let active = true;
     api<Me>("/me")
@@ -97,10 +76,9 @@ export function Settings() {
     };
   }, []);
 
-  function setTextScale(scale: TextScale) {
-    if (scale === a11y.textScale) return;
-    const next: A11ySettings = { ...a11y, textScale: scale };
-    setA11ySettings(next);
+  function toggle(key: SettingsKey) {
+    setValues((current) => ({ ...current, [key]: !current[key] }));
+    setStatus("");
   }
 
   async function save() {
@@ -122,8 +100,6 @@ export function Settings() {
   async function logout() {
     try {
       await post("/auth/logout");
-    } catch {
-      // navigate to /login anyway below
     } finally {
       navigate("/login", { replace: true });
     }
@@ -145,7 +121,6 @@ export function Settings() {
               {g.title}
             </a>
           ))}
-          <a href="#accessibility">Доступность</a>
         </nav>
 
         <div>
@@ -167,49 +142,12 @@ export function Settings() {
                     checked={values[key]}
                     aria-checked={values[key]}
                     disabled={disabled ?? false}
-                    onChange={() => {
-                      setStatus("");
-                      setValues((current) => ({ ...current, [key]: !current[key] }));
-                    }}
+                    onChange={() => toggle(key)}
                   />
                 </label>
               ))}
             </section>
           ))}
-
-          <section id="accessibility" className="panel" aria-labelledby="accessibility-title">
-            <h2 id="accessibility-title" className="h-small">
-              Доступность
-            </h2>
-            <p className="muted small">
-              Подстройте сайт под себя. Изменения применяются сразу. Анимация логотипа и переходы
-              останавливаются, если в операционной системе включён режим «Снизить движение».
-            </p>
-            <div className="a11y-buttons">
-              <A11yToggle />
-              <ThemeToggle />
-            </div>
-            <div className="row">
-              <span>
-                <strong>Размер текста</strong>
-                <span className="small muted block">
-                  Увеличивает все шрифты сайта без потери разметки.
-                </span>
-              </span>
-              <fieldset className="segmented" aria-label="Размер текста">
-                {TEXT_SCALES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={a11y.textScale === s}
-                    onClick={() => setTextScale(s)}
-                  >
-                    {readTextScaleLabel(s)}
-                  </button>
-                ))}
-              </fieldset>
-            </div>
-          </section>
 
           <div className="save-row">
             <button type="button" className="btn" onClick={() => void save()} disabled={busy}>

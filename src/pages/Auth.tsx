@@ -141,7 +141,8 @@ function LabelText({
       <span>
         {label}
         {required && (
-          <span className="req" role="img" aria-label="обязательное поле">
+          <span className="req" aria-hidden="true">
+            {" "}
             *
           </span>
         )}
@@ -200,7 +201,8 @@ function BirthDateField({
       <label htmlFor="birth-input" className="field-label">
         <span>
           Дата рождения
-          <span className="req" role="img" aria-label="обязательное поле">
+          <span className="req" aria-hidden="true">
+            {" "}
             *
           </span>
         </span>
@@ -284,7 +286,8 @@ function PasswordField({
       <label htmlFor="password-input" className="field-label">
         <span>
           Пароль
-          <span className="req" role="img" aria-label="обязательное поле">
+          <span className="req" aria-hidden="true">
+            {" "}
             *
           </span>
         </span>
@@ -797,7 +800,7 @@ export function Auth({ mode }: AuthProps) {
                 {error}
               </p>
             )}
-            <button className="btn big" type="submit" disabled={busy} aria-busy={busy}>
+            <button className="btn big" type="submit" disabled={busy}>
               {busy ? "Подождите…" : isRegister ? "Создать профиль" : "Войти"}
             </button>
 

@@ -179,6 +179,7 @@ export function Profile() {
             )}
           </div>
           <div className="pad">
+            <p className="small accent-text">Фото подтверждено</p>
             <h2>
               {user.name}, {age}
             </h2>
@@ -301,9 +302,8 @@ export function Profile() {
                   <button
                     key={interest.id}
                     type="button"
-                    className={selected ? "btn" : "btn-light"}
-                    style={{ fontSize: "0.8125rem", padding: "6px 12px" }}
-                    aria-pressed={selected}
+                    className={`btn ${selected ? "btn-accent" : "btn-light"}`}
+                    style={{ fontSize: "13px", padding: "6px 12px" }}
                     onClick={() => {
                       if (selected) {
                         setSelectedInterests(selectedInterests.filter((id) => id !== interest.id));

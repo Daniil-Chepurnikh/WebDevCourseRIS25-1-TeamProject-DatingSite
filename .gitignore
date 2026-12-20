@@ -150,7 +150,3 @@ vite.config.ts.timestamp-*
 
 # For Mac
 .DS_Store
-
-# Kilo agent service files
-.kilo/
-.kolo/

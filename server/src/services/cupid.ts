@@ -176,16 +176,6 @@ export async function respondToArrow(userId: number, arrowId: number, accept: bo
       return { status: 'declined' as const, match: null as { id: number } | null };
     }
 
-    // Блокировка в любую сторону запрещает принятие стрелы: матч не создаётся.
-    const blocked = await c.query(
-      `SELECT 1 FROM blocks
-       WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)`,
-      [userId, arrow.from_user_id],
-    );
-    if (blocked.rowCount) {
-      throw new AppError(403, 'BLOCKED', 'Пользователь заблокирован');
-    }
-
     const a = Math.min(userId, arrow.from_user_id);
     const b = Math.max(userId, arrow.from_user_id);
     await c.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [a, b]);
