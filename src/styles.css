@@ -1014,6 +1014,7 @@ fieldset.segmented {
   margin-left: 8px;
   border-radius: 50%;
   background: #7bd389;
+  border: 2px solid var(--ink);
 }
 .actions {
   display: flex;
