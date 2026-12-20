@@ -82,21 +82,13 @@ function isRealCalendarDate(iso: string): boolean {
   if (month < 1 || month > 12 || day < 1) return false;
   const date = new Date(0);
   date.setFullYear(year, month - 1, day);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
-function validateBirthDate(
-  value: string | undefined,
-  bounds: BirthBounds,
-): string | null {
+function validateBirthDate(value: string | undefined, bounds: BirthBounds): string | null {
   if (!value?.trim()) return "Укажите дату рождения.";
   const iso = normalizeBirthDate(value);
-  if (!iso)
-    return "Дата рождения должна быть указана в формате дд/мм/гггг, например 15/05/1995.";
+  if (!iso) return "Дата рождения должна быть указана в формате дд/мм/гггг, например 15/05/1995.";
   if (!isRealCalendarDate(iso))
     return "Проверьте дату рождения: такого дня не существует. Используйте формат дд/мм/гггг.";
   if (iso < bounds.min || iso > bounds.max)
@@ -113,12 +105,8 @@ function toInputDate(date: Date): string {
 
 function birthDateBounds(today = new Date()): BirthBounds {
   return {
-    min: toInputDate(
-      new Date(today.getFullYear() - 100, today.getMonth(), today.getDate()),
-    ),
-    max: toInputDate(
-      new Date(today.getFullYear() - 18, today.getMonth(), today.getDate()),
-    ),
+    min: toInputDate(new Date(today.getFullYear() - 100, today.getMonth(), today.getDate())),
+    max: toInputDate(new Date(today.getFullYear() - 18, today.getMonth(), today.getDate())),
   };
 }
 
@@ -323,13 +311,33 @@ function PasswordField({
           title={show ? "Скрыть пароль" : "Показать пароль"}
         >
           {show ? (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94" />
               <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19" />
               <line x1="1" y1="1" x2="23" y2="23" />
             </svg>
           ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
@@ -367,12 +375,9 @@ export function Auth({ mode }: AuthProps) {
     setError("");
   }
 
-  const update = useCallback(
-    <K extends keyof AuthFormState>(key: K, value: AuthFormState[K]) => {
-      setForm((prev) => ({ ...prev, [key]: value }));
-    },
-    [],
-  );
+  const update = useCallback(<K extends keyof AuthFormState>(key: K, value: AuthFormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }, []);
 
   useEffect(() => {
     if (!isRegister) return;
@@ -539,10 +544,7 @@ export function Auth({ mode }: AuthProps) {
         key: "city_id",
         node: (
           <label key="city_id" className="field">
-            <LabelText
-              label="Город"
-              required={reference.cities.length > 0}
-            />
+            <LabelText label="Город" required={reference.cities.length > 0} />
             <select
               name="city_id"
               value={form.city_id}
@@ -590,19 +592,14 @@ export function Auth({ mode }: AuthProps) {
     [form, bounds, reference.cities, update],
   );
 
-  const totalPages = isRegister
-    ? Math.max(1, Math.ceil(registerItems.length / fieldsPerPage))
-    : 1;
+  const totalPages = isRegister ? Math.max(1, Math.ceil(registerItems.length / fieldsPerPage)) : 1;
   const safePage = Math.min(page, totalPages - 1);
   const pageNumbers = useMemo(
     () => Array.from({ length: totalPages }, (_, idx) => idx + 1),
     [totalPages],
   );
   const visibleItems = isRegister
-    ? registerItems.slice(
-        safePage * fieldsPerPage,
-        (safePage + 1) * fieldsPerPage,
-      )
+    ? registerItems.slice(safePage * fieldsPerPage, (safePage + 1) * fieldsPerPage)
     : [];
 
   const goToField = (key: string) => {
@@ -696,11 +693,7 @@ export function Auth({ mode }: AuthProps) {
             : "Не удалось связаться с сервером",
         );
       } else {
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : "Не удалось связаться с сервером",
-        );
+        setError(cause instanceof ApiError ? cause.message : "Не удалось связаться с сервером");
       }
     } finally {
       setBusy(false);
@@ -718,9 +711,7 @@ export function Auth({ mode }: AuthProps) {
             ))}
           </div>
           <p className="auth-title">Найди того, с кем будешь собой.</p>
-          <p className="muted">
-            Тысячи людей уже нашли тех, с кем хочется быть ближе.
-          </p>
+          <p className="muted">Тысячи людей уже нашли тех, с кем хочется быть ближе.</p>
         </div>
       </aside>
 
@@ -797,9 +788,7 @@ export function Auth({ mode }: AuthProps) {
                   type="button"
                   className="btn btn-light auth-pager-btn"
                   disabled={safePage >= totalPages - 1}
-                  onClick={() =>
-                    setPage((p) => Math.min(totalPages - 1, p + 1))
-                  }
+                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 >
                   Далее
                 </button>
@@ -812,11 +801,7 @@ export function Auth({ mode }: AuthProps) {
               </p>
             )}
             <button className="btn big" type="submit" disabled={busy}>
-              {busy
-                ? "Подождите…"
-                : isRegister
-                  ? "Создать профиль"
-                  : "Войти"}
+              {busy ? "Подождите…" : isRegister ? "Создать профиль" : "Войти"}
             </button>
 
             <p className="muted center">
