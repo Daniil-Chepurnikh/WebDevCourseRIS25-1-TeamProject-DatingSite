@@ -170,7 +170,10 @@ export function Settings() {
             <h2 id="accessibility-title" className="h-small">
               Доступность
             </h2>
-            <p className="muted small">Подстройте сайт под себя. Изменения применяются сразу.</p>
+            <p className="muted small">
+              Подстройте сайт под себя. Изменения применяются сразу. Анимация логотипа и переходы
+              останавливаются, если в операционной системе включён режим «Снизить движение».
+            </p>
             <A11yToggle />
             <div className="row">
               <span>
