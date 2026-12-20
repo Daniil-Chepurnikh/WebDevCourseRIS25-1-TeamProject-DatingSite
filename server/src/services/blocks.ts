@@ -23,13 +23,6 @@ export async function blockUser(userId: number, blockedId: number): Promise<{ bl
       Math.min(userId, blockedId),
       Math.max(userId, blockedId),
     ]);
-    // Блокировка отменяет все ожидающие Стрелы Купидона между пользователями.
-    await c.query(
-      `UPDATE cupid_arrows SET status = 'declined', responded_at = now()
-       WHERE status = 'pending'
-         AND ((from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1))`,
-      [userId, blockedId],
-    );
   });
 
   return { blocked: true };
