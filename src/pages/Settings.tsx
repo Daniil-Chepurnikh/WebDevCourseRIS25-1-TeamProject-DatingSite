@@ -100,6 +100,8 @@ export function Settings() {
   async function logout() {
     try {
       await post("/auth/logout");
+    } catch {
+      // navigate to /login anyway below
     } finally {
       navigate("/login", { replace: true });
     }
