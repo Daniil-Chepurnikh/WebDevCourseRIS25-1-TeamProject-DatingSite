@@ -1,7 +1,43 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { Auth } from "./Auth";
+import { callsTo, fail, ok, referenceData, stubFetch, yearsAgoDate } from "../test/helpers";
+
+function renderAuth(mode: "login" | "register") {
+  return render(
+    <MemoryRouter
+      initialEntries={[mode === "register" ? "/register" : "/login"]}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
+      <Routes>
+        <Route path="/login" element={<Auth mode="login" />} />
+        <Route path="/register" element={<Auth mode="register" />} />
+        <Route path="/app" element={<p>Экран приложения</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function dottedFromIso(iso: string): string {
+  const [year, month, day] = iso.split("-");
+  return `${day}.${month}.${year}`;
+}
+
+function fillRegister(birth: string) {
+  fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна" } });
+  fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    target: { value: "anna@example.com" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("дд.мм.гггг"), { target: { value: birth } });
+  fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+}
+
+function registerPostBody(fetchMock: ReturnType<typeof stubFetch>): Record<string, unknown> {
+  const call = fetchMock.mock.calls.find(([input]) => String(input).includes("/auth/register"));
+  if (!call) throw new Error("register POST not found");
+  return JSON.parse(String((call[1] as RequestInit).body)) as Record<string, unknown>;
+}
 
 describe("Auth flows", () => {
   it("shows a safe message when the server rejects credentials", async () => {
@@ -88,5 +124,321 @@ describe("Auth flows", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("от 18 до 100 лет");
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("requires an email before submitting login", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    renderAuth("login");
+
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Укажите электронную почту.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["anna@mysite", "anna.mysite.ru", "@mysite.ru", "anna@.ru", "anna@mysite."])(
+    "rejects implausible email %j without a request",
+    async (email) => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      renderAuth("login");
+
+      fireEvent.change(screen.getByLabelText("Электронная почта"), { target: { value: email } });
+      fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Проверьте адрес");
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("navigates to /app after a successful login and never loads the reference", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/login", ok({ token: "t", user: { id: 1, email: "a@b.ru", name: "Анна" } })],
+    ]);
+    renderAuth("login");
+
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "/reference")).toBe(0);
+    expect(callsTo(fetchMock, "/auth/login")).toBe(1);
+  });
+
+  it("shows the server message on login rate limiting", async () => {
+    stubFetch([["/auth/login", fail(429, "RATE_LIMITED", "Слишком много попыток входа")]]);
+    renderAuth("login");
+
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Слишком много попыток входа");
+  });
+
+  it("shows a generic message when the server cannot be reached on login", async () => {
+    stubFetch([["/auth/login", () => Promise.reject(new TypeError("Failed to fetch"))]]);
+    renderAuth("login");
+
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось связаться с сервером");
+  });
+
+  it("disables the submit button while login is pending", async () => {
+    stubFetch([["/auth/login", new Promise(() => undefined)]]);
+    renderAuth("login");
+
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Подождите…" })).toBeDisabled());
+  });
+
+  it("renders register-only fields in register mode and hides them in login mode", async () => {
+    stubFetch([["/reference", ok(referenceData)]]);
+    renderAuth("register");
+
+    expect(screen.getByRole("heading", { name: "Создайте профиль" })).toBeInTheDocument();
+    for (const label of [
+      "Имя",
+      "Телефон",
+      "Дата рождения",
+      "Пол",
+      "Кого ищу",
+      "Цель знакомства",
+      "Город",
+      "Короткая цитата",
+      "Пароль",
+    ]) {
+      expect(screen.getByLabelText(new RegExp(label))).toBeInTheDocument();
+    }
+    expect(screen.getByRole("link", { name: "Войти" })).toHaveAttribute("href", "/login");
+    // cities from the reference appear as options
+    await waitFor(() => expect(screen.getByRole("option", { name: "Казань" })).toBeInTheDocument());
+  });
+
+  it("renders the login heading and a create-account link in login mode", () => {
+    renderAuth("login");
+    expect(screen.getByRole("heading", { name: "С возвращением" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Имя")).toBeNull();
+    expect(screen.queryByPlaceholderText("дд.мм.гггг")).toBeNull();
+    expect(screen.getByRole("link", { name: "Создать" })).toHaveAttribute("href", "/register");
+    expect(screen.getByRole("link", { name: "На главную" })).toHaveAttribute("href", "/");
+  });
+
+  it("registers with normalised birth date and phone and navigates to /app", async () => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    await screen.findByRole("option", { name: "Москва" });
+
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.change(screen.getByLabelText(/Телефон/), { target: { value: "8 (999) 000-00-00" } });
+    fireEvent.change(screen.getByLabelText("Пол"), { target: { value: "female" } });
+    fireEvent.change(screen.getByLabelText("Кого ищу"), { target: { value: "women" } });
+    fireEvent.change(screen.getByLabelText("Цель знакомства"), { target: { value: "friends" } });
+    fireEvent.change(screen.getByLabelText("Город"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(registerPostBody(fetchMock)).toEqual({
+      email: "anna@example.com",
+      password: "long-password",
+      name: "Анна",
+      birth_date: yearsAgoDate(30),
+      phone: "+79990000000",
+      gender: "female",
+      city_id: 2,
+      looking_for: "women",
+      goal: "friends",
+    });
+  });
+
+  it("registers with an ISO birth date and omits an empty phone", async () => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(yearsAgoDate(25));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    const body = registerPostBody(fetchMock);
+    expect(body.birth_date).toBe(yearsAgoDate(25));
+    expect(body).not.toHaveProperty("phone");
+    expect(body).not.toHaveProperty("city_id");
+  });
+
+  it("keeps an unrecognised phone format as typed", async () => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.change(screen.getByLabelText(/Телефон/), { target: { value: "12345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(registerPostBody(fetchMock).phone).toBe("12345");
+  });
+
+  it.each([18, 100])("accepts the exact %i-year age boundary", async (age) => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(age)));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "/auth/register")).toBe(1);
+  });
+
+  it("shows the server message when registration is rejected", async () => {
+    stubFetch([
+      ["/auth/register", fail(409, "EMAIL_TAKEN", "Почта уже занята")],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Почта уже занята");
+  });
+
+  it("shows a generic message when registration fails without a response", async () => {
+    stubFetch([
+      ["/auth/register", () => Promise.reject(new TypeError("Failed to fetch"))],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось связаться с сервером");
+  });
+
+  it("still submits registration when the reference fails to load", async () => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", fail(500, "INTERNAL", "boom")],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(registerPostBody(fetchMock)).not.toHaveProperty("city_id");
+  });
+
+  it("requires a name for registration before any register request", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("дд.мм.гггг"), {
+      target: { value: dottedFromIso(yearsAgoDate(30)) },
+    });
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Укажите имя.");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("requires a birth date for registration", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна" } });
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Укажите дату рождения.");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects a birth date in an unsupported format", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister("15/05/1995");
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("формате дд.мм.гггг");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects a non-existent calendar date", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister("31.02.1995");
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("такого дня не существует");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects an age over 100 years", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(101)));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("от 18 до 100 лет");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
   });
 });
