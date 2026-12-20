@@ -124,7 +124,7 @@ Styles are in a single `src/styles.css` with design tokens in `:root` (palette: 
 
 📱 **Responsiveness:** on tablets and phones, the sidebar becomes a bottom panel, grids collapse into a single column.
 
-🎬 **Animations** (smooth button transitions, animated toggles in settings) are disabled when `prefers-reduced-motion: reduce`.
+🎬 **Animations** (smooth button transitions, animated toggles in settings, logo animation) are disabled when your operating system has «Reduce motion» enabled (`prefers-reduced-motion: reduce`) — for users who dislike motion or are sensitive to flashing.
 
 ### ♿ Accessibility
 

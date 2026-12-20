@@ -169,6 +169,50 @@ describe('Стрелы Купидона', () => {
     expect(incoming[0].status).toBe('pending');
   });
 
+  it('блокировка отменяет ожидающие стрелы, принять их нельзя', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+    const arrowId = (await cupid(b.token).expect(200)).body.incoming[0].id as number;
+
+    await request(app)
+      .post('/api/blocks')
+      .set(authHeader(b.token))
+      .send({ blocked_id: a.id })
+      .expect(200);
+
+    expect((await cupid(b.token).expect(200)).body.incoming).toHaveLength(0);
+    const { rows } = await pool.query<{ status: string }>(
+      'SELECT status FROM cupid_arrows WHERE id = $1',
+      [arrowId],
+    );
+    expect(rows[0]?.status).toBe('declined');
+
+    await request(app).post(`/api/cupid/${arrowId}/accept`).set(authHeader(b.token)).expect(409);
+    const { rows: matchRows } = await pool.query('SELECT id FROM matches');
+    expect(matchRows).toHaveLength(0);
+  });
+
+  it('принятие стрелы при существующей блокировке запрещено (403)', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+    const arrowId = (await cupid(b.token).expect(200)).body.incoming[0].id as number;
+
+    // Блокировка появилась после отправки стрелы: заявка остаётся pending,
+    // но принять её при активном блоке нельзя.
+    await pool.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)', [b.id, a.id]);
+
+    const accepted = await request(app)
+      .post(`/api/cupid/${arrowId}/accept`)
+      .set(authHeader(b.token))
+      .expect(403);
+    expect(accepted.body.error.code).toBe('BLOCKED');
+
+    const { rows } = await pool.query('SELECT id FROM matches');
+    expect(rows).toHaveLength(0);
+  });
+
   it('одновременное принятие стрелы и взаимные лайки создают один матч', async () => {
     const sender = await registerUser();
     const recipient = await registerUser();
