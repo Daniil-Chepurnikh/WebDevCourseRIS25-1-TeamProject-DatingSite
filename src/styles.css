@@ -41,6 +41,8 @@ h1 {
 }
 a {
   color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 ul,
 ol {
