@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import type { ChangeEvent } from "react";
 import { Icon } from "../components/Icon";
-import { api, patch } from "../api";
+import { api, getProfileCompletion, patch } from "../api";
 import type { Me, ReferenceItem } from "../api";
 
 const lookingForLabels: Record<string, string> = {
@@ -107,20 +107,15 @@ export function Profile() {
   }
 
   const age = ageOf(user.birth_date);
-  const fill = Math.min(
-    100,
-    40 +
-      [
-        user.phone,
-        cityId !== null,
-        about.trim(),
-        selectedInterests.length > 0,
-        photo,
-        lookingFor.trim(),
-        goal,
-      ].filter(Boolean).length *
-        10,
-  );
+  const fill = getProfileCompletion({
+    phone: user.phone,
+    city: cityId !== null ? cityId : user.city,
+    about,
+    interests: selectedInterests,
+    photo_url: photo,
+    looking_for: lookingFor,
+    goal,
+  });
 
   return (
     <>
