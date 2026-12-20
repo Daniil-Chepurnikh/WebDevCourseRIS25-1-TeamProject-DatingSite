@@ -17,6 +17,8 @@ const allNames: IconName[] = [
   "shield",
   "back",
   "edit",
+  "sun",
+  "moon",
 ];
 
 describe("Icon", () => {

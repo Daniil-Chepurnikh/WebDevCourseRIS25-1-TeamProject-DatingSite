@@ -115,6 +115,27 @@ export function urlOf(fetchMock: ReturnType<typeof stubFetch>, call = 0): string
   return typeof input === "string" ? input : String(input);
 }
 
+/** jsdom in this setup has no localStorage; installs a small in-memory one. */
+export function installLocalStorageMock(initial: Record<string, string> = {}): Map<string, string> {
+  const store = new Map(Object.entries(initial));
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      clear: () => store.clear(),
+      getItem: (key: string) => store.get(key) ?? null,
+      removeItem: (key: string) => void store.delete(key),
+      setItem: (key: string, value: string) => void store.set(key, String(value)),
+    },
+  });
+  return store;
+}
+
+export function resetDocumentA11yAttributes(): void {
+  document.documentElement.removeAttribute("data-contrast");
+  document.documentElement.removeAttribute("data-theme");
+  document.documentElement.style.removeProperty("--font-scale");
+}
+
 export function callsTo(fetchMock: ReturnType<typeof stubFetch>, pattern: string): number {
   return fetchMock.mock.calls.filter(([input]) => String(input).includes(pattern)).length;
 }

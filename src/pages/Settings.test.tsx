@@ -1,8 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Settings } from "./Settings";
-import { buildMe, bodyOf, callsTo, fail, ok, stubFetch } from "../test/helpers";
+import {
+  buildMe,
+  bodyOf,
+  callsTo,
+  fail,
+  installLocalStorageMock,
+  ok,
+  resetDocumentA11yAttributes,
+  stubFetch,
+} from "../test/helpers";
 
 function renderSettings() {
   return render(
@@ -24,6 +33,14 @@ function switchByLabel(label: RegExp): HTMLInputElement {
 }
 
 describe("Settings", () => {
+  beforeEach(() => {
+    installLocalStorageMock();
+  });
+
+  afterEach(() => {
+    resetDocumentA11yAttributes();
+  });
+
   it("initialises toggles from the loaded profile (hidden -> search off)", async () => {
     stubFetch([["/me", ok(buildMe({ is_hidden: true, accept_cupid_arrows: false }))]]);
     renderSettings();
@@ -148,5 +165,74 @@ describe("Settings", () => {
     fireEvent.click(cupidSwitch);
     expect(cupidSwitch).not.toBeChecked();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("renders the accessibility section with contrast, theme and text-size controls", async () => {
+    stubFetch([["/me", ok(buildMe())]]);
+    renderSettings();
+    await screen.findByText("Управляйте аккаунтом и приватностью");
+
+    expect(screen.getByRole("link", { name: "Доступность" })).toHaveAttribute(
+      "href",
+      "#accessibility",
+    );
+    expect(screen.getByRole("heading", { name: "Доступность" })).toBeInTheDocument();
+    expect(screen.getByText(/Подстройте сайт под себя/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Включить высокий контраст" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Включить тёмную тему" })).toBeInTheDocument();
+
+    // the text-size segmented control defaults to 100%
+    expect(screen.getByRole("button", { name: "100%" })).toHaveAttribute("aria-pressed", "true");
+    for (const scale of ["115%", "130%", "150%"]) {
+      expect(screen.getByRole("button", { name: scale })).toHaveAttribute("aria-pressed", "false");
+    }
+  });
+
+  it("applies a text scale immediately and ignores re-selecting the current scale", async () => {
+    stubFetch([["/me", ok(buildMe())]]);
+    renderSettings();
+    await screen.findByText("Управляйте аккаунтом и приватностью");
+
+    fireEvent.click(screen.getByRole("button", { name: "130%" }));
+    expect(screen.getByRole("button", { name: "130%" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "100%" })).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.3");
+    expect(window.localStorage.getItem("blizko.a11y")).toContain('"textScale":130');
+
+    // clicking the already active scale is a no-op (guard branch)
+    fireEvent.click(screen.getByRole("button", { name: "130%" }));
+    expect(screen.getByRole("button", { name: "130%" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.3");
+  });
+
+  it("reflects stored a11y settings in the accessibility controls", async () => {
+    window.localStorage.setItem(
+      "blizko.a11y",
+      JSON.stringify({ highContrast: true, textScale: 115, theme: "dark" }),
+    );
+    stubFetch([["/me", ok(buildMe())]]);
+    renderSettings();
+    await screen.findByText("Управляйте аккаунтом и приватностью");
+
+    expect(screen.getByRole("button", { name: "Выключить высокий контраст" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Включить светлую тему" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "115%" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("toggles contrast and theme from the settings section", async () => {
+    stubFetch([["/me", ok(buildMe())]]);
+    renderSettings();
+    await screen.findByText("Управляйте аккаунтом и приватностью");
+
+    fireEvent.click(screen.getByRole("button", { name: "Включить высокий контраст" }));
+    expect(screen.getByRole("button", { name: "Выключить высокий контраст" })).toBeInTheDocument();
+    expect(document.documentElement.getAttribute("data-contrast")).toBe("high");
+
+    fireEvent.click(screen.getByRole("button", { name: "Включить тёмную тему" }));
+    expect(screen.getByRole("button", { name: "Включить светлую тему" })).toBeInTheDocument();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
 });

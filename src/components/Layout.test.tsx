@@ -1,8 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Layout } from "./Layout";
-import { buildMe, fail, ok, stubFetch } from "../test/helpers";
+import {
+  buildMe,
+  fail,
+  installLocalStorageMock,
+  ok,
+  resetDocumentA11yAttributes,
+  stubFetch,
+} from "../test/helpers";
 
 function renderLayout(path = "/app") {
   return render(
@@ -100,5 +107,31 @@ describe("Layout", () => {
     renderLayout();
 
     expect(await screen.findByText(/Профиль заполнен на 100%/)).toBeInTheDocument();
+  });
+
+  describe("accessibility toggles in the sidebar", () => {
+    beforeEach(() => {
+      installLocalStorageMock();
+    });
+
+    afterEach(() => {
+      resetDocumentA11yAttributes();
+    });
+
+    it("shows contrast and theme toggles that apply immediately", async () => {
+      stubFetch([["/me", ok(buildMe())]]);
+      renderLayout();
+      await screen.findByText("Екатерина");
+
+      fireEvent.click(screen.getByRole("button", { name: "Включить высокий контраст" }));
+      expect(document.documentElement.getAttribute("data-contrast")).toBe("high");
+      expect(
+        screen.getByRole("button", { name: "Выключить высокий контраст" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Включить тёмную тему" }));
+      expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+      expect(screen.getByRole("button", { name: "Включить светлую тему" })).toBeInTheDocument();
+    });
   });
 });
