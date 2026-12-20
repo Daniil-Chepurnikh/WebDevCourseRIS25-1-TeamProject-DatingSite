@@ -175,6 +175,43 @@ button:disabled {
   padding: 0 28px;
   font-size: 1rem;
 }
+
+/* Кнопка переключения высокого контраста — заметная, с любой страницы приложения. */
+.a11y-toggle-wrap {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: center;
+}
+.a11y-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--accent-dark);
+  background: var(--tint);
+  color: var(--ink);
+}
+.a11y-toggle:hover {
+  background: var(--accent-dark);
+  color: #fff;
+  border-color: var(--accent-dark);
+}
+.a11y-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(168, 71, 91, 0.35);
+}
+.a11y-toggle-label {
+  font-weight: 800;
+}
+@media (prefers-contrast: more) {
+  .a11y-toggle {
+    border-width: 3px;
+  }
+  .a11y-toggle[aria-pressed="true"] {
+    box-shadow: 0 0 0 5px #000;
+  }
+}
 .btn-light {
   background: var(--surface);
   color: var(--ink);

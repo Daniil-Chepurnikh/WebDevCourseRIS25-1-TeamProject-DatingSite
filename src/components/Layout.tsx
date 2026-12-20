@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "./Logo";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
+import { A11yToggle } from "./A11yToggle";
 import type { IconName } from "./Icon";
 import { api } from "../api";
 import type { Me } from "../api";
@@ -50,6 +51,9 @@ export function Layout() {
     <div className="shell">
       <nav className="sidebar" aria-label="Основное меню">
         <Logo />
+        <div className="a11y-toggle-wrap">
+          <A11yToggle />
+        </div>
         <ul>
           {links.map(([to, label, icon]) => (
             <li key={to} className={to.endsWith("settings") ? "settings" : ""}>
