@@ -384,6 +384,34 @@ describe("Dating", () => {
     expect(lastUrl.searchParams.get("max_age")).toBe("35");
   });
 
+  it("applies all filters together (gender + city + age + interest + goal) with empty result", async () => {
+    const fetchMock = stubDatingApi({ items: [], myAge: 28 });
+    render(<Dating />);
+    await screen.findByRole("heading", { name: "Анкеты закончились" });
+
+    openFilters();
+    fireEvent.change(screen.getByLabelText("Возраст от"), { target: { value: "25" } });
+    fireEvent.change(screen.getByLabelText("Возраст до"), { target: { value: "35" } });
+    fireEvent.change(screen.getByLabelText("Кого ищем"), { target: { value: "female" } });
+    fireEvent.change(screen.getByLabelText("Город"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Интересы"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Цель"), { target: { value: "relationships" } });
+    fireEvent.click(screen.getByRole("button", { name: "Показать" }));
+
+    await waitFor(() => expect(discoverUrls(fetchMock).length).toBeGreaterThan(1));
+    const lastUrl = new URL(discoverUrls(fetchMock).at(-1) as string, "http://local");
+    expect(lastUrl.searchParams.get("min_age")).toBe("25");
+    expect(lastUrl.searchParams.get("max_age")).toBe("35");
+    expect(lastUrl.searchParams.get("gender")).toBe("female");
+    expect(lastUrl.searchParams.get("city_id")).toBe("1");
+    expect(lastUrl.searchParams.get("interest_id")).toBe("10");
+    expect(lastUrl.searchParams.get("goal")).toBe("relationships");
+    expect(lastUrl.searchParams.get("any_age")).toBe("false");
+
+    expect(await screen.findByRole("heading", { name: "Анкеты закончились" })).toBeInTheDocument();
+    expect(screen.getByText(/Попробуйте расширить фильтры/)).toBeInTheDocument();
+  });
+
   it("switches between card deck and feed view", async () => {
     stubDatingApi({
       items: [

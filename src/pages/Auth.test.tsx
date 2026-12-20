@@ -449,6 +449,80 @@ describe("Auth flows", () => {
     expect(callsTo(fetchMock, "/auth/register")).toBe(0);
   });
 
+  it("rejects one day younger than 18 (boundary day check)", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+
+    const today = new Date();
+    const dayBefore18 = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate() + 1);
+    const iso = `${dayBefore18.getFullYear()}-${String(dayBefore18.getMonth() + 1).padStart(2, "0")}-${String(dayBefore18.getDate()).padStart(2, "0")}`;
+    fillRegister(dottedFromIso(iso));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("от 18 до 100 лет");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects one day older than 100 (boundary day check)", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+
+    const today = new Date();
+    const dayAfter100 = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate() - 1);
+    const iso = `${dayAfter100.getFullYear()}-${String(dayAfter100.getMonth() + 1).padStart(2, "0")}-${String(dayAfter100.getDate()).padStart(2, "0")}`;
+    fillRegister(dottedFromIso(iso));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("от 18 до 100 лет");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("accepts exactly 18 years old on the boundary day", async () => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+
+    const today = new Date();
+    const exactly18 = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+    const iso = `${exactly18.getFullYear()}-${String(exactly18.getMonth() + 1).padStart(2, "0")}-${String(exactly18.getDate()).padStart(2, "0")}`;
+    fillRegister(dottedFromIso(iso));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "/auth/register")).toBe(1);
+  });
+
+  it("accepts exactly 100 years old on the boundary day", async () => {
+    const fetchMock = stubFetch([
+      [
+        "/auth/register",
+        ok({ token: "t", user: { id: 2, email: "anna@example.com", name: "Анна" } }),
+      ],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+
+    const today = new Date();
+    const exactly100 = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
+    const iso = `${exactly100.getFullYear()}-${String(exactly100.getMonth() + 1).padStart(2, "0")}-${String(exactly100.getDate()).padStart(2, "0")}`;
+    fillRegister(dottedFromIso(iso));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "/auth/register")).toBe(1);
+  });
+
   it("toggles password visibility", () => {
     renderAuth("login");
     const password = screen.getByPlaceholderText("Не менее 8 символов");
