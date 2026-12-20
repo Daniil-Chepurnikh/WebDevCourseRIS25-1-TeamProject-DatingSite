@@ -141,7 +141,7 @@ describe("Dating", () => {
     expect(screen.getByText("«Кофе с корицей лучше всего.»")).toBeInTheDocument();
     expect(screen.getByText("Люблю театр и долгие прогулки.")).toBeInTheDocument();
     expect(screen.getByText("Общих интересов: 2")).toBeInTheDocument();
-    expect(screen.getByLabelText("Сейчас онлайн")).toBeInTheDocument();
+    expect(screen.getByText("онлайн")).toBeInTheDocument();
     // toolbar shows the remaining arrows and the active age filter
     expect(screen.getByText("2/3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Пропустить/ })).toBeInTheDocument();
@@ -183,7 +183,7 @@ describe("Dating", () => {
     expect(await screen.findByRole("heading", { name: /Юлия, 26/ })).toBeInTheDocument();
     expect(screen.getByText("Без города")).toBeInTheDocument();
     expect(screen.queryByText(/Общих интересов/)).toBeNull();
-    expect(screen.queryByLabelText("Сейчас онлайн")).toBeNull();
+    expect(screen.queryByText("онлайн")).toBeNull();
     expect(screen.getByText("Этот пользователь не принимает Стрелы Купидона")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Стрела Купидона$/ })).toBeNull();
   });

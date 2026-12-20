@@ -476,7 +476,12 @@ export function Dating() {
             <div className="profile-info">
               <h2>
                 {card.name}, {card.age}
-                {card.online && <span className="online" role="img" aria-label="Сейчас онлайн" />}
+                {card.online && (
+                  <span className="online-wrap">
+                    <span className="online" aria-hidden="true" />
+                    <span className="online-label">онлайн</span>
+                  </span>
+                )}
               </h2>
               <p className="small">
                 {card.city}
