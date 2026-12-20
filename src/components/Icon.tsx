@@ -29,6 +29,14 @@ const paths = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  "text-scale": (
+    <>
+      <path d="M4 12h4a1 1 0 011 1v3a1 1 0 01-1 1H4" />
+      <path d="M4 8V4l8 4-8 4" />
+      <path d="M20 12h-4a1 1 0 00-1 1v3a1 1 0 001 1h4" />
+      <path d="M20 8v4l-8-4 8-4" />
+    </>
+  ),
   star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   send: <path d="M4 12l16-8-6 16-2-7z" />,

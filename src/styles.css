@@ -236,6 +236,14 @@ button:disabled {
     box-shadow: 0 0 0 5px #000;
   }
 }
+.text-scale-toggle[aria-pressed="true"] {
+  box-shadow: 0 0 0 4px rgba(168, 71, 91, 0.35);
+}
+@media (prefers-contrast: more) {
+  .text-scale-toggle[aria-pressed="true"] {
+    box-shadow: 0 0 0 5px #000;
+  }
+}
 .btn-light {
   background: var(--surface);
   color: var(--ink);
@@ -285,7 +293,7 @@ textarea {
   padding: 0 12px;
   border: 1px solid var(--field-line);
   border-radius: var(--r-s);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-weight: 500;
@@ -718,7 +726,7 @@ textarea {
   padding: clamp(16px, 2.5vw, 32px);
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .auth-form {
@@ -742,8 +750,8 @@ textarea {
   min-height: 150px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
+  justify-content: flex-start;
+  overflow-y: auto;
 }
 
 .auth-fields {
@@ -1690,4 +1698,41 @@ input[role="switch"]:checked::after {
 :root[data-theme="dark"] :focus-visible {
   outline-width: 4px;
   outline-color: #f5eef0;
+}
+
+/* Тёмный высокий контраст: кнопки читаемы — чёрный текст и граница на белом акценте. */
+:root[data-theme="dark"][data-contrast="high"] .btn:not(.btn-light),
+:root[data-theme="dark"][data-contrast="high"] .btn:not(.btn-light):hover {
+  color: #000000;
+  border-color: #000000;
+}
+
+:root[data-theme="dark"][data-contrast="high"] .theme-toggle,
+:root[data-theme="dark"][data-contrast="high"] .a11y-toggle {
+  background: var(--accent);
+  color: #000000;
+  border-color: #000000;
+}
+
+:root[data-theme="dark"][data-contrast="high"] .theme-toggle:hover,
+:root[data-theme="dark"][data-contrast="high"] .a11y-toggle:hover,
+:root[data-theme="dark"][data-contrast="high"] .a11y-toggle[aria-pressed="true"] {
+  background: #e0e0e0;
+  color: #000000;
+  border-color: #000000;
+}
+
+/* Поля всегда читаемы: контрастная граница в высоком контрасте. */
+:root[data-contrast="high"] input,
+:root[data-contrast="high"] select,
+:root[data-contrast="high"] textarea {
+  border-width: 2px;
+}
+
+:root[data-theme="dark"][data-contrast="high"] input,
+:root[data-theme="dark"][data-contrast="high"] select,
+:root[data-theme="dark"][data-contrast="high"] textarea {
+  background: #0a0a0a;
+  color: #ffffff;
+  border-color: #ffffff;
 }
