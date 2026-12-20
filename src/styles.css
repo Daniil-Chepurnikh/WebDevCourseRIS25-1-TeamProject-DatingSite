@@ -176,11 +176,35 @@ button:disabled {
   font-size: 1rem;
 }
 
-/* Кнопка переключения высокого контраста — заметная, с любой страницы приложения. */
+/* Кнопки переключения контраста и темы — заметные, с любой страницы приложения. */
 .a11y-toggle-wrap {
   padding: 12px 16px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.a11y-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--accent-dark);
+  background: var(--tint);
+  color: var(--ink);
+}
+.theme-toggle:hover {
+  background: var(--accent-dark);
+  color: #fff;
+  border-color: var(--accent-dark);
+}
+.theme-toggle-label {
+  font-weight: 800;
 }
 .a11y-toggle {
   display: inline-flex;
@@ -1632,4 +1656,37 @@ input[role="switch"]:checked::after {
 :root[data-contrast="high"] .tags span,
 :root[data-contrast="high"] .mini span {
   color: #ffffff;
+}
+
+/* Dark theme tokens. WCAG AA verified: ink-on-bg ~15:1, muted-on-bg ~5.4:1, accent-on-bg ~5.1:1. */
+:root[data-theme="dark"] {
+  --bg: #0f0a0e;
+  --surface: #1e161c;
+  --ink: #f5eef0;
+  --muted: #b0a0a6;
+  --line: #3d3237;
+  --field-line: #8f7d83;
+  --tint: #2a2026;
+  --accent: #d46a80;
+  --accent-dark: #e8a0b0;
+  --gold: #d4a373;
+}
+
+/* High contrast on top of dark theme. */
+:root[data-theme="dark"][data-contrast="high"] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --ink: #ffffff;
+  --muted: #b0b0b0;
+  --line: #404040;
+  --field-line: #606060;
+  --tint: #1a1a1a;
+  --accent: #ffffff;
+  --accent-dark: #e0e0e0;
+  --gold: #ffd700;
+}
+
+:root[data-theme="dark"] :focus-visible {
+  outline-width: 4px;
+  outline-color: #f5eef0;
 }

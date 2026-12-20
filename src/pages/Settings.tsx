@@ -3,14 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { api, apiMessage, patch, post } from "../api";
 import type { Me } from "../api";
 import { A11yToggle } from "../components/A11yToggle";
+import { ThemeToggle } from "../components/ThemeToggle";
 import {
   TEXT_SCALES,
   type A11ySettings,
   type TextScale,
   readTextScaleLabel,
-  applyA11ySettings,
   loadA11ySettings,
-  saveA11ySettings,
+  setA11ySettings,
 } from "../lib/a11y";
 
 type SettingsKey = "online" | "distance" | "search" | "matches" | "messages" | "cupid";
@@ -67,8 +67,16 @@ export function Settings() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Настройки размера текста хранятся на клиенте и применяются сразу (без сервера).
+  // Настройки размера текста и темы хранятся на клиенте и применяются сразу (без сервера).
   const [a11y, setA11y] = useState<A11ySettings>(loadA11ySettings());
+
+  useEffect(() => {
+    function sync() {
+      setA11y(loadA11ySettings());
+    }
+    window.addEventListener("a11y:change", sync);
+    return () => window.removeEventListener("a11y:change", sync);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -92,9 +100,7 @@ export function Settings() {
   function setTextScale(scale: TextScale) {
     if (scale === a11y.textScale) return;
     const next: A11ySettings = { ...a11y, textScale: scale };
-    setA11y(next);
-    saveA11ySettings(next);
-    applyA11ySettings(next);
+    setA11ySettings(next);
   }
 
   async function save() {
@@ -116,6 +122,8 @@ export function Settings() {
   async function logout() {
     try {
       await post("/auth/logout");
+    } catch {
+      // navigate to /login anyway below
     } finally {
       navigate("/login", { replace: true });
     }
@@ -159,7 +167,10 @@ export function Settings() {
                     checked={values[key]}
                     aria-checked={values[key]}
                     disabled={disabled ?? false}
-                    onChange={() => setValues((current) => ({ ...current, [key]: !current[key] }))}
+                    onChange={() => {
+                      setStatus("");
+                      setValues((current) => ({ ...current, [key]: !current[key] }));
+                    }}
                   />
                 </label>
               ))}
@@ -174,7 +185,10 @@ export function Settings() {
               Подстройте сайт под себя. Изменения применяются сразу. Анимация логотипа и переходы
               останавливаются, если в операционной системе включён режим «Снизить движение».
             </p>
-            <A11yToggle />
+            <div className="a11y-buttons">
+              <A11yToggle />
+              <ThemeToggle />
+            </div>
             <div className="row">
               <span>
                 <strong>Размер текста</strong>

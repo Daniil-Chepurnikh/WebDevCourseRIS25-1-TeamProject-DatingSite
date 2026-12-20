@@ -5,7 +5,18 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"],
+    environmentOptions: {
+      jsdom: { url: "http://localhost/" },
+    },
     setupFiles: ["./src/test/setup.ts"],
+    exclude: ["**/node_modules/**", "server/**"],
+    server: {
+      proxy: {
+        "/api": {
+          target: "http://localhost:3000",
+          changeOrigin: true,
+        },
+      },
+    },
   },
 });

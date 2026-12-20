@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "biome lint src server/src server/tests vite.config.ts",
-    "format": "biome format --write src server/src server/tests package.json server/package.json biome.json vite.config.ts",
-    "format:check": "biome format src server/src server/tests package.json server/package.json biome.json vite.config.ts"
+    "lint": "biome lint src server/src server/tests vitest.config.ts",
+    "format": "biome format --write src server/src server/tests package.json server/package.json biome.json vitest.config.ts",
+    "format:check": "biome format src server/src server/tests package.json server/package.json biome.json vitest.config.ts"
   },
   "dependencies": {
     "react": "^18.3.1",
