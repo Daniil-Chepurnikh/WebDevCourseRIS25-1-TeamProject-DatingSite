@@ -12,6 +12,11 @@
   --gold: #f2d9a6;
   --r-s: 8px; /* inputs, chips, small buttons */
   --r-m: 14px; /* panels and cards */
+
+  /* Responsive base via clamp; text-size setting multiplies it (rem scales off this). */
+  --font-base: clamp(16px, 0.5vw + 14px, 19px);
+  --font-scale: 1;
+  font-size: calc(var(--font-base) * var(--font-scale));
 }
 
 * {
@@ -31,7 +36,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 32px;
+  font-size: 2rem;
   line-height: 1.15;
 }
 a {
@@ -80,7 +85,7 @@ button:disabled {
   color: var(--muted);
 }
 .small {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .block {
   display: block;
@@ -102,7 +107,7 @@ button:disabled {
   white-space: nowrap;
 }
 .h-small {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   margin-bottom: 8px;
 }
@@ -124,7 +129,7 @@ button:disabled {
   border-radius: 11px;
   background: var(--accent);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .chips,
@@ -138,7 +143,7 @@ button:disabled {
   border-radius: var(--r-s);
   background: var(--tint);
   color: var(--accent-dark);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -155,7 +160,7 @@ button:disabled {
   background: var(--accent);
   color: #fff;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -166,7 +171,7 @@ button:disabled {
 .btn.big {
   min-height: 52px;
   padding: 0 28px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .btn-light {
   background: var(--surface);
@@ -200,7 +205,7 @@ button:disabled {
 .field-label {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 input[type="text"],
@@ -304,7 +309,7 @@ textarea {
   display: inline-flex;
   align-items: baseline;
   font-family: "Manrope", system-ui, sans-serif;
-  font-size: clamp(27px, 2.6vw, 40px);
+  font-size: clamp(1.6875rem, 2.6vw, 2.5rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -332,7 +337,7 @@ textarea {
 }
 
 .sidebar .logo-text {
-  font-size: 30px;
+  font-size: 1.875rem;
 }
 
 /* Анимация при наведении и фокусе */
@@ -468,7 +473,7 @@ textarea {
   padding-bottom: 96px;
 }
 .hero h1 {
-  font-size: clamp(40px, 6vw, 68px);
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
   line-height: 1.05;
   font-weight: 700;
 }
@@ -481,7 +486,7 @@ textarea {
 .lead {
   max-width: 480px;
   margin: 24px 0 32px;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--muted);
 }
 .stack {
@@ -496,7 +501,7 @@ textarea {
   overflow: hidden;
 }
 .mini span {
-  font-size: 120px;
+  font-size: 7.5rem;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.18);
 }
@@ -521,12 +526,12 @@ textarea {
   background: var(--ink);
   color: #fff;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .mini small {
   display: block;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .float {
   position: absolute;
@@ -534,7 +539,7 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   max-width: 230px;
 }
@@ -555,7 +560,7 @@ textarea {
   border-block: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .trust span {
   display: inline-flex;
@@ -563,7 +568,7 @@ textarea {
   gap: 8px;
 }
 .wrap h2.center {
-  font-size: clamp(28px, 4vw, 40px);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
   margin-top: 80px;
 }
 .steps {
@@ -583,7 +588,7 @@ textarea {
   position: absolute;
   top: 20px;
   right: 24px;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--line);
 }
@@ -598,7 +603,7 @@ textarea {
   color: var(--accent-dark);
 }
 .steps h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
   margin-bottom: 8px;
 }
 
@@ -637,7 +642,7 @@ textarea {
 .auth-title {
   max-width: 380px;
   margin-bottom: 10px;
-  font-size: clamp(28px, 3.2vw, 44px);
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
   line-height: 1.1;
   font-weight: 600;
 }
@@ -700,7 +705,7 @@ textarea {
   min-height: 36px;
   color: var(--muted);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .req {
@@ -755,7 +760,7 @@ textarea {
 .auth-pager-btn {
   min-height: 36px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .auth-pager-dots {
@@ -800,7 +805,7 @@ textarea {
   .auth-title {
     max-width: none;
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 
@@ -862,7 +867,7 @@ textarea {
   padding-top: 16px;
   margin-top: 16px;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .content {
   width: 100%;
@@ -947,7 +952,7 @@ fieldset.segmented {
   min-height: 24px;
   margin-bottom: 8px;
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--accent-dark);
 }
@@ -961,7 +966,7 @@ fieldset.segmented {
   padding: 6px 12px;
   border-radius: var(--r-s);
   background: var(--gold);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .profile-card {
@@ -975,7 +980,7 @@ fieldset.segmented {
   box-shadow: 0 12px 32px rgba(45, 34, 39, 0.18);
 }
 .initial {
-  font-size: 180px;
+  font-size: 11.25rem;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.18);
 }
@@ -990,13 +995,14 @@ fieldset.segmented {
   color: #fff;
 }
 .profile-info h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .tags span {
   padding: 4px 12px;
   border-radius: var(--r-s);
   background: #4a3a41;
-  font-size: 13px;
+  color: #ffffff;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .online {
@@ -1021,7 +1027,7 @@ fieldset.segmented {
   border: 0;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .round {
@@ -1065,7 +1071,7 @@ fieldset.segmented {
   flex: none;
   width: 140px;
   object-fit: cover;
-  font-size: 56px;
+  font-size: 3.5rem;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.35);
 }
@@ -1077,7 +1083,7 @@ fieldset.segmented {
   padding: 16px;
 }
 .tile-body h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .matches {
   display: flex;
@@ -1092,7 +1098,7 @@ fieldset.segmented {
   gap: 2px;
   min-width: 64px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1214,7 +1220,7 @@ fieldset.segmented {
   place-items: center;
   aspect-ratio: 1;
   background: var(--tint);
-  font-size: 120px;
+  font-size: 7.5rem;
   font-weight: 800;
   color: rgba(45, 34, 39, 0.25);
 }
@@ -1229,7 +1235,7 @@ fieldset.segmented {
   left: 50%;
   transform: translateX(-50%);
   min-height: 40px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .upload:focus-within {
   outline: 3px solid var(--ink);
@@ -1401,7 +1407,7 @@ input[role="switch"]:checked::after {
     gap: 2px;
     min-height: 52px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .nav-link .badge {
     position: absolute;
@@ -1416,7 +1422,7 @@ input[role="switch"]:checked::after {
     padding: 0 0 72px;
   }
   h1 {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .chat-layout {
     grid-template-columns: 1fr;
@@ -1550,4 +1556,40 @@ input[role="switch"]:checked::after {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* High contrast: applied by the settings toggle and by the OS-level preference. */
+:root[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --muted: #3a3137;
+  --line: #6b5a60;
+  --field-line: #3a3137;
+  --tint: #efefef;
+  --accent: #7a1f31;
+  --accent-dark: #5a1522;
+  --gold: #e6c878;
+}
+@media (prefers-contrast: more) {
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --ink: #000000;
+    --muted: #3a3137;
+    --line: #6b5a60;
+    --field-line: #3a3137;
+    --tint: #efefef;
+    --accent: #7a1f31;
+    --accent-dark: #5a1522;
+    --gold: #e6c878;
+  }
+}
+:root[data-contrast="high"] :focus-visible {
+  outline-width: 4px;
+  outline-color: #000000;
+}
+/* Hardcoded text-on-dark surfaces need explicit light text in high contrast. */
+:root[data-contrast="high"] .tags span,
+:root[data-contrast="high"] .mini span {
+  color: #ffffff;
 }

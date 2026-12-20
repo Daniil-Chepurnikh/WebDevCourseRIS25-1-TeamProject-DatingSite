@@ -2,6 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, apiMessage, patch, post } from "../api";
 import type { Me } from "../api";
+import {
+  TEXT_SCALES,
+  type A11ySettings,
+  type TextScale,
+  readTextScaleLabel,
+  applyA11ySettings,
+  loadA11ySettings,
+  saveA11ySettings,
+} from "../lib/a11y";
 
 type SettingsKey = "online" | "distance" | "search" | "matches" | "messages" | "cupid";
 
@@ -57,6 +66,10 @@ export function Settings() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Настройки доступности хранятся на клиенте и применяются сразу (без сервера).
+  const [a11y, setA11y] = useState<A11ySettings>(loadA11ySettings());
+  const [a11yStatus, setA11yStatus] = useState("");
+
   useEffect(() => {
     let active = true;
     api<Me>("/me")
@@ -76,9 +89,27 @@ export function Settings() {
     };
   }, []);
 
-  function toggle(key: SettingsKey) {
-    setValues((current) => ({ ...current, [key]: !current[key] }));
-    setStatus("");
+  function toggleHighContrast() {
+    const next: A11ySettings = { ...a11y, highContrast: !a11y.highContrast };
+    setA11y(next);
+    saveA11ySettings(next);
+    applyA11ySettings(next);
+    setA11yStatus(`Высокий контраст ${next.highContrast ? "включён" : "выключен"}`);
+    clearA11yStatus();
+  }
+
+  function setTextScale(scale: TextScale) {
+    if (scale === a11y.textScale) return;
+    const next: A11ySettings = { ...a11y, textScale: scale };
+    setA11y(next);
+    saveA11ySettings(next);
+    applyA11ySettings(next);
+    setA11yStatus(`Размер текста: ${readTextScaleLabel(scale)}`);
+    clearA11yStatus();
+  }
+
+  function clearA11yStatus() {
+    setTimeout(() => setA11yStatus(""), 2500);
   }
 
   async function save() {
@@ -121,6 +152,7 @@ export function Settings() {
               {g.title}
             </a>
           ))}
+          <a href="#accessibility">Доступность</a>
         </nav>
 
         <div>
@@ -142,12 +174,59 @@ export function Settings() {
                     checked={values[key]}
                     aria-checked={values[key]}
                     disabled={disabled ?? false}
-                    onChange={() => toggle(key)}
+                    onChange={() => setValues((current) => ({ ...current, [key]: !current[key] }))}
                   />
                 </label>
               ))}
             </section>
           ))}
+
+          <section id="accessibility" className="panel" aria-labelledby="accessibility-title">
+            <h2 id="accessibility-title" className="h-small">
+              Доступность
+            </h2>
+            <p className="muted small">Подстройте сайт под себя. Изменения применяются сразу.</p>
+            <label className="row">
+              <span>
+                <strong>Высокий контраст</strong>
+                <span className="small muted block">
+                  Темнее текст и ярче границы — контент проще различать.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={a11y.highContrast}
+                aria-checked={a11y.highContrast}
+                onChange={toggleHighContrast}
+              />
+            </label>
+            <div className="row">
+              <span>
+                <strong>Размер текста</strong>
+                <span className="small muted block">
+                  Увеличивает все шрифты сайта без потери разметки.
+                </span>
+              </span>
+              <fieldset className="segmented" aria-label="Размер текста">
+                {TEXT_SCALES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={a11y.textScale === s}
+                    onClick={() => setTextScale(s)}
+                  >
+                    {readTextScaleLabel(s)}
+                  </button>
+                ))}
+              </fieldset>
+            </div>
+            {a11yStatus && (
+              <p role="status" className="muted small">
+                {a11yStatus}
+              </p>
+            )}
+          </section>
 
           <div className="save-row">
             <button type="button" className="btn" onClick={() => void save()} disabled={busy}>

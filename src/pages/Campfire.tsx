@@ -364,7 +364,7 @@ export function Campfire() {
                         <span
                           key={int}
                           className="chip"
-                          style={{ fontSize: "11px", padding: "2px 8px" }}
+                          style={{ fontSize: "0.6875rem", padding: "2px 8px" }}
                         >
                           {int}
                         </span>
