@@ -4,7 +4,7 @@ import { Logo } from "./Logo";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
 import type { IconName } from "./Icon";
-import { api } from "../api";
+import { api, getProfileCompletion } from "../api";
 import type { Me } from "../api";
 
 const links: Array<[string, string, IconName]> = [
@@ -36,15 +36,7 @@ export function Layout() {
     };
   }, [navigate]);
 
-  const fill = user
-    ? Math.min(
-        100,
-        40 +
-          [user.phone, user.city, user.about, user.interests.length, user.photo_url].filter(Boolean)
-            .length *
-            12,
-      )
-    : 0;
+  const fill = user ? getProfileCompletion(user) : 0;
 
   return (
     <div className="shell">

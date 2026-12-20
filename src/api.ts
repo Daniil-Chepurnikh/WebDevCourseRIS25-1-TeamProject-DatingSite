@@ -166,3 +166,28 @@ export interface ChatMessage {
   is_system: boolean;
   created_at: string;
 }
+
+export function getProfileCompletion(user: {
+  phone?: string | null;
+  city?: unknown;
+  about?: string | null;
+  interests?: unknown[];
+  photo_url?: string | null;
+  looking_for?: string | null;
+  goal?: string | null;
+}): number {
+  return Math.min(
+    100,
+    40 +
+      [
+        Boolean(user.phone),
+        Boolean(user.city),
+        Boolean(user.about?.trim()),
+        Boolean(user.interests && user.interests.length > 0),
+        Boolean(user.photo_url),
+        Boolean(user.looking_for?.trim()),
+        Boolean(user.goal),
+      ].filter(Boolean).length *
+        10,
+  );
+}
