@@ -43,7 +43,7 @@ describe("App routes", () => {
     stubFetch([["/reference", ok({ cities: [], interests: [] })]]);
     renderAppAt("/register");
     expect(await screen.findByRole("heading", { name: "Создайте профиль" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Имя")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Имя/)).toBeInTheDocument();
   });
 
   it("redirects unknown paths to the landing page", async () => {

@@ -25,12 +25,15 @@ function dottedFromIso(iso: string): string {
 }
 
 function fillRegister(birth: string) {
-  fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна" } });
-  fireEvent.change(screen.getByLabelText("Электронная почта"), {
+  fireEvent.change(screen.getByLabelText(/Имя/), { target: { value: "Анна" } });
+  fireEvent.change(screen.getByLabelText(/Электронная почта/), {
     target: { value: "anna@example.com" },
   });
-  fireEvent.change(screen.getByPlaceholderText("дд.мм.гггг"), { target: { value: birth } });
-  fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+  fireEvent.change(screen.getByPlaceholderText("дд/мм/гггг"), { target: { value: birth } });
+  fireEvent.change(screen.getByLabelText(/Пол/), { target: { value: "female" } });
+  fireEvent.change(screen.getByLabelText(/Кого ищу/), { target: { value: "women" } });
+  fireEvent.change(screen.getByLabelText(/Цель знакомства/), { target: { value: "friends" } });
+  fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
 }
 
 function registerPostBody(fetchMock: ReturnType<typeof stubFetch>): Record<string, unknown> {
@@ -131,7 +134,7 @@ describe("Auth flows", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderAuth("login");
 
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Укажите электронную почту.");
@@ -145,8 +148,8 @@ describe("Auth flows", () => {
       vi.stubGlobal("fetch", fetchMock);
       renderAuth("login");
 
-      fireEvent.change(screen.getByLabelText("Электронная почта"), { target: { value: email } });
-      fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+      fireEvent.change(screen.getByLabelText(/Электронная почта/), { target: { value: email } });
+      fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
       fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent("Проверьте адрес");
@@ -160,10 +163,10 @@ describe("Auth flows", () => {
     ]);
     renderAuth("login");
 
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 
     expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
@@ -175,10 +178,10 @@ describe("Auth flows", () => {
     stubFetch([["/auth/login", fail(429, "RATE_LIMITED", "Слишком много попыток входа")]]);
     renderAuth("login");
 
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Слишком много попыток входа");
@@ -188,10 +191,10 @@ describe("Auth flows", () => {
     stubFetch([["/auth/login", () => Promise.reject(new TypeError("Failed to fetch"))]]);
     renderAuth("login");
 
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось связаться с сервером");
@@ -201,10 +204,10 @@ describe("Auth flows", () => {
     stubFetch([["/auth/login", new Promise(() => undefined)]]);
     renderAuth("login");
 
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Подождите…" })).toBeDisabled());
@@ -255,10 +258,13 @@ describe("Auth flows", () => {
 
     fillRegister(dottedFromIso(yearsAgoDate(30)));
     fireEvent.change(screen.getByLabelText(/Телефон/), { target: { value: "8 (999) 000-00-00" } });
-    fireEvent.change(screen.getByLabelText("Пол"), { target: { value: "female" } });
-    fireEvent.change(screen.getByLabelText("Кого ищу"), { target: { value: "women" } });
-    fireEvent.change(screen.getByLabelText("Цель знакомства"), { target: { value: "friends" } });
-    fireEvent.change(screen.getByLabelText("Город"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/Пол/), { target: { value: "female" } });
+    fireEvent.change(screen.getByLabelText(/Кого ищу/), { target: { value: "women" } });
+    fireEvent.change(screen.getByLabelText(/Цель знакомства/), { target: { value: "friends" } });
+    fireEvent.change(screen.getByLabelText(/Город/), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/Короткая цитата/), {
+      target: { value: "Моя цитата" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
 
     expect(await screen.findByText("Экран приложения")).toBeInTheDocument();
@@ -272,6 +278,7 @@ describe("Auth flows", () => {
       city_id: 2,
       looking_for: "women",
       goal: "friends",
+      quote: "Моя цитата",
     });
   });
 
@@ -373,13 +380,13 @@ describe("Auth flows", () => {
       ["/reference", ok(referenceData)],
     ]);
     renderAuth("register");
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByPlaceholderText("дд.мм.гггг"), {
+    fireEvent.change(screen.getByPlaceholderText("дд/мм/гггг"), {
       target: { value: dottedFromIso(yearsAgoDate(30)) },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Укажите имя.");
@@ -392,11 +399,11 @@ describe("Auth flows", () => {
       ["/reference", ok(referenceData)],
     ]);
     renderAuth("register");
-    fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна" } });
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Имя/), { target: { value: "Анна" } });
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), { target: { value: "long-password" } });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Укажите дату рождения.");
@@ -409,10 +416,10 @@ describe("Auth flows", () => {
       ["/reference", ok(referenceData)],
     ]);
     renderAuth("register");
-    fillRegister("15/05/1995");
+    fillRegister("15/05/95");
     fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("формате дд.мм.гггг");
+    expect(await screen.findByRole("alert")).toHaveTextContent("формате дд/мм/гггг");
     expect(callsTo(fetchMock, "/auth/register")).toBe(0);
   });
 
@@ -440,5 +447,164 @@ describe("Auth flows", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("от 18 до 100 лет");
     expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("toggles password visibility", () => {
+    renderAuth("login");
+    const password = screen.getByPlaceholderText("Не менее 8 символов");
+    expect(password).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Показать пароль" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Скрыть пароль" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Скрыть пароль" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
+  it("syncs the hidden native date input with the masked birth field", async () => {
+    stubFetch([["/reference", ok(referenceData)]]);
+    const { container } = renderAuth("register");
+
+    const birth = yearsAgoDate(30);
+    fireEvent.change(screen.getByPlaceholderText("дд/мм/гггг"), {
+      target: { value: dottedFromIso(birth) },
+    });
+    // masked display uses slashes
+    expect(screen.getByPlaceholderText("дд/мм/гггг")).toHaveValue(
+      dottedFromIso(birth).replaceAll(".", "/"),
+    );
+
+    const hiddenDate = container.querySelector("input[type='date']");
+    expect(hiddenDate).not.toBeNull();
+    expect(hiddenDate).toHaveValue(birth);
+    expect(hiddenDate).toHaveAttribute("min", yearsAgoDate(100));
+    expect(hiddenDate).toHaveAttribute("max", yearsAgoDate(18));
+  });
+
+  it("opens the calendar picker without throwing in jsdom", () => {
+    stubFetch([["/reference", ok(referenceData)]]);
+    renderAuth("register");
+
+    const button = screen.getByRole("button", { name: "Выбрать дату в календаре" });
+    expect(document.activeElement).not.toBe(button);
+    fireEvent.click(button);
+  });
+
+  it("rejects registration without a selected gender", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    // fill everything except gender/looking_for/goal selects
+    fireEvent.change(screen.getByLabelText(/Имя/), { target: { value: "Анна" } });
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
+      target: { value: "anna@example.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("дд/мм/гггг"), {
+      target: { value: dottedFromIso(yearsAgoDate(30)) },
+    });
+    fireEvent.change(screen.getByLabelText(/Пароль/), { target: { value: "long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Выберите пол.");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects registration without a looking-for choice", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.change(screen.getByLabelText(/Кого ищу/), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Укажите, кого вы ищете.");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects registration without a goal", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.change(screen.getByLabelText(/Цель знакомства/), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Выберите цель знакомства.");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("rejects registration without a city once cities are loaded", async () => {
+    const fetchMock = stubFetch([
+      ["/auth/register", ok({})],
+      ["/reference", ok(referenceData)],
+    ]);
+    renderAuth("register");
+    await screen.findByRole("option", { name: "Москва" });
+
+    fillRegister(dottedFromIso(yearsAgoDate(30)));
+    fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Выберите город.");
+    expect(callsTo(fetchMock, "/auth/register")).toBe(0);
+  });
+
+  it("paginates register fields when only two fit the slot height", async () => {
+    stubFetch([["/reference", ok(referenceData)]]);
+
+    class MockResizeObserver {
+      constructor(private callback: () => void) {}
+      observe() {
+        this.callback();
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
+    const heightDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => 170,
+    });
+
+    try {
+      renderAuth("register");
+
+      // first page: name + email, pager shows 1 / 5
+      expect(screen.getByLabelText(/Имя/)).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: "Страницы формы" })).toBeInTheDocument();
+      expect(screen.getByText("1 / 5")).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("дд/мм/гггг")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Далее" }));
+      expect(screen.getByPlaceholderText("дд/мм/гггг")).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Имя/)).toBeNull();
+      expect(screen.getByText("2 / 5")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Страница 5 из 5" }));
+      expect(screen.getByPlaceholderText("Не менее 8 символов")).toBeInTheDocument();
+      expect(screen.getByText("5 / 5")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Назад" }));
+      expect(screen.getByText("4 / 5")).toBeInTheDocument();
+
+      // submitting with an empty name jumps back to the first page
+      fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Укажите имя.");
+      expect(screen.getByLabelText(/Имя/)).toBeInTheDocument();
+      expect(screen.getByText("1 / 5")).toBeInTheDocument();
+    } finally {
+      if (heightDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, "clientHeight", heightDescriptor);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+      }
+      vi.unstubAllGlobals();
+    }
   });
 });
