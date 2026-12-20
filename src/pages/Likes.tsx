@@ -71,7 +71,13 @@ export function Likes() {
               color: "var(--accent)",
             }}
           >
-            <svg width="220" height="220" viewBox="0 0 24 24" fill="currentColor">
+            <svg
+              width="220"
+              height="220"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
           </div>
@@ -96,7 +102,14 @@ export function Likes() {
                 {fresh.map((m) => (
                   <li key={m.id}>
                     <Link to={`/app/messages?with=${m.user.id}`} className="match">
-                      <Avatar person={{ name: m.user.name, color: "#f2c9d2", photo: m.user.photo_url ?? undefined }} size={64} />
+                      <Avatar
+                        person={{
+                          name: m.user.name,
+                          color: "#f2c9d2",
+                          photo: m.user.photo_url ?? undefined,
+                        }}
+                        size={64}
+                      />
                       {m.user.name}
                       <span className="muted small">Новое</span>
                     </Link>
@@ -130,9 +143,7 @@ export function Likes() {
                   color: "#f2c9d2",
                 }}
               >
-                <p className="small accent-text">
-                  Вы понравились друг другу
-                </p>
+                <p className="small accent-text">Вы понравились друг другу</p>
                 <Link to={`/app/messages?with=${m.user.id}`} className="btn btn-light">
                   <Icon name="chat" size={18} /> Написать
                 </Link>
@@ -144,7 +155,3 @@ export function Likes() {
     </div>
   );
 }
-
-
-
-
