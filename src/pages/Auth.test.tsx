@@ -55,10 +55,10 @@ describe("Auth flows", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "person@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), {
+    fireEvent.change(screen.getByLabelText(/Пароль/), {
       target: { value: "correct-horse" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
@@ -78,10 +78,10 @@ describe("Auth flows", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "person@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Пароль"), {
+    fireEvent.change(screen.getByLabelText(/Пароль/), {
       target: { value: "short" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Войти" }));
@@ -111,13 +111,13 @@ describe("Auth flows", () => {
       String(underageBirthDate.getDate()).padStart(2, "0"),
       String(underageBirthDate.getMonth() + 1).padStart(2, "0"),
       underageBirthDate.getFullYear(),
-    ].join(".");
+    ].join("/");
 
-    fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Анна" } });
-    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+    fireEvent.change(screen.getByLabelText(/Имя/), { target: { value: "Анна" } });
+    fireEvent.change(screen.getByLabelText(/Электронная почта/), {
       target: { value: "anna@example.com" },
     });
-    fireEvent.change(screen.getByPlaceholderText("дд.мм.гггг"), {
+    fireEvent.change(screen.getByPlaceholderText("дд/мм/гггг"), {
       target: { value: birthDate },
     });
     fireEvent.click(screen.getByRole("button", { name: "Создать профиль" }));

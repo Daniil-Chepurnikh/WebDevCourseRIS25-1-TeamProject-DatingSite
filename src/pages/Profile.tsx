@@ -308,7 +308,7 @@ export function Profile() {
                     key={interest.id}
                     type="button"
                     className={`btn ${selected ? "btn-accent" : "btn-light"}`}
-                    style={{ fontSize: "13px", padding: "6px 12px" }}
+                    style={{ fontSize: "0.8125rem", padding: "6px 12px" }}
                     onClick={() => {
                       if (selected) {
                         setSelectedInterests(selectedInterests.filter((id) => id !== interest.id));
