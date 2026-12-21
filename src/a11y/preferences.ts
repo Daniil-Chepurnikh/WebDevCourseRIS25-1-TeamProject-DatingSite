@@ -110,8 +110,16 @@ export function applyPreferences(
 
   if (typeof document !== "undefined") {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = preferences.theme === "dark" ? "#171215" : "#fdf8f9";
+    if (meta) meta.content = themeColor(preferences);
   }
+}
+
+export function themeColor(preferences: AccessibilityPreferences): string {
+  if (preferences.theme === "dark") {
+    if (preferences.contrast) return "#000000";
+    return preferences.colorblind ? "#10161c" : "#171215";
+  }
+  return preferences.contrast ? "#ffffff" : "#fdf8f9";
 }
 
 export function activeModeCount(preferences: AccessibilityPreferences): number {

@@ -32,7 +32,13 @@
           scale = Math.min(200, Math.max(100, scale));
           root.style.setProperty("--text-scale", String(scale / 100));
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.content = theme === "dark" ? "#171215" : "#fdf8f9";
+          if (meta) {
+            if (theme === "dark") {
+              meta.content = prefs.contrast === true ? "#000000" : prefs.colorblind === true ? "#10161c" : "#171215";
+            } else {
+              meta.content = prefs.contrast === true ? "#ffffff" : "#fdf8f9";
+            }
+          }
         } catch (error) {
           // localStorage может быть недоступен — приложение применит настройки по умолчанию.
         }

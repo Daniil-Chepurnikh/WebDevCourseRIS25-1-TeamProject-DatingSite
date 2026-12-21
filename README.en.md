@@ -120,7 +120,7 @@ No external state manager: state lives in components via `useState` (discovery f
 
 ### 🎨 Styling
 
-Styles are in a single `src/styles.css` with design tokens in `:root` (palette: warm light background + ink + rose accent). **CSS Grid** is used for the app layout and card grids; **Flexbox** for panels, buttons, and chats.
+Styles are in a single `src/styles.css` with design tokens in `:root` (base palette: warm light background + ink + rose accent; separate token sets cover the dark theme, high contrast, and colorblind-friendly modes). **CSS Grid** is used for the app layout and card grids; **Flexbox** for panels, buttons, and chats.
 
 📱 **Responsiveness:** on tablets and phones, the sidebar becomes a bottom panel, grids collapse into a single column.
 
@@ -129,9 +129,11 @@ Styles are in a single `src/styles.css` with design tokens in `:root` (palette: 
 ### ♿ Accessibility
 
 - 🏷️ Semantic markup and accessibility attributes: `aria-label`, `aria-pressed`, `aria-current`, `role="alert"`, `role="status"`, `role="switch"`, `role="progressbar"`;
+- 👁️ Every page has a large eye-shaped display-mode switcher directly under the logo: dark theme, high contrast, colorblind-friendly mode (Okabe–Ito palette and text cues instead of color alone), low-vision mode, and text scale from 100% to 200%;
+- 💾 Display preferences are stored in `localStorage` (`blizko.a11y.v1`) and applied before first paint; accounts, passwords, and messages are never stored there;
 - ⌨️ Controls are keyboard-operable with visible `:focus-visible` focus;
 - 📝 Form field labels and hints (`hint`) are associated via `label`;
-- 🎯 Color contrast and font sizes target **WCAG 2.2 AA** (see `spec.md`);
+- 🎯 Color contrast and font sizes target **WCAG 2.2 AA** across all combinations of theme, contrast, colorblind mode, and text scale (see `spec.md`);
 - 🙈 Decorative elements are hidden from screen readers (`aria-hidden`).
 
 ---

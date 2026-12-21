@@ -9,8 +9,15 @@ import {
 } from "../a11y/preferences";
 
 export function AccessibilitySwitcher() {
-  const { preferences, setContrast, setColorblind, setLowVision, setTextScale, resetModes } =
-    useAccessibility();
+  const {
+    preferences,
+    setTheme,
+    setContrast,
+    setColorblind,
+    setLowVision,
+    setTextScale,
+    resetModes,
+  } = useAccessibility();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -117,6 +124,23 @@ export function AccessibilitySwitcher() {
               <Icon name="close" size={20} />
             </button>
           </div>
+
+          <fieldset className="a11y-group">
+            <legend>Тема</legend>
+            <label className="a11y-option">
+              <span className="a11y-option-text">
+                <strong>Тёмная тема</strong>
+                <span className="small muted">Мягкий тёмный фон для глаз</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={preferences.theme === "dark"}
+                aria-checked={preferences.theme === "dark"}
+                onChange={(event) => setTheme(event.target.checked ? "dark" : "light")}
+              />
+            </label>
+          </fieldset>
 
           <fieldset className="a11y-group">
             <legend>Контрастность</legend>

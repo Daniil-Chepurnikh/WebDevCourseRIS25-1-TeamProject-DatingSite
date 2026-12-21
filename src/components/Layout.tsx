@@ -42,8 +42,10 @@ export function Layout() {
   return (
     <div className="shell">
       <header className="mobile-bar">
-        <Logo />
-        <AccessibilitySwitcher />
+        <div className="brand-stack">
+          <Logo />
+          <AccessibilitySwitcher />
+        </div>
       </header>
       <nav className="sidebar" aria-label="Основное меню">
         <div className="brand-stack">
