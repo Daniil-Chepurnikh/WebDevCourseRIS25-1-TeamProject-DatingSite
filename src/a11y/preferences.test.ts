@@ -31,6 +31,24 @@ describe("a11y preferences", () => {
     expect(normalizeTextScale(500)).toBe(200);
     expect(normalizeTextScale("150")).toBe(100);
     expect(normalizeTextScale(Number.NaN)).toBe(100);
+    expect(normalizeTextScale(null)).toBe(100);
+    expect(normalizeTextScale(undefined)).toBe(100);
+    expect(normalizeTextScale(Infinity)).toBe(100);
+    expect(normalizeTextScale(-Infinity)).toBe(100);
+    expect(normalizeTextScale({})).toBe(100);
+    expect(normalizeTextScale([])).toBe(100);
+  });
+
+  it("normalizes edge cases at boundaries", () => {
+    expect(normalizeTextScale(100)).toBe(100);
+    expect(normalizeTextScale(105)).toBe(100);
+    expect(normalizeTextScale(115)).toBe(110);
+    expect(normalizeTextScale(125)).toBe(120);
+    expect(normalizeTextScale(140)).toBe(130);
+    expect(normalizeTextScale(142.5)).toBe(150);
+    expect(normalizeTextScale(162.5)).toBe(150);
+    expect(normalizeTextScale(187.5)).toBe(175);
+    expect(normalizeTextScale(200)).toBe(200);
   });
 
   it("steps through the scale and stops at the limits", () => {
@@ -109,7 +127,13 @@ describe("a11y preferences", () => {
 
   it("counts active accessibility modes and ignores the theme", () => {
     expect(activeModeCount({ ...DEFAULT_PREFERENCES })).toBe(0);
-    expect(activeModeCount({ ...DEFAULT_PREFERENCES, lowVision: true, textScale: 130 })).toBe(1);
+    expect(
+      activeModeCount({
+        ...DEFAULT_PREFERENCES,
+        lowVision: true,
+        textScale: 130,
+      }),
+    ).toBe(1);
     expect(
       activeModeCount({
         ...DEFAULT_PREFERENCES,

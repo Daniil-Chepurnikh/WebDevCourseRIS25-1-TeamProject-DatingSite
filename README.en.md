@@ -135,7 +135,7 @@ Styles are in a single `src/styles.css` with design tokens in `:root` (base pale
 
 ### ♿ Accessibility
 
-The project targets **WCAG 2.2 AA** standards and accommodates users with various accessibility needs.
+The accessibility system implements display modes and targets **WCAG 2.2 AA**; below is the breakdown of what is implemented, automatically verified, and requires manual checks.
 
 #### Display Modes
 
@@ -152,8 +152,9 @@ All selected modes are stored in `localStorage` under the key `blizko.a11y.v1` a
 
 #### Contrast and Readability
 
-- Color palette and font sizes meet **WCAG 2.2 AA** requirements: normal text contrast of at least **4.5:1**, large text and non-text elements of at least **3:1**;
-- All combinations of themes (light/dark), contrast (normal/high), colorblind mode (on/off), and text scale (100–200%) are tested — see tests in `src/a11y/contrast.test.ts`;
+- Color tokens target **WCAG 2.2 AA**: normal text contrast of at least **4.5:1**, large text and non-text elements of at least **3:1**;
+- Automated tests (`src/a11y/contrast.test.ts`) compute actual contrast ratios of tokens and verify all combinations of themes (light/dark), contrast (normal/high), and colorblind mode (on/off), including the online indicator;
+- Text scale (100–200%) and 320 CSS px width checks are **not automated** and are performed manually via the checklist;
 - When colorblind mode is enabled, button states, toggles, and labels are additionally displayed with text or shapes (e.g., a checkmark or X instead of color-only indication).
 
 #### Keyboard Navigation
@@ -179,14 +180,17 @@ All selected modes are stored in `localStorage` under the key `blizko.a11y.v1` a
 #### Responsiveness
 
 - On tablets and phones, the sidebar becomes a bottom panel, grids collapse into a single column;
-- Text scale up to 200% does not break the layout — elements remain accessible and readable;
-- Browser zoom up to 200% is supported without loss of functionality.
+- The layout is designed for text scale up to 200% and 320 CSS px width, **however full scale verification requires manual browser testing** on all pages (`/`, `/login`, `/register`, `/app`, `/app/likes`, `/app/messages`, `/app/profile`, `/app/settings`, `/app/campfire`);
+- Browser zoom support up to 200% without loss of functionality is also verified manually.
 
 #### Accessibility Testing
 
-- Automated contrast tests (`src/a11y/contrast.test.ts`) verify all display mode combinations;
-- Accessibility switcher tests (`src/components/AccessibilitySwitcher.test.tsx`) verify settings persistence and application;
-- Manual checklist in `spec.md` before demo includes scenarios for low-vision users, colorblind mode, and keyboard navigation.
+- Automated contrast tests (`src/a11y/contrast.test.ts`) compute actual contrast ratios of all color tokens and verify all display mode combinations, including the online indicator on surface and background;
+- Text scale normalization tests (`src/a11y/preferences.test.ts`) cover valid steps, boundaries, and invalid values (strings, `NaN`, `Infinity`, `null`, objects);
+- Switcher tests (`src/components/AccessibilitySwitcher.test.tsx`) verify settings persistence and application, reset modes without losing theme, Escape close with focus return, outside-click close, active mode count display, and scale button disabling at boundaries;
+- Logo tests (`src/components/Logo.test.tsx`) verify SVG ID uniqueness and correct `url(#...)` references across multiple instances;
+- Manual checklist in `spec.md` before demo includes scenarios for low-vision users, colorblind mode, and keyboard navigation;
+- Browser tests (Playwright/axe-core) are not configured; WCAG 2.2 AA results are confirmed only for automatically verified contrast criteria and stated switcher scenarios.
 
 ---
 

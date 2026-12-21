@@ -1,6 +1,13 @@
+import { useId } from "react";
 import { Link } from "react-router-dom";
 
 export function Logo() {
+  const uid = useId();
+  const heartFillId = `${uid}-heart-fill`;
+  const heartLightId = `${uid}-heart-light`;
+  const heartGlowId = `${uid}-heart-glow`;
+  const heartClipId = `${uid}-heart-clip`;
+
   return (
     <Link to="/" className="logo">
       <span className="logo-mark" aria-hidden="true">
@@ -14,7 +21,7 @@ export function Logo() {
         >
           <defs>
             <linearGradient
-              id="logo-heart-fill"
+              id={heartFillId}
               x1="12"
               y1="8"
               x2="36"
@@ -25,33 +32,33 @@ export function Logo() {
               <stop offset="48%" stopColor="var(--logo-heart-2)" />
               <stop offset="100%" stopColor="var(--logo-heart-3)" />
             </linearGradient>
-            <radialGradient id="logo-heart-light" cx="34%" cy="28%" r="48%">
+            <radialGradient id={heartLightId} cx="34%" cy="28%" r="48%">
               <stop offset="0%" stopColor="var(--logo-light)" stopOpacity="0.6" />
               <stop offset="100%" stopColor="var(--logo-light)" stopOpacity="0" />
             </radialGradient>
-            <radialGradient id="logo-heart-glow" cx="50%" cy="54%" r="50%">
+            <radialGradient id={heartGlowId} cx="50%" cy="54%" r="50%">
               <stop offset="0%" stopColor="var(--logo-glow-1)" stopOpacity="0.45" />
               <stop offset="65%" stopColor="var(--logo-glow-2)" stopOpacity="0.22" />
               <stop offset="100%" stopColor="var(--logo-glow-2)" stopOpacity="0" />
             </radialGradient>
-            <clipPath id="logo-heart-clip">
+            <clipPath id={heartClipId}>
               <path d="M24 39.2C23.1 38.6 7.5 29.2 7.5 18.2C7.5 12.1 12.2 8 17.3 8C20.6 8 22.9 9.7 24 12.2C25.1 9.7 27.4 8 30.7 8C35.8 8 40.5 12.1 40.5 18.2C40.5 29.2 24.9 38.6 24 39.2Z" />
             </clipPath>
           </defs>
 
           {/* Мягкое свечение позади сердца */}
-          <circle className="logo-glow" cx="24" cy="24" r="20" fill="url(#logo-heart-glow)" />
+          <circle className="logo-glow" cx="24" cy="24" r="20" fill={`url(#${heartGlowId})`} />
 
           {/* Основное сердце */}
           <g className="logo-heart">
             <path
               d="M24 39.2C23.1 38.6 7.5 29.2 7.5 18.2C7.5 12.1 12.2 8 17.3 8C20.6 8 22.9 9.7 24 12.2C25.1 9.7 27.4 8 30.7 8C35.8 8 40.5 12.1 40.5 18.2C40.5 29.2 24.9 38.6 24 39.2Z"
-              fill="url(#logo-heart-fill)"
+              fill={`url(#${heartFillId})`}
             />
 
             {/* Объём внутри сердца */}
-            <g clipPath="url(#logo-heart-clip)">
-              <circle cx="16.5" cy="15.5" r="13" fill="url(#logo-heart-light)" />
+            <g clipPath={`url(#${heartClipId})`}>
+              <circle cx="16.5" cy="15.5" r="13" fill={`url(#${heartLightId})`} />
               <path
                 d="M39.5 15.5C38.8 25.8 26.8 35.8 19.5 39L42 41L43 14.5Z"
                 fill="var(--logo-heart-3)"
