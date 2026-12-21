@@ -109,7 +109,7 @@ describe("a11y preferences", () => {
 
   it("counts active accessibility modes and ignores the theme", () => {
     expect(activeModeCount({ ...DEFAULT_PREFERENCES })).toBe(0);
-    expect(activeModeCount({ ...DEFAULT_PREFERENCES, lowVision: true, textScale: 125 })).toBe(1);
+    expect(activeModeCount({ ...DEFAULT_PREFERENCES, lowVision: true, textScale: 130 })).toBe(1);
     expect(
       activeModeCount({
         ...DEFAULT_PREFERENCES,

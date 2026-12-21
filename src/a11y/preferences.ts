@@ -20,7 +20,7 @@ export const STORAGE_KEY = "blizko.a11y.v1";
 export const TEXT_SCALE_STEPS = [100, 110, 120, 130, 150, 175, 200] as const;
 export const MIN_TEXT_SCALE = 100;
 export const MAX_TEXT_SCALE = 200;
-export const LOW_VISION_DEFAULT_SCALE = 125;
+export const LOW_VISION_DEFAULT_SCALE = 130;
 
 export const DEFAULT_PREFERENCES: AccessibilityPreferences = {
   theme: "light",

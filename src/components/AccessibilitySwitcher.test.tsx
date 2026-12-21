@@ -65,11 +65,9 @@ describe("AccessibilitySwitcher", () => {
     fireEvent.click(screen.getByRole("switch", { name: /Тёмная тема/ }));
     fireEvent.click(screen.getByRole("switch", { name: /Режим для слабовидящих/ }));
     expect(document.documentElement.dataset.lowVision).toBe("true");
-    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("1.25");
-    expect(screen.getByText("125%")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Увеличить размер текста" }));
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("1.3");
     expect(screen.getByText("130%")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Увеличить размер текста" }));
     expect(screen.getByText("150%")).toBeInTheDocument();
     expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("1.5");
