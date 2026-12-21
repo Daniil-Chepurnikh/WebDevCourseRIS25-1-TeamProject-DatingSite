@@ -9,7 +9,8 @@ import {
 } from "../a11y/preferences";
 
 export function AccessibilitySwitcher() {
-  const { preferences, setContrast, setLowVision, setTextScale, resetModes } = useAccessibility();
+  const { preferences, setContrast, setColorblind, setLowVision, setTextScale, resetModes } =
+    useAccessibility();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -130,6 +131,23 @@ export function AccessibilitySwitcher() {
                 checked={preferences.contrast}
                 aria-checked={preferences.contrast}
                 onChange={(event) => setContrast(event.target.checked)}
+              />
+            </label>
+          </fieldset>
+
+          <fieldset className="a11y-group">
+            <legend>Восприятие цвета</legend>
+            <label className="a11y-option">
+              <span className="a11y-option-text">
+                <strong>Режим для дальтоников</strong>
+                <span className="small muted">Сине-оранжевая палитра и текстовые подсказки</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={preferences.colorblind}
+                aria-checked={preferences.colorblind}
+                onChange={(event) => setColorblind(event.target.checked)}
               />
             </label>
           </fieldset>

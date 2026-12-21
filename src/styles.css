@@ -38,6 +38,7 @@
   --avatar-5: #e8d5c4;
   --avatar-ink: #2d2227;
   --avatar-ghost-opacity: 0.35;
+  --chip-border: transparent;
   --logo-heart-1: #ec8297;
   --logo-heart-2: #a8475b;
   --logo-heart-3: #7a293c;
@@ -62,6 +63,63 @@
   --text-scale: 1;
   --r-s: 8px; /* inputs, chips, small buttons */
   --r-m: 14px; /* panels and cards */
+}
+
+/* Colorblind-friendly palette (Okabe-Ito: blue / sky blue / vermillion / yellow).
+   No state is conveyed by colour alone: statuses gain text labels and weight cues. */
+:root[data-colorblind="true"] {
+  color-scheme: light;
+  --bg: #fdf8f9;
+  --surface: #ffffff;
+  --ink: #2d2227;
+  --ink-strong: #16242f;
+  --muted: #5b6b78;
+  --line: #6f8799;
+  --control-line: #5b6b78;
+  --field-line: #6f8799;
+  --field-bg: #ffffff;
+  --tint: #e3f0fa;
+  --accent: #0b63a8;
+  --accent-hover: #084b80;
+  --accent-text: #0b5a9a;
+  --accent-soft: #e3f0fa;
+  --accent-soft-text: #084f87;
+  --on-accent: #ffffff;
+  --gold: #f0e442;
+  --on-gold: #1a1a1a;
+  --danger: #a33f00;
+  --danger-text: #a33f00;
+  --success: #56b4e9;
+  --focus: #08243d;
+  --overlay: #1f2d3a;
+  --overlay-ink: #ffffff;
+  --overlay-muted: #d7e3ec;
+  --tag-bg: #243746;
+  --tag-ink: #ffffff;
+  --step-num: #5b6b78;
+  --shadow: rgba(11, 59, 96, 0.18);
+  --logo-shadow: rgba(11, 99, 168, 0.24);
+  --avatar-1: #cfe3f2;
+  --avatar-2: #dbe7ef;
+  --avatar-3: #c3d9ea;
+  --avatar-4: #e2edf5;
+  --avatar-5: #b9d3e6;
+  --avatar-ink: #1a2a36;
+  --avatar-ghost-opacity: 0.45;
+  --chip-border: #8a7300;
+  --logo-heart-1: #4aa3d8;
+  --logo-heart-2: #0b63a8;
+  --logo-heart-3: #063b66;
+  --logo-light: #d6ecff;
+  --logo-glow-1: #2f8bc7;
+  --logo-glow-2: #f0e442;
+  --logo-shine: #ffffff;
+  --logo-sparkle: #e69f00;
+  --logo-mini: #56b4e9;
+  --campfire-wash-1: rgba(86, 180, 233, 0.16);
+  --campfire-wash-2: rgba(11, 99, 168, 0.08);
+  --campfire-selected: #0b63a8;
+  --campfire-selected-shadow: rgba(11, 99, 168, 0.25);
 }
 
 /* High contrast mode: maximum legibility, solid borders, no decorative shadows. */
@@ -104,6 +162,7 @@
   --avatar-5: #c0c0c0;
   --avatar-ink: #000000;
   --avatar-ghost-opacity: 0.55;
+  --chip-border: #000000;
   --logo-heart-1: #000000;
   --logo-heart-2: #000000;
   --logo-heart-3: #000000;
@@ -1168,13 +1227,24 @@ fieldset.segmented {
   font-size: 0.8125rem;
   font-weight: 700;
 }
+.online-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  vertical-align: middle;
+  white-space: nowrap;
+}
 .online {
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-left: 8px;
   border-radius: 50%;
   background: var(--success);
+  box-shadow: 0 0 0 1px var(--overlay-ink);
 }
 .actions {
   display: flex;
@@ -2070,4 +2140,14 @@ input[type="radio"] {
 }
 :root[data-low-vision="true"] .nav-link {
   gap: 14px;
+}
+
+/* Colorblind mode: non-colour cues for states and active navigation. */
+:root[data-colorblind="true"] .nav-link.active,
+:root[data-colorblind="true"] .segmented button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:root[data-colorblind="true"] .campfire-seat.selected-fire {
+  border-width: 2px;
 }
