@@ -57,6 +57,65 @@ export function Campfire() {
       </header>
 
       {matchedPeople.length < 2 ? (
+        <div className="campfire-container">
+          <div className="panel campfire-scene" style={{ "--stage-h": "520px" } as CSSProperties}>
+            <div className="campfire-orbit">
+              <div className="campfire-center" role="img" aria-label="Потушенный костёр">
+                <svg
+                  className="campfire-svg"
+                  viewBox="0 0 220 200"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  role="img"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <radialGradient id="cf-ground-dim" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#6b5a60" stopOpacity="0.15" />
+                      <stop offset="100%" stopColor="#6b5a60" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="110" cy="158" rx="88" ry="26" fill="url(#cf-ground-dim)" />
+                  <ellipse cx="64" cy="146" rx="12" ry="7" fill="#504642" />
+                  <ellipse cx="86" cy="142" rx="10" ry="6" fill="#5f544f" />
+                  <ellipse cx="134" cy="142" rx="11" ry="6.5" fill="#574d48" />
+                  <ellipse cx="156" cy="147" rx="12" ry="7" fill="#463d39" />
+                  <ellipse cx="50" cy="162" rx="13" ry="7.5" fill="#635751" />
+                  <ellipse cx="74" cy="169" rx="12" ry="7" fill="#4f4540" />
+                  <ellipse cx="104" cy="172" rx="13" ry="6.5" fill="#6e615b" />
+                  <ellipse cx="136" cy="170" rx="12" ry="7" fill="#524843" />
+                  <ellipse cx="166" cy="163" rx="13" ry="7.5" fill="#5c514c" />
+                  <ellipse cx="110" cy="148" rx="34" ry="11" fill="#3a302c" opacity="0.8" />
+                  <circle cx="96" cy="150" r="3" fill="#2d2227" opacity="0.9" />
+                  <circle cx="112" cy="152" r="3.5" fill="#251c20" opacity="0.9" />
+                  <circle cx="124" cy="149" r="2.5" fill="#32282c" opacity="0.8" />
+                  <g opacity="0.4" stroke="#9a878d" strokeWidth="2" strokeLinecap="round" fill="none">
+                    <path d="M104 134 C100 122 112 114 106 100 C102 90 110 82 105 70" />
+                    <path d="M116 136 C122 124 110 116 118 102 C122 92 114 84 120 72" />
+                  </g>
+                  <g className="cf-logs">
+                    <rect x="54" y="138" width="112" height="15" rx="7" transform="rotate(14 110 145)" fill="#3e2a20" />
+                    <ellipse cx="163" cy="158" rx="6" ry="7.5" transform="rotate(14 163 158)" fill="#523a2c" />
+                    <rect x="54" y="140" width="112" height="15" rx="7" transform="rotate(-14 110 147)" fill="#34231b" />
+                    <ellipse cx="57" cy="160" rx="6" ry="7.5" transform="rotate(-14 57 160)" fill="#422e23" />
+                    <rect x="86" y="150" width="48" height="12" rx="6" fill="#281a13" />
+                  </g>
+                </svg>
+                <div className="campfire-caption" style={{ marginTop: "12px" }}>
+                  <h2 className="h-small">У костра пока тихо</h2>
+                  <p className="muted small" style={{ marginBottom: "16px" }}>
+                    Здесь собираются только взаимные симпатии. Нужны хотя бы 2 совпадения, чтобы разжечь огонь.
+                  </p>
+                  <Link to="/app" className="btn btn-primary">
+                    Смотреть анкеты
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+      {matchedPeople.length < 2 ? (
         <div className="panel empty">
           <h2>У костра пока тихо</h2>
           <p className="muted">
