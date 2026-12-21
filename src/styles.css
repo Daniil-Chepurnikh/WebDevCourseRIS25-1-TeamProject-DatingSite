@@ -22,6 +22,8 @@
   --danger: #a3262f;
   --danger-text: #a3262f;
   --success: #7bd389;
+  --online-indicator: #2d7a3a;
+  --online-indicator-border: #ffffff;
   --focus: #2d2227;
   --overlay: #2d2227;
   --overlay-ink: #ffffff;
@@ -90,6 +92,8 @@
   --danger: #a33f00;
   --danger-text: #a33f00;
   --success: #56b4e9;
+  --online-indicator: #0b63a8;
+  --online-indicator-border: #ffffff;
   --focus: #08243d;
   --overlay: #1f2d3a;
   --overlay-ink: #ffffff;
@@ -146,6 +150,8 @@
   --danger: #ff9aa2;
   --danger-text: #ff9aa2;
   --success: #7bd389;
+  --online-indicator: #8ee59a;
+  --online-indicator-border: #211a1e;
   --focus: #ffb3c1;
   --overlay: #0f0b0d;
   --overlay-ink: #ffffff;
@@ -202,6 +208,8 @@
   --danger: #ffb27a;
   --danger-text: #ffb27a;
   --success: #56b4e9;
+  --online-indicator: #8fd0f5;
+  --online-indicator-border: #18212a;
   --focus: #7cc6f0;
   --overlay: #0b1015;
   --overlay-ink: #ffffff;
@@ -258,6 +266,8 @@
   --danger: #8a1212;
   --danger-text: #8a1212;
   --success: #ffffff;
+  --online-indicator: #000000;
+  --online-indicator-border: #ffffff;
   --focus: #000000;
   --overlay: #000000;
   --overlay-ink: #ffffff;
@@ -316,6 +326,8 @@
   --danger: #ffb3b3;
   --danger-text: #ffb3b3;
   --success: #ffffff;
+  --online-indicator: #ffffff;
+  --online-indicator-border: #000000;
   --focus: #ffffff;
   --overlay: #000000;
   --overlay-ink: #ffffff;
@@ -1413,8 +1425,8 @@ fieldset.segmented {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 0 1px var(--overlay-ink);
+  background: var(--online-indicator);
+  box-shadow: 0 0 0 1px var(--online-indicator-border);
 }
 .actions {
   display: flex;
