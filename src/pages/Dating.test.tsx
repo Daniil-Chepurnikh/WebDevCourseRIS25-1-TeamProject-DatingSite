@@ -582,7 +582,9 @@ describe("Dating", () => {
     const arrowBtn = screen.getByRole("button", { name: /Стрела Купидона$/ });
     for (let i = 0; i < 5; i++) {
       fireEvent.click(arrowBtn);
-      expect(screen.getByLabelText(/Стрела Купидона — одно короткое сообщение/)).toBeInTheDocument();
+      expect(
+        screen.getByLabelText(/Стрела Купидона — одно короткое сообщение/),
+      ).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
       expect(screen.queryByLabelText(/Стрела Купидона — одно короткое сообщение/)).toBeNull();
     }

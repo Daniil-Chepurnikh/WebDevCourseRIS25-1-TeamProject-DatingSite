@@ -528,14 +528,24 @@ export function Dating() {
           )}
 
           <div className="actions">
-            <button type="button" className="act" onClick={() => void react(false)} disabled={reactingCardId === card.id}>
+            <button
+              type="button"
+              className="act"
+              onClick={() => void react(false)}
+              disabled={reactingCardId === card.id}
+            >
               <span className="round">
                 <Icon name="close" size={24} />
               </span>
               Пропустить
             </button>
             {canSend && (
-              <button type="button" className="act" onClick={openArrow} disabled={reactingCardId === card.id}>
+              <button
+                type="button"
+                className="act"
+                onClick={openArrow}
+                disabled={reactingCardId === card.id}
+              >
                 <span className="round">
                   <Icon name="star" size={24} />
                 </span>
@@ -545,7 +555,12 @@ export function Dating() {
             {sent.includes(card.id) && (
               <p className="small muted">Стрела отправлена, ждём ответа</p>
             )}
-            <button type="button" className="act primary" onClick={() => void react(true)} disabled={reactingCardId === card.id}>
+            <button
+              type="button"
+              className="act primary"
+              onClick={() => void react(true)}
+              disabled={reactingCardId === card.id}
+            >
               <span className="round">
                 <Icon name="heart" size={24} />
               </span>

@@ -241,7 +241,12 @@ export function Messages() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-              <button type="submit" className="btn" aria-label="Отправить" disabled={sendingMessage}>
+              <button
+                type="submit"
+                className="btn"
+                aria-label="Отправить"
+                disabled={sendingMessage}
+              >
                 <Icon name="send" />
               </button>
             </form>
