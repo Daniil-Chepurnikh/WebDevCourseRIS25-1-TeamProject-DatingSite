@@ -48,7 +48,13 @@ const defaultFilters: Filters = {
   interest: "",
   goal: "",
 };
-const palette = ["#f2c9d2", "#e3d3ee", "#f6dcc4", "#cfe3dc", "#e8d5c4"];
+const palette = [
+  "var(--avatar-1)",
+  "var(--avatar-2)",
+  "var(--avatar-3)",
+  "var(--avatar-4)",
+  "var(--avatar-5)",
+];
 const goalLabels: Record<string, string> = {
   relationships: "Серьёзные отношения",
   friends: "Дружба",
@@ -470,7 +476,12 @@ export function Dating() {
             <div className="profile-info">
               <h2>
                 {card.name}, {card.age}
-                {card.online && <span className="online" role="img" aria-label="Сейчас онлайн" />}
+                {card.online && (
+                  <span className="online-badge">
+                    <span className="online" aria-hidden="true" />
+                    Онлайн
+                  </span>
+                )}
               </h2>
               <p className="small">
                 {card.city}

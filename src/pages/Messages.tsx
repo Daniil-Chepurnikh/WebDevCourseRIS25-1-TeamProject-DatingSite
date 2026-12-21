@@ -18,7 +18,7 @@ function timeOf(iso: string): string {
 }
 
 function avatarFor(name: string, photo: string | null) {
-  return { name, color: "#e3d3ee", photo: photo ?? undefined };
+  return { name, color: "var(--avatar-2)", photo: photo ?? undefined };
 }
 
 export function Messages() {

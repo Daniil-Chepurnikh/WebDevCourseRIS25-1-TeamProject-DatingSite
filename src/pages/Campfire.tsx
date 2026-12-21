@@ -336,7 +336,11 @@ export function Campfire() {
                 }}
               >
                 {selectedPeople.map((p) => (
-                  <div key={p.id} className="panel" style={{ background: "#fff", margin: 0 }}>
+                  <div
+                    key={p.id}
+                    className="panel"
+                    style={{ background: "var(--surface)", margin: 0 }}
+                  >
                     <div
                       style={{
                         display: "flex",
