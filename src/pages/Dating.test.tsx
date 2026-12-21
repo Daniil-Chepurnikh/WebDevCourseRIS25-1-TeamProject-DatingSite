@@ -509,4 +509,86 @@ describe("Dating", () => {
 
     expect(await screen.findByText("Лента недоступна")).toBeInTheDocument();
   });
+
+  /* ---------- нагрузка / устойчивость ---------- */
+
+  it("does not double-post a like on two rapid clicks", async () => {
+    const fetchMock = stubDatingApi({
+      items: [item(), item({ id: 12, name: "Ольга", age: 31 })],
+    });
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /Юлия, 26/ });
+
+    const likeBtn = screen.getByRole("button", { name: /Нравится/ });
+    fireEvent.click(likeBtn);
+    fireEvent.click(likeBtn);
+
+    await waitFor(() => screen.findByText("Вам понравилась Юлия"));
+    expect(postCalls(fetchMock, "/likes")).toBe(1);
+    const likeIndex = fetchMock.mock.calls.findIndex(
+      ([input, init]) =>
+        String(input).includes("/likes") && (init as RequestInit)?.method === "POST",
+    );
+    expect(likeIndex).toBeGreaterThanOrEqual(0);
+    expect(bodyOf(fetchMock, likeIndex)).toEqual({ to_user_id: 11, is_like: true });
+  });
+
+  it("does not double-post a dislike on two rapid clicks", async () => {
+    const fetchMock = stubDatingApi();
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /Юлия, 26/ });
+
+    const skipBtn = screen.getByRole("button", { name: /Пропустить/ });
+    fireEvent.click(skipBtn);
+    fireEvent.click(skipBtn);
+
+    await waitFor(() => screen.findByText("Анкета пропущена"));
+    expect(postCalls(fetchMock, "/likes")).toBe(1);
+    const likeIndex = fetchMock.mock.calls.findIndex(
+      ([input, init]) =>
+        String(input).includes("/likes") && (init as RequestInit)?.method === "POST",
+    );
+    expect(likeIndex).toBeGreaterThanOrEqual(0);
+    expect(bodyOf(fetchMock, likeIndex)).toEqual({ to_user_id: 11, is_like: false });
+  });
+
+  it("does not double-send a Cupid arrow on rapid send clicks", async () => {
+    const fetchMock = stubDatingApi();
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /Юлия, 26/ });
+
+    fireEvent.click(screen.getByRole("button", { name: /Стрела Купидона$/ }));
+    const textarea = screen.getByLabelText(/Стрела Купидона — одно короткое сообщение/);
+    fireEvent.change(textarea, { target: { value: "Привет" } });
+
+    const sendBtn = screen.getByRole("button", { name: "Отправить стрелу" });
+    fireEvent.click(sendBtn);
+    fireEvent.click(sendBtn);
+
+    expect(await screen.findByText("Стрела отправлена Юлия. Осталось 1 из 3"));
+    expect(postCalls(fetchMock, "/cupid")).toBe(1);
+    const arrowIndex = fetchMock.mock.calls.findIndex(
+      ([input, init]) =>
+        String(input).includes("/cupid") && (init as RequestInit)?.method === "POST",
+    );
+    expect(bodyOf(fetchMock, arrowIndex)).toEqual({ to_user_id: 11, body: "Привет" });
+  });
+
+  it("opens and closes the arrow form repeatedly without sending any request", async () => {
+    const fetchMock = stubDatingApi();
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /Юлия, 26/ });
+
+    const arrowBtn = screen.getByRole("button", { name: /Стрела Купидона$/ });
+    for (let i = 0; i < 5; i++) {
+      fireEvent.click(arrowBtn);
+      expect(screen.getByLabelText(/Стрела Купидона — одно короткое сообщение/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+      expect(screen.queryByLabelText(/Стрела Купидона — одно короткое сообщение/)).toBeNull();
+    }
+
+    expect(postCalls(fetchMock, "/cupid")).toBe(0);
+    // button still available after all the toggling
+    expect(screen.getByRole("button", { name: /Стрела Купидона$/ })).toBeInTheDocument();
+  });
 });

@@ -31,6 +31,7 @@ export function Messages() {
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
+  const [sendingMessage, setSendingMessage] = useState(false);
 
   const load = useCallback(async () => {
     const [profile, list, cupid] = await Promise.all([
@@ -98,7 +99,8 @@ export function Messages() {
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const body = text.trim();
-    if (!body || activeId === null) return;
+    if (!body || activeId === null || sendingMessage) return;
+    setSendingMessage(true);
     try {
       const message = await post<ChatMessage>(`/matches/${activeId}/messages`, { body });
       setByMatch((current) => ({
@@ -124,6 +126,8 @@ export function Messages() {
       setText("");
     } catch (error) {
       setStatus(apiMessage(error));
+    } finally {
+      setSendingMessage(false);
     }
   }
 
@@ -237,7 +241,7 @@ export function Messages() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-              <button type="submit" className="btn" aria-label="Отправить">
+              <button type="submit" className="btn" aria-label="Отправить" disabled={sendingMessage}>
                 <Icon name="send" />
               </button>
             </form>

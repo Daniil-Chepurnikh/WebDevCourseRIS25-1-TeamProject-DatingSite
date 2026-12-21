@@ -197,6 +197,8 @@ export function Dating() {
   const [note, setNote] = useState("");
   const [arrowOpen, setArrowOpen] = useState(false);
   const [arrowText, setArrowText] = useState("");
+  const [reactingCardId, setReactingCardId] = useState<number | null>(null);
+  const [sendingArrow, setSendingArrow] = useState(false);
 
   async function load(filters: Filters, append = false) {
     const cursor = append ? nextCursor : null;
@@ -299,14 +301,17 @@ export function Dating() {
   }
 
   async function react(isLike: boolean) {
-    if (!card) return;
+    if (!card || reactingCardId === card.id) return;
     const name = card.name;
+    setReactingCardId(card.id);
     try {
       await post("/likes", { to_user_id: card.id, is_like: isLike });
       setCards((current) => current.filter((candidate) => candidate.id !== card.id));
       setNote(isLike ? `Вам понравилась ${name}` : "Анкета пропущена");
     } catch (error) {
       setNote(apiMessage(error));
+    } finally {
+      setReactingCardId(null);
     }
   }
 
@@ -318,9 +323,10 @@ export function Dating() {
 
   async function sendArrow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!card) return;
+    if (!card || sendingArrow) return;
     const body = arrowText.trim();
     if (!body) return;
+    setSendingArrow(true);
     try {
       const result = await post<ArrowResult>("/cupid", { to_user_id: card.id, body });
       setRemaining(result.remaining);
@@ -330,6 +336,8 @@ export function Dating() {
       setNote(`Стрела отправлена ${card.name}. Осталось ${result.remaining} из 3`);
     } catch (error) {
       setNote(apiMessage(error));
+    } finally {
+      setSendingArrow(false);
     }
   }
 
@@ -512,7 +520,7 @@ export function Dating() {
                 <button type="button" className="btn btn-light" onClick={() => setArrowOpen(false)}>
                   Отмена
                 </button>
-                <button type="submit" className="btn" disabled={!arrowText.trim()}>
+                <button type="submit" className="btn" disabled={sendingArrow || !arrowText.trim()}>
                   Отправить стрелу
                 </button>
               </div>
@@ -520,14 +528,14 @@ export function Dating() {
           )}
 
           <div className="actions">
-            <button type="button" className="act" onClick={() => void react(false)}>
+            <button type="button" className="act" onClick={() => void react(false)} disabled={reactingCardId === card.id}>
               <span className="round">
                 <Icon name="close" size={24} />
               </span>
               Пропустить
             </button>
             {canSend && (
-              <button type="button" className="act" onClick={openArrow}>
+              <button type="button" className="act" onClick={openArrow} disabled={reactingCardId === card.id}>
                 <span className="round">
                   <Icon name="star" size={24} />
                 </span>
@@ -537,7 +545,7 @@ export function Dating() {
             {sent.includes(card.id) && (
               <p className="small muted">Стрела отправлена, ждём ответа</p>
             )}
-            <button type="button" className="act primary" onClick={() => void react(true)}>
+            <button type="button" className="act primary" onClick={() => void react(true)} disabled={reactingCardId === card.id}>
               <span className="round">
                 <Icon name="heart" size={24} />
               </span>

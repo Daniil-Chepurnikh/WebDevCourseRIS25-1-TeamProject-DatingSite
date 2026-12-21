@@ -385,4 +385,56 @@ describe("Messages", () => {
     expect(await screen.findByText("Привет! У нас совпали интересы")).toBeInTheDocument();
     expect(dialogButton("Юлия")).toHaveAttribute("aria-current", "true");
   });
+
+  /* ---------- нагрузка / устойчивость ---------- */
+
+  it("does not double-send a message on two rapid send clicks", async () => {
+    const fetchMock = stubMessagesApi();
+    renderMessages();
+    await screen.findByText("Привет! У нас совпали интересы");
+
+    const composer = screen.getByLabelText("Сообщение");
+    fireEvent.change(composer, { target: { value: "  Быстрое сообщение  " } });
+
+    const sendBtn = screen.getByRole("button", { name: "Отправить" });
+    fireEvent.click(sendBtn);
+    fireEvent.click(sendBtn);
+
+    await waitFor(() => screen.findAllByText(/Быстрое сообщение/));
+    expect(await screen.findAllByText(/Быстрое сообщение/)).toHaveLength(2);
+    const sendCalls = fetchMock.mock.calls.filter(
+      ([input, init]) =>
+        String(input).includes("/messages") && (init as RequestInit)?.method === "POST",
+    );
+    expect(sendCalls).toHaveLength(1);
+    const sendIndex = fetchMock.mock.calls.findIndex(
+      ([input, init]) =>
+        String(input).includes("/matches/101/messages") && (init as RequestInit)?.method === "POST",
+    );
+    expect(sendIndex).toBeGreaterThanOrEqual(0);
+    expect(bodyOf(fetchMock, sendIndex)).toEqual({ body: "Быстрое сообщение" });
+    expect(composer).toHaveValue("");
+  });
+
+  it("switches active dialog rapidly several times without losing state", async () => {
+    stubMessagesApi();
+    renderMessages();
+    await screen.findByText("Привет! У нас совпали интересы");
+
+    fireEvent.click(dialogButton("Олег"));
+    expect(await screen.findByText("Тогда договорились"));
+    expect(dialogButton("Олег")).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(dialogButton("Юлия"));
+    expect(await screen.findByText("Привет! У нас совпали интересы"));
+    expect(dialogButton("Юлия")).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(dialogButton("Олег"));
+    expect(await screen.findByText("Тогда договорились"));
+    expect(dialogButton("Олег")).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(dialogButton("Юлия"));
+    expect(await screen.findByText("Привет! У нас совпали интересы"));
+    expect(dialogButton("Юлия")).toHaveAttribute("aria-current", "true");
+  });
 });
