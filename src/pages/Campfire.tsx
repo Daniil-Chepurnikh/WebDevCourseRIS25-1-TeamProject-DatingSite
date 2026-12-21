@@ -89,22 +89,59 @@ export function Campfire() {
                   <circle cx="96" cy="150" r="3" fill="#2d2227" opacity="0.9" />
                   <circle cx="112" cy="152" r="3.5" fill="#251c20" opacity="0.9" />
                   <circle cx="124" cy="149" r="2.5" fill="#32282c" opacity="0.8" />
-                  <g opacity="0.4" stroke="#9a878d" strokeWidth="2" strokeLinecap="round" fill="none">
+                  <g
+                    opacity="0.4"
+                    stroke="#9a878d"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    fill="none"
+                  >
                     <path d="M104 134 C100 122 112 114 106 100 C102 90 110 82 105 70" />
                     <path d="M116 136 C122 124 110 116 118 102 C122 92 114 84 120 72" />
                   </g>
                   <g className="cf-logs">
-                    <rect x="54" y="138" width="112" height="15" rx="7" transform="rotate(14 110 145)" fill="#3e2a20" />
-                    <ellipse cx="163" cy="158" rx="6" ry="7.5" transform="rotate(14 163 158)" fill="#523a2c" />
-                    <rect x="54" y="140" width="112" height="15" rx="7" transform="rotate(-14 110 147)" fill="#34231b" />
-                    <ellipse cx="57" cy="160" rx="6" ry="7.5" transform="rotate(-14 57 160)" fill="#422e23" />
+                    <rect
+                      x="54"
+                      y="138"
+                      width="112"
+                      height="15"
+                      rx="7"
+                      transform="rotate(14 110 145)"
+                      fill="#3e2a20"
+                    />
+                    <ellipse
+                      cx="163"
+                      cy="158"
+                      rx="6"
+                      ry="7.5"
+                      transform="rotate(14 163 158)"
+                      fill="#523a2c"
+                    />
+                    <rect
+                      x="54"
+                      y="140"
+                      width="112"
+                      height="15"
+                      rx="7"
+                      transform="rotate(-14 110 147)"
+                      fill="#34231b"
+                    />
+                    <ellipse
+                      cx="57"
+                      cy="160"
+                      rx="6"
+                      ry="7.5"
+                      transform="rotate(-14 57 160)"
+                      fill="#422e23"
+                    />
                     <rect x="86" y="150" width="48" height="12" rx="6" fill="#281a13" />
                   </g>
                 </svg>
                 <div className="campfire-caption" style={{ marginTop: "12px" }}>
                   <h2 className="h-small">У костра пока тихо</h2>
                   <p className="muted small" style={{ marginBottom: "16px" }}>
-                    Здесь собираются только взаимные симпатии. Нужны хотя бы 2 совпадения, чтобы разжечь огонь.
+                    Здесь собираются только взаимные симпатии. Нужны хотя бы 2 совпадения, чтобы
+                    разжечь огонь.
                   </p>
                   <Link to="/app" className="btn btn-primary">
                     Смотреть анкеты
@@ -113,18 +150,6 @@ export function Campfire() {
               </div>
             </div>
           </div>
-        </div>
-      ) : (
-      {matchedPeople.length < 2 ? (
-        <div className="panel empty">
-          <h2>У костра пока тихо</h2>
-          <p className="muted">
-            Здесь собираются только взаимные симпатии. Поставьте лайки в разделе «Знакомства», чтобы
-            здесь появились собеседники.
-          </p>
-          <Link to="/app" className="btn">
-            Перейти к знакомствам
-          </Link>
         </div>
       ) : (
         <div className="campfire-container">
