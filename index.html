@@ -36,8 +36,10 @@
           var MIN_SCALE = 100;
           var MAX_SCALE = 200;
 
-          var scale = Number(prefs.textScale);
-          if (!Number.isFinite(scale)) scale = MIN_SCALE;
+          var scale = prefs.textScale;
+          if (typeof scale !== "number" || !Number.isFinite(scale)) {
+            scale = MIN_SCALE;
+          }
           scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 
           // Находим ближайшую ступень.
