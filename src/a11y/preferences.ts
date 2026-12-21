@@ -118,8 +118,7 @@ export function activeModeCount(preferences: AccessibilityPreferences): number {
   return [
     preferences.contrast,
     preferences.colorblind,
-    preferences.lowVision,
-    preferences.textScale > MIN_TEXT_SCALE,
+    preferences.lowVision || preferences.textScale > MIN_TEXT_SCALE,
   ].filter(Boolean).length;
 }
 

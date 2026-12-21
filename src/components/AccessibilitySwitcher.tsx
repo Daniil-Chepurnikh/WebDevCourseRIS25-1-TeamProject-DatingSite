@@ -1,10 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { useAccessibility } from "../a11y/AccessibilityProvider";
-import { activeModeCount } from "../a11y/preferences";
+import {
+  MAX_TEXT_SCALE,
+  MIN_TEXT_SCALE,
+  activeModeCount,
+  nextTextScale,
+} from "../a11y/preferences";
 
 export function AccessibilitySwitcher() {
-  const { preferences, setContrast } = useAccessibility();
+  const { preferences, setContrast, setLowVision, setTextScale, resetModes } = useAccessibility();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -128,6 +133,62 @@ export function AccessibilitySwitcher() {
               />
             </label>
           </fieldset>
+
+          <fieldset className="a11y-group">
+            <legend>Зрение</legend>
+            <label className="a11y-option">
+              <span className="a11y-option-text">
+                <strong>Режим для слабовидящих</strong>
+                <span className="small muted">Крупнее элементы, спокойнее строки</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={preferences.lowVision}
+                aria-checked={preferences.lowVision}
+                onChange={(event) => setLowVision(event.target.checked)}
+              />
+            </label>
+            <fieldset className="a11y-size">
+              <legend className="sr-only">Размер текста</legend>
+              <span className="a11y-option-text">
+                <strong>Размер текста</strong>
+                <span className="small muted">От 100 до 200%</span>
+              </span>
+              <span className="a11y-stepper">
+                <button
+                  type="button"
+                  className="a11y-step"
+                  aria-label="Уменьшить размер текста"
+                  disabled={preferences.textScale <= MIN_TEXT_SCALE}
+                  onClick={() => setTextScale(nextTextScale(preferences.textScale, -1))}
+                >
+                  A−
+                </button>
+                <span className="a11y-size-value" aria-live="polite">
+                  {preferences.textScale}%
+                </span>
+                <button
+                  type="button"
+                  className="a11y-step"
+                  aria-label="Увеличить размер текста"
+                  disabled={preferences.textScale >= MAX_TEXT_SCALE}
+                  onClick={() => setTextScale(nextTextScale(preferences.textScale, 1))}
+                >
+                  A+
+                </button>
+              </span>
+            </fieldset>
+          </fieldset>
+
+          <button
+            type="button"
+            className="btn btn-light a11y-reset"
+            disabled={activeCount === 0}
+            onClick={resetModes}
+          >
+            Сбросить режимы
+          </button>
         </div>
       )}
     </div>

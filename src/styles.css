@@ -121,6 +121,16 @@
   --focus-width: 4px;
 }
 
+/* Low vision mode: larger controls, calmer rhythm, stronger focus. */
+:root[data-low-vision="true"] {
+  --control-min: 50px;
+  --focus-width: 4px;
+  --line-height-body: 1.6;
+  --switch-w: 60px;
+  --switch-h: 34px;
+  --switch-knob: 24px;
+}
+
 html {
   font-size: calc(100% * var(--text-scale, 1));
   -webkit-text-size-adjust: 100%;
@@ -144,7 +154,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 32px;
+  font-size: 2rem;
   line-height: 1.15;
 }
 a {
@@ -193,7 +203,7 @@ button:disabled {
   color: var(--muted);
 }
 .small {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .block {
   display: block;
@@ -215,7 +225,7 @@ button:disabled {
   white-space: nowrap;
 }
 .h-small {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   margin-bottom: 8px;
 }
@@ -237,7 +247,7 @@ button:disabled {
   border-radius: 11px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .chips,
@@ -251,7 +261,7 @@ button:disabled {
   border-radius: var(--r-s);
   background: var(--accent-soft);
   color: var(--accent-soft-text);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -268,7 +278,7 @@ button:disabled {
   background: var(--accent);
   color: var(--on-accent);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -279,7 +289,7 @@ button:disabled {
 .btn.big {
   min-height: calc(var(--control-min) + 8px);
   padding: 0 28px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .btn-light {
   background: var(--surface);
@@ -317,7 +327,7 @@ button:disabled {
 .field-label {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 input[type="text"],
@@ -429,7 +439,7 @@ textarea {
   display: inline-flex;
   align-items: baseline;
   font-family: "Manrope", system-ui, sans-serif;
-  font-size: clamp(27px, 2.6vw, 40px);
+  font-size: clamp(1.6875rem, 2.6vw, 2.5rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -457,7 +467,7 @@ textarea {
 }
 
 .sidebar .logo-text {
-  font-size: 30px;
+  font-size: 1.875rem;
 }
 
 /* Анимация при наведении и фокусе */
@@ -593,7 +603,7 @@ textarea {
   padding-bottom: 96px;
 }
 .hero h1 {
-  font-size: clamp(40px, 6vw, 68px);
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
   line-height: 1.05;
   font-weight: 700;
 }
@@ -606,7 +616,7 @@ textarea {
 .lead {
   max-width: 480px;
   margin: 24px 0 32px;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--muted);
 }
 .stack {
@@ -647,12 +657,12 @@ textarea {
   background: var(--overlay);
   color: var(--overlay-ink);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .mini small {
   display: block;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .float {
   position: absolute;
@@ -660,7 +670,7 @@ textarea {
   border: var(--border-w) solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   max-width: 230px;
 }
@@ -681,7 +691,7 @@ textarea {
   border-block: var(--border-w) solid var(--line);
   background: var(--surface);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .trust span {
   display: inline-flex;
@@ -689,7 +699,7 @@ textarea {
   gap: 8px;
 }
 .wrap h2.center {
-  font-size: clamp(28px, 4vw, 40px);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
   margin-top: 80px;
 }
 .steps {
@@ -709,7 +719,7 @@ textarea {
   position: absolute;
   top: 20px;
   right: 24px;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--step-num);
 }
@@ -724,7 +734,7 @@ textarea {
   color: var(--accent-text);
 }
 .steps h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
   margin-bottom: 8px;
 }
 
@@ -775,7 +785,7 @@ textarea {
 .auth-title {
   max-width: 380px;
   margin-bottom: 10px;
-  font-size: clamp(28px, 3.2vw, 44px);
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
   line-height: 1.1;
   font-weight: 600;
 }
@@ -837,7 +847,7 @@ textarea {
   min-height: var(--control-min);
   color: var(--muted);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .req {
@@ -892,7 +902,7 @@ textarea {
 .auth-pager-btn {
   min-height: var(--control-min);
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .auth-pager-dots {
@@ -950,7 +960,7 @@ textarea {
   .auth-title {
     max-width: none;
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 
@@ -1012,7 +1022,7 @@ textarea {
   padding-top: 16px;
   margin-top: 16px;
   border-top: var(--border-w) solid var(--line);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .content {
   width: 100%;
@@ -1097,7 +1107,7 @@ fieldset.segmented {
   min-height: 24px;
   margin-bottom: 8px;
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -1113,7 +1123,7 @@ fieldset.segmented {
   border-radius: var(--r-s);
   background: var(--gold);
   color: var(--on-gold);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .profile-card {
@@ -1138,6 +1148,8 @@ fieldset.segmented {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-height: 100%;
+  overflow-y: auto;
   padding: 20px;
   background: var(--overlay);
   color: var(--overlay-ink);
@@ -1146,14 +1158,14 @@ fieldset.segmented {
   color: var(--overlay-muted);
 }
 .profile-info h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .tags span {
   padding: 4px 12px;
   border-radius: var(--r-s);
   background: var(--tag-bg);
   color: var(--tag-ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .online {
@@ -1178,7 +1190,7 @@ fieldset.segmented {
   border: 0;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .round {
@@ -1238,7 +1250,7 @@ fieldset.segmented {
   padding: 16px;
 }
 .tile-body h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .matches {
   display: flex;
@@ -1253,7 +1265,7 @@ fieldset.segmented {
   gap: 2px;
   min-width: 64px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1390,7 +1402,7 @@ fieldset.segmented {
   left: 50%;
   transform: translateX(-50%);
   min-height: var(--control-min);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .upload:focus-within {
   outline: var(--focus-width) solid var(--focus);
@@ -1549,12 +1561,12 @@ input[role="switch"]:checked::after {
     font-size: 0.6875rem;
   }
   .mobile-bar .a11y-panel {
-    position: fixed;
-    top: 92px;
-    right: 16px;
-    left: 16px;
-    width: auto;
-    max-height: calc(100dvh - 120px);
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    width: min(340px, calc(100vw - 32px));
+    max-height: min(70vh, calc(100dvh - 120px));
   }
   .shell {
     grid-template-columns: 1fr;
@@ -1592,7 +1604,7 @@ input[role="switch"]:checked::after {
     gap: 2px;
     min-height: 52px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .nav-link .badge {
     position: absolute;
@@ -1607,7 +1619,7 @@ input[role="switch"]:checked::after {
     padding: 0 0 72px;
   }
   h1 {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .chat-layout {
     grid-template-columns: 1fr;
@@ -1956,6 +1968,58 @@ input[role="switch"]:checked::after {
 .a11y-option-text strong {
   font-size: 0.9375rem;
 }
+.a11y-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+}
+.a11y-size-value {
+  min-width: 4.5ch;
+  text-align: center;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.a11y-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.a11y-step {
+  display: grid;
+  place-items: center;
+  width: var(--control-min);
+  height: var(--control-min);
+  padding: 0;
+  border: var(--border-w) solid var(--control-line);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.a11y-step:disabled {
+  opacity: 0.45;
+}
+.a11y-step:hover:not(:disabled) {
+  background: var(--tint);
+}
+.a11y-reset {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* Native checks follow the active accent in every mode. */
+input[type="checkbox"]:not([role="switch"]),
+input[type="radio"] {
+  accent-color: var(--accent);
+}
 
 /* High contrast mode: structural reinforcement on top of palette tokens. */
 :root[data-contrast="high"] a[href]:not(.btn):not(.logo) {
@@ -1988,4 +2052,22 @@ input[role="switch"]:checked::after {
 }
 :root[data-contrast="high"] .campfire-svg {
   filter: grayscale(1) contrast(1.8) brightness(0.55);
+}
+
+/* Low vision mode: structural reinforcement on top of larger metrics. */
+:root[data-low-vision="true"] a[href]:not(.btn):not(.logo) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+:root[data-low-vision="true"] .auth-dot {
+  width: var(--control-min);
+  height: var(--control-min);
+}
+:root[data-low-vision="true"] input[type="checkbox"]:not([role="switch"]),
+:root[data-low-vision="true"] input[type="radio"] {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+:root[data-low-vision="true"] .nav-link {
+  gap: 14px;
 }
