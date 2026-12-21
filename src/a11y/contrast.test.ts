@@ -131,7 +131,8 @@ const NON_TEXT_PAIRS: Array<[string, string]> = [
   ["control-line", "field-bg"],
   ["field-line", "field-bg"],
   ["field-line", "surface"],
-  ["success", "overlay"],
+  ["online-indicator", "surface"],
+  ["online-indicator", "bg"],
   ["accent", "surface"],
   ["accent", "bg"],
   ["step-num", "surface"],
@@ -189,6 +190,17 @@ describe("WCAG contrast across display modes", () => {
         const ratio = contrast(chipBorder, tokens.surface);
         if (ratio < 3) {
           failures.push(`chip-border (${chipBorder}) on surface: ${ratio.toFixed(2)} < 3`);
+        }
+      }
+
+      const onlineBorder = tokens["online-indicator-border"];
+      const onlineIndicator = tokens["online-indicator"];
+      if (onlineBorder && onlineIndicator) {
+        const ratio = contrast(onlineBorder, onlineIndicator);
+        if (ratio < 3) {
+          failures.push(
+            `online-indicator-border (${onlineBorder}) on online-indicator (${onlineIndicator}): ${ratio.toFixed(2)} < 3`,
+          );
         }
       }
 

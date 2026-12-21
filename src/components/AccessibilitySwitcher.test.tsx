@@ -33,7 +33,9 @@ describe("AccessibilitySwitcher", () => {
 
   it("opens a labelled dialog and exposes expanded state", () => {
     renderSwitcher();
-    const trigger = screen.getByRole("button", { name: "Режимы отображения и доступности" });
+    const trigger = screen.getByRole("button", {
+      name: "Режимы отображения и доступности",
+    });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     openPanel();
@@ -84,7 +86,9 @@ describe("AccessibilitySwitcher", () => {
 
   it("closes with Escape and returns focus to the trigger", () => {
     renderSwitcher();
-    const trigger = screen.getByRole("button", { name: "Режимы отображения и доступности" });
+    const trigger = screen.getByRole("button", {
+      name: "Режимы отображения и доступности",
+    });
     openPanel();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
@@ -92,5 +96,49 @@ describe("AccessibilitySwitcher", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+
+  it("closes when clicking outside the panel", () => {
+    renderSwitcher();
+    openPanel();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows active mode count in the summary", () => {
+    renderSwitcher();
+    const summary = screen.getByText(/Дополнительные режимы выключены|Активно режимов/);
+    expect(summary).toBeInTheDocument();
+
+    openPanel();
+    fireEvent.click(screen.getByRole("switch", { name: /Высокий контраст/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Режим для дальтоников/ }));
+
+    expect(screen.getByText(/Активно режимов: 2/)).toBeInTheDocument();
+  });
+
+  it("disables text scale buttons at boundaries", () => {
+    renderSwitcher();
+    openPanel();
+
+    const decrease = screen.getByRole("button", {
+      name: "Уменьшить размер текста",
+    });
+    const increase = screen.getByRole("button", {
+      name: "Увеличить размер текста",
+    });
+
+    expect(decrease).toBeDisabled();
+    expect(increase).not.toBeDisabled();
+
+    // Увеличиваем до максимума
+    for (let i = 0; i < 10; i++) {
+      fireEvent.click(increase);
+    }
+    expect(screen.getByText("200%")).toBeInTheDocument();
+    expect(increase).toBeDisabled();
   });
 });
