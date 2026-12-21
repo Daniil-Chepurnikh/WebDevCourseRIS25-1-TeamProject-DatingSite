@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Icon } from "../components/Icon";
+import { AccessibilitySwitcher } from "../components/AccessibilitySwitcher";
 import type { IconName } from "../components/Icon";
 import { people } from "../data";
 
@@ -18,7 +19,10 @@ export function Landing() {
   return (
     <>
       <header className="wrap top">
-        <Logo />
+        <div className="brand-stack">
+          <Logo />
+          <AccessibilitySwitcher />
+        </div>
         <nav className="top-links" aria-label="Вход и регистрация">
           <Link to="/login" className="plain">
             Войти

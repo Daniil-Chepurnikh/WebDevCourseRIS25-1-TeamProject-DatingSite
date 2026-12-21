@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Icon } from "../components/Icon";
 import { Avatar } from "../components/Avatar";
+import { AccessibilitySwitcher } from "../components/AccessibilitySwitcher";
 import { people } from "../data";
 import { ApiError, api, post } from "../api";
 import type { Reference } from "../api";
@@ -703,7 +704,10 @@ export function Auth({ mode }: AuthProps) {
   return (
     <div className="auth">
       <aside className="auth-side">
-        <Logo />
+        <div className="brand-stack">
+          <Logo />
+          <AccessibilitySwitcher />
+        </div>
         <div className="auth-side-copy">
           <div className="faces">
             {[people[1], people[2], people[3]].map((p) => (

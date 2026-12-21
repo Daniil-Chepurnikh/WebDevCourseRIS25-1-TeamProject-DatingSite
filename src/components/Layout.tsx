@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "./Logo";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
+import { AccessibilitySwitcher } from "./AccessibilitySwitcher";
 import type { IconName } from "./Icon";
 import { api, getProfileCompletion } from "../api";
 import type { Me } from "../api";
@@ -40,8 +41,15 @@ export function Layout() {
 
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label="Основное меню">
+      <header className="mobile-bar">
         <Logo />
+        <AccessibilitySwitcher />
+      </header>
+      <nav className="sidebar" aria-label="Основное меню">
+        <div className="brand-stack">
+          <Logo />
+          <AccessibilitySwitcher />
+        </div>
         <ul>
           {links.map(([to, label, icon]) => (
             <li key={to} className={to.endsWith("settings") ? "settings" : ""}>
@@ -56,7 +64,7 @@ export function Layout() {
           <Avatar
             person={{
               name: user?.name ?? "…",
-              color: "#cfe3dc",
+              color: "var(--avatar-4)",
               photo: user?.photo_url ?? undefined,
             }}
             size={40}

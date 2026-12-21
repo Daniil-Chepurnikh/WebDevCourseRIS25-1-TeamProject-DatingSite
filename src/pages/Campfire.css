@@ -4,8 +4,8 @@
   padding: 28px 20px;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(255, 166, 77, 0.16) 0%,
-    rgba(168, 71, 91, 0.08) 42%,
+    var(--campfire-wash-1) 0%,
+    var(--campfire-wash-2) 42%,
     transparent 72%
   );
 }
@@ -72,6 +72,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  border-width: var(--border-w);
+  border-color: var(--line);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -94,14 +96,15 @@
 
 .campfire-seat:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(168, 71, 91, 0.14);
+  box-shadow: 0 10px 24px var(--shadow);
 }
 
 .campfire-seat.selected-fire {
-  border: 2px solid #e06d2c;
+  border: var(--border-w) solid var(--campfire-selected);
+  background: var(--accent-soft);
   box-shadow:
-    0 0 0 3px rgba(242, 166, 90, 0.25),
-    0 8px 22px rgba(224, 109, 44, 0.2);
+    0 0 0 3px var(--campfire-selected-shadow),
+    0 8px 22px var(--campfire-selected-shadow);
 }
 
 .campfire-seat-head {

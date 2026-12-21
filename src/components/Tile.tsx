@@ -13,7 +13,11 @@ export function Tile({ person, children }: TileProps) {
       {person.photo ? (
         <img className="tile-photo" src={person.photo} alt="" />
       ) : (
-        <div className="tile-photo" style={{ background: person.color }} aria-hidden="true">
+        <div
+          className="tile-photo placeholder"
+          style={{ background: person.color }}
+          aria-hidden="true"
+        >
           {person.name[0] ?? ""}
         </div>
       )}
