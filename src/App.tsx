@@ -8,6 +8,7 @@ import { Messages } from "./pages/Messages";
 import { Profile } from "./pages/Profile";
 import { Settings } from "./pages/Settings";
 import { Campfire } from "./pages/Campfire";
+import { BlindDate } from "./pages/BlindDate";
 
 export function App() {
   return (
@@ -21,6 +22,7 @@ export function App() {
         <Route path="messages" element={<Messages />} />
         <Route path="profile" element={<Profile />} />
         <Route path="campfire" element={<Campfire />} />
+        <Route path="blind-date" element={<BlindDate />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

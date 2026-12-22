@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
-import { api, apiMessage, post } from "../api";
+import { useAppOutletContext } from "../components/Layout";
+import { api, apiMessage, markMessagesRead, post } from "../api";
 import type {
   ArrowResponse,
   ArrowView,
@@ -23,16 +24,18 @@ function avatarFor(name: string, photo: string | null) {
 
 export function Messages() {
   const [params, setParams] = useSearchParams();
+  const { refreshUnread } = useAppOutletContext();
   const [me, setMe] = useState<Me | null>(null);
   const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [byMatch, setByMatch] = useState<Record<number, ChatMessage[]>>({});
   const [incoming, setIncoming] = useState<ArrowView[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const activeIdRef = useRef<number | null>(null);
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<number | null> => {
     const [profile, list, cupid] = await Promise.all([
       api<Me>("/me"),
       api<MatchListItem[]>("/matches"),
@@ -47,28 +50,78 @@ export function Messages() {
     const map: Record<number, ChatMessage[]> = {};
     for (const [id, messages] of histories) map[id] = messages;
 
+    const nextActive =
+      activeIdRef.current !== null && list.some((m) => m.id === activeIdRef.current)
+        ? activeIdRef.current
+        : null;
+    activeIdRef.current = nextActive;
     setMe(profile);
     setMatches(list);
     setIncoming(cupid.incoming);
     setByMatch(map);
-    setActiveId((current) =>
-      current !== null && list.some((m) => m.id === current) ? current : (list[0]?.id ?? null),
-    );
+    setActiveId(nextActive);
+    return nextActive;
   }, []);
 
+  const markRead = useCallback(
+    async (matchId: number) => {
+      try {
+        await markMessagesRead(matchId);
+        setMatches((current) =>
+          current.map((m) => (m.id === matchId ? { ...m, unread_count: 0 } : m)),
+        );
+        await refreshUnread();
+      } catch (error) {
+        setStatus(apiMessage(error));
+      }
+    },
+    [refreshUnread],
+  );
+
   useEffect(() => {
-    void load().catch((error: unknown) => setStatus(apiMessage(error)));
-  }, [load]);
+    let cancelled = false;
+    let busy = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const current = await load();
+        if (!cancelled && current !== null) await markRead(current);
+      } catch (error) {
+        if (!cancelled) setStatus(apiMessage(error));
+      } finally {
+        busy = false;
+      }
+    };
+    void tick();
+    const timer = setInterval(() => void tick(), 6000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [load, markRead]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || activeIdRef.current === null) return;
+      activeIdRef.current = null;
+      setActiveId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     const wanted = Number(params.get("with"));
     if (!wanted) return;
     const found = matches.find((m) => m.user.id === wanted);
     if (found) {
+      activeIdRef.current = found.id;
       setActiveId(found.id);
-      setParams({});
+      setParams({}, { replace: true });
+      void markRead(found.id);
     }
-  }, [matches, params, setParams]);
+  }, [matches, params, setParams, markRead]);
 
   const active = matches.find((m) => m.id === activeId);
   const messages = activeId === null ? [] : (byMatch[activeId] ?? []);
@@ -86,7 +139,9 @@ export function Messages() {
       const result = await post<ArrowResponse>(`/cupid/${id}/${accept ? "accept" : "decline"}`);
       setIncoming((current) => current.filter((arrow) => arrow.id !== id));
       if (accept && result.match) {
+        activeIdRef.current = result.match.id;
         await load();
+        await markRead(result.match.id);
         setActiveId(result.match.id);
       }
       setStatus(accept ? "Заявка принята — чат открыт" : "Заявка отклонена");
@@ -181,7 +236,11 @@ export function Messages() {
                 type="button"
                 className="dialog"
                 aria-current={m.id === activeId}
-                onClick={() => setActiveId(m.id)}
+                onClick={() => {
+                  activeIdRef.current = m.id;
+                  setActiveId(m.id);
+                  void markRead(m.id);
+                }}
               >
                 <Avatar person={avatarFor(m.user.name, m.user.photo_url)} size={48} />
                 <span className="dialog-text">
@@ -192,14 +251,22 @@ export function Messages() {
                 </span>
                 <span className="dialog-meta small muted">
                   {m.last_message ? timeOf(m.last_message.created_at) : ""}
+                  {m.unread_count > 0 && (
+                    <>
+                      <span className="badge" aria-hidden="true">
+                        {m.unread_count > 99 ? "99+" : m.unread_count}
+                      </span>
+                      <span className="sr-only">
+                        {`Непрочитанных сообщений: ${m.unread_count}`}
+                      </span>
+                    </>
+                  )}
                 </span>
               </button>
             </li>
           ))}
         </ul>
-        <p className="muted small center">
-          {visible.length ? "Это все диалоги" : "Диалогов не найдено"}
-        </p>
+        {visible.length === 0 && <p className="muted small center">Диалогов не найдено</p>}
       </section>
 
       <section className="thread" aria-label={active ? `Диалог с ${active.user.name}` : "Диалог"}>
@@ -243,10 +310,7 @@ export function Messages() {
             </form>
           </>
         ) : (
-          <div className="intro">
-            <strong>Выберите диалог</strong>
-            <span className="small muted">Здесь появятся ваши сообщения</span>
-          </div>
+          <div className="thread-empty">Выберите чат для начала общения</div>
         )}
       </section>
     </div>

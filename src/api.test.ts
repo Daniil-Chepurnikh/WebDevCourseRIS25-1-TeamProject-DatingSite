@@ -26,6 +26,7 @@ function matchItem(overrides: Partial<MatchListItem> = {}): MatchListItem {
     id: 1,
     created_at: "2026-01-01T00:00:00.000Z",
     is_new: false,
+    unread_count: 0,
     user: {
       id: 10,
       name: "Анна",

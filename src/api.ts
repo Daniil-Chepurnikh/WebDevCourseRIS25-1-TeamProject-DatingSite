@@ -58,6 +58,80 @@ export function patch<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 }
 
+export function getUnread(): Promise<UnreadOverview> {
+  return api<UnreadOverview>("/messages/unread");
+}
+
+export function markMessagesRead(matchId: number): Promise<{ id: number; read: boolean }> {
+  return post<{ id: number; read: boolean }>(`/matches/${matchId}/read`);
+}
+
+export interface BlindMessage {
+  id: number;
+  mine: boolean;
+  body: string;
+  is_system: boolean;
+  created_at: string;
+}
+
+export interface BlindDatePartner {
+  id: number;
+  name: string;
+  age: number;
+  zodiac: string | null;
+  city: string | null;
+  gender: string | null;
+  goal: string | null;
+  about: string | null;
+  quote: string | null;
+  photo_url: string | null;
+  interests: string[];
+  is_demo: boolean;
+}
+
+export interface BlindDateView {
+  id: number;
+  status: "active" | "revealed" | "closed" | "reported";
+  my_rating: "like" | "end" | null;
+  their_rating: "like" | "end" | null;
+  partner: BlindDatePartner | null;
+  match_id: number | null;
+  created_at: string;
+}
+
+export interface BlindDateState {
+  status: "none" | "waiting" | "active" | "revealed" | "closed" | "reported";
+  date: BlindDateView | null;
+  messages: BlindMessage[];
+}
+
+export function getBlindDate(): Promise<BlindDateState> {
+  return api<BlindDateState>("/blind-date");
+}
+
+export function startBlindDate(): Promise<BlindDateState> {
+  return post<BlindDateState>("/blind-date/start");
+}
+
+export function leaveBlindDateQueue(): Promise<{ ok: true }> {
+  return request<{ ok: true }>("/blind-date", { method: "DELETE" });
+}
+
+export function sendBlindMessage(body: string): Promise<{
+  message: BlindMessage;
+  reply: BlindMessage | null;
+}> {
+  return post("/blind-date/messages", { body });
+}
+
+export function rateBlindDate(rating: "like" | "end"): Promise<BlindDateState> {
+  return post<BlindDateState>("/blind-date/rate", { rating });
+}
+
+export function reportBlindDate(reason: string): Promise<BlindDateState> {
+  return post<BlindDateState>("/blind-date/report", { reason });
+}
+
 export function uploadPhoto(blob: Blob): Promise<Me> {
   return request<Me>("/me/photo", {
     method: "POST",
@@ -191,10 +265,17 @@ export interface MatchProfile {
   shared_interests_count: number;
 }
 
+export interface UnreadOverview {
+  senders: number;
+  messages: number;
+  chats: Array<{ match_id: number; unread_count: number }>;
+}
+
 export interface MatchListItem {
   id: number;
   created_at: string;
   is_new: boolean;
+  unread_count: number;
   user: {
     id: number;
     name: string;

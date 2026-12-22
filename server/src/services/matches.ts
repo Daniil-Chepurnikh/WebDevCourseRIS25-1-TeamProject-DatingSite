@@ -31,6 +31,7 @@ export interface MatchHeader {
 }
 
 export interface MatchListItem extends MatchHeader {
+  unread_count: number;
   last_message: {
     id: number;
     sender_id: number;
@@ -66,6 +67,7 @@ interface MatchRow {
   last_message_body: string | null;
   last_message_is_system: boolean | null;
   last_message_created_at: Date | null;
+  unread_count: number;
 }
 
 const MATCH_SELECT = `
@@ -82,7 +84,13 @@ const MATCH_SELECT = `
          (other.last_seen_at > now() - interval '2 minutes') AS online,
          lm.id AS last_message_id, lm.sender_id AS last_message_sender_id,
          lm.body AS last_message_body, lm.is_system AS last_message_is_system,
-         lm.created_at AS last_message_created_at
+         lm.created_at AS last_message_created_at,
+         (SELECT count(*)::int FROM messages msg
+          WHERE msg.match_id = m.id
+            AND msg.sender_id <> $1
+            AND msg.is_system = FALSE
+            AND msg.id > CASE WHEN m.user_a_id = $1 THEN m.user_a_read_id ELSE m.user_b_read_id END
+         ) AS unread_count
   FROM matches m
   JOIN users other ON other.id = CASE WHEN m.user_a_id = $1 THEN m.user_b_id ELSE m.user_a_id END
   LEFT JOIN cities c ON c.id = other.city_id
@@ -144,6 +152,7 @@ export async function listMatches(userId: number): Promise<MatchListItem[]> {
 
   return rows.map((row) => ({
     ...toMatchHeader(row, userId),
+    unread_count: row.unread_count,
     last_message:
       row.last_message_id !== null &&
       row.last_message_body !== null &&

@@ -170,3 +170,13 @@ export const discoverCursorSchema = z
     id: z.number().int().positive(),
   })
   .strict();
+
+export const blindRatingSchema = z.object({
+  rating: z.enum(['like', 'end']),
+});
+export type BlindRatingInput = z.infer<typeof blindRatingSchema>;
+
+export const blindReportSchema = z.object({
+  reason: z.string().trim().min(1, 'Укажите причину жалобы').max(500, 'Причина слишком длинная'),
+});
+export type BlindReportInput = z.infer<typeof blindReportSchema>;

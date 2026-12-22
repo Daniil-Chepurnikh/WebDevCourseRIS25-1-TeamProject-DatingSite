@@ -69,6 +69,7 @@ export const matchHeaderSchema = z.object({
 });
 
 export const matchListItemSchema = matchHeaderSchema.extend({
+  unread_count: z.number().int().min(0),
   last_message: z
     .object({
       id: z.number().int(),
@@ -92,6 +93,17 @@ export const messageSchema = z.object({
 });
 
 export const messageListSchema = z.array(messageSchema);
+
+export const unreadOverviewSchema = z.object({
+  senders: z.number().int().min(0),
+  messages: z.number().int().min(0),
+  chats: z.array(
+    z.object({
+      match_id: z.number().int().positive(),
+      unread_count: z.number().int().positive(),
+    }),
+  ),
+});
 
 export const discoverItemSchema = z.object({
   id: z.number().int().positive(),

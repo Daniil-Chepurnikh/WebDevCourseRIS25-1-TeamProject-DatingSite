@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'ALREADY_ANSWERED'
   | 'CUPID_LIMIT'
   | 'CUPID_DISABLED'
+  | 'BLIND_DATE_CLOSED'
   | 'UNAUTHORIZED';
 
 export class AppError extends Error {
