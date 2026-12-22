@@ -101,4 +101,36 @@ describe('сообщения в матче', () => {
       expect(res.body.error.code).toBe('VALIDATION');
     }
   });
+
+  it('второй участник тоже может писать в чат', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+
+    const sent = await request(app)
+      .post(`/api/matches/${matchId}/messages`)
+      .set(authHeader(b.token))
+      .send({ body: 'Ответ от Б' })
+      .expect(201);
+    const message = messageSchema.parse(sent.body);
+    expect(message.sender_id).toBe(b.id);
+    expect(message.body).toBe('Ответ от Б');
+
+    const history = await request(app)
+      .get(`/api/matches/${matchId}/messages`)
+      .set(authHeader(a.token))
+      .expect(200);
+    expect(messageListSchema.parse(history.body).at(-1)?.body).toBe('Ответ от Б');
+  });
+
+  it('некорректный id матча → 422, несуществующий → 404', async () => {
+    const a = await registerUser();
+    await request(app).get('/api/matches/abc/messages').set(authHeader(a.token)).expect(422);
+    await request(app).get('/api/matches/999999/messages').set(authHeader(a.token)).expect(404);
+    await request(app)
+      .post('/api/matches/999999/messages')
+      .set(authHeader(a.token))
+      .send({ body: 'Привет' })
+      .expect(404);
+  });
 });
