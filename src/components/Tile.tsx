@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Person } from "../data";
+import type { Person } from "../api";
 
 // Horizontal person card used on the "Симпатии" page and in the "Лента" view.
 interface TileProps {
@@ -14,7 +14,7 @@ export function Tile({ person, children }: TileProps) {
         <img className="tile-photo" src={person.photo} alt="" />
       ) : (
         <div className="tile-photo" style={{ background: person.color }} aria-hidden="true">
-          {person.name[0] ?? ""}
+          <span>{person.name[0] ?? ""}</span>
         </div>
       )}
       <div className="tile-body">

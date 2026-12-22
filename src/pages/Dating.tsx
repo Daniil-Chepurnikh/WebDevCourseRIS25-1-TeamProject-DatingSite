@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../components/Icon";
 import { Tile } from "../components/Tile";
-import { api, apiMessage, post } from "../api";
-import type { CupidOverview, ArrowResult, DiscoverItem, DiscoverPage, Me, Reference } from "../api";
-import type { Person } from "../data";
+import { api, apiMessage, goalLabels, post } from "../api";
+import type {
+  CupidOverview,
+  ArrowResult,
+  DiscoverItem,
+  DiscoverPage,
+  Me,
+  Person,
+  Reference,
+} from "../api";
 
 interface Filters {
   min: number;
@@ -48,13 +55,13 @@ const defaultFilters: Filters = {
   interest: "",
   goal: "",
 };
-const palette = ["#f2c9d2", "#e3d3ee", "#f6dcc4", "#cfe3dc", "#e8d5c4"];
-const goalLabels: Record<string, string> = {
-  relationships: "Серьёзные отношения",
-  friends: "Дружба",
-  interests: "Общение и интересы",
-};
-
+const palette = [
+  "var(--avatar-1)",
+  "var(--avatar-2)",
+  "var(--avatar-3)",
+  "var(--avatar-4)",
+  "var(--avatar-5)",
+];
 function ageOf(birthDate: string): number {
   const birth = new Date(birthDate);
   const today = new Date();
@@ -285,7 +292,18 @@ export function Dating() {
   ];
 
   function set<K extends keyof Filters>(key: K, value: Filters[K]) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft((current) => {
+      const next = { ...current, [key]: value };
+      if (key === "min") {
+        next.min = Math.min(100, Math.max(18, Number(value)));
+        next.max = Math.max(next.max, next.min);
+      }
+      if (key === "max") {
+        next.max = Math.min(100, Math.max(18, Number(value)));
+        next.min = Math.min(next.min, next.max);
+      }
+      return next;
+    });
   }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
@@ -388,19 +406,16 @@ export function Dating() {
                 disabled={draft.anyAge}
                 onChange={(event) => set("max", Number(event.target.value))}
               />
+              <label className="age-any">
+                <input
+                  type="checkbox"
+                  checked={draft.anyAge}
+                  onChange={(event) => set("anyAge", event.target.checked)}
+                />{" "}
+                Любой возраст (18+)
+              </label>
             </div>
           </fieldset>
-          <label className="field">
-            <span className="field-label">Возраст</span>
-            <span>
-              <input
-                type="checkbox"
-                checked={draft.anyAge}
-                onChange={(event) => set("anyAge", event.target.checked)}
-              />{" "}
-              Любой возраст (18+)
-            </span>
-          </label>
           <Select
             label="Кого ищем"
             value={draft.gender}
@@ -470,7 +485,12 @@ export function Dating() {
             <div className="profile-info">
               <h2>
                 {card.name}, {card.age}
-                {card.online && <span className="online" role="img" aria-label="Сейчас онлайн" />}
+                {card.online && (
+                  <span className="online-badge">
+                    <span className="online" aria-hidden="true" />
+                    Онлайн
+                  </span>
+                )}
               </h2>
               <p className="small">
                 {card.city}

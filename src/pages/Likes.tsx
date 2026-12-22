@@ -1,38 +1,42 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Tile } from "../components/Tile";
 import { Icon } from "../components/Icon";
-import { api, type MatchListItem } from "../api";
+import { api, apiMessage, matchToPerson, post } from "../api";
+import type { MatchListItem } from "../api";
 
 export function Likes() {
   const [matches, setMatches] = useState<MatchListItem[]>([]);
+  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const loadMatches = useCallback(async () => {
-    try {
-      const data = await api<MatchListItem[]>("/matches");
-      setMatches(data);
-    } catch {
-      setMatches([]);
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(async () => {
+    setMatches(await api<MatchListItem[]>("/matches"));
   }, []);
 
   useEffect(() => {
-    loadMatches();
-  }, [loadMatches]);
+    let active = true;
+    load()
+      .catch((error: unknown) => {
+        if (active) setStatus(apiMessage(error));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [load]);
 
-  const fresh = matches.filter((m) => !m.last_message || m.last_message.is_system);
-
-  if (loading) {
-    return (
-      <div className="panel">
-        <p className="muted">Загрузка симпатий...</p>
-      </div>
+  function markSeen(matchId: number) {
+    setMatches((current) =>
+      current.map((match) => (match.id === matchId ? { ...match, is_new: false } : match)),
     );
+    void post(`/matches/${matchId}/seen`).catch(() => {});
   }
+
+  const fresh = matches.filter((match) => match.is_new);
 
   return (
     <div style={{ position: "relative", minHeight: "100%" }}>
@@ -41,55 +45,26 @@ export function Likes() {
           <h1>Симпатии</h1>
           <p className="muted">Люди со взаимной симпатией</p>
         </div>
+        <Link to="/app/campfire" className="btn btn-light">
+          <Icon name="fire" size={18} /> У костра
+        </Link>
       </header>
 
-      {matches.length === 0 ? (
-        <div
-          className="panel"
-          style={{
-            position: "relative",
-            textAlign: "center",
-            padding: "4rem 1.5rem",
-            overflow: "hidden",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: "360px",
-          }}
-        >
-          {/* Полупрозрачное красивое большое сердечко на фоне */}
-          <div
-            style={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: "translate(-50%, -50%)",
-              opacity: 0.08,
-              pointerEvents: "none",
-              zIndex: 0,
-              color: "var(--accent)",
-            }}
-          >
-            <svg
-              width="220"
-              height="220"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-          </div>
+      <p className="toast" role="status">
+        {status}
+      </p>
 
-          <div style={{ position: "relative", zIndex: 1 }}>
-            <p className="muted" style={{ marginBottom: "1.25rem", fontSize: "16px" }}>
-              У вас пока нет взаимных симпатий.
-            </p>
-            <Link to="/app" className="btn btn-primary big">
-              Смотреть анкеты
-            </Link>
-          </div>
+      {loading ? (
+        <p className="muted">Загружаем симпатии…</p>
+      ) : matches.length === 0 ? (
+        <div className="panel empty">
+          <h2>Пока нет взаимных симпатий</h2>
+          <p className="muted">
+            Ставьте лайки в разделе «Знакомства» — здесь появятся люди, которым вы тоже понравились.
+          </p>
+          <Link to="/app" className="btn">
+            Перейти к знакомствам
+          </Link>
         </div>
       ) : (
         <>
@@ -99,18 +74,22 @@ export function Likes() {
                 Новые совпадения <span className="count">{fresh.length}</span>
               </h2>
               <ul className="matches">
-                {fresh.map((m) => (
-                  <li key={m.id}>
-                    <Link to={`/app/messages?with=${m.user.id}`} className="match">
+                {fresh.map((match) => (
+                  <li key={match.id}>
+                    <Link
+                      to={`/app/messages?with=${match.user.id}`}
+                      className="match"
+                      onClick={() => markSeen(match.id)}
+                    >
                       <Avatar
                         person={{
-                          name: m.user.name,
-                          color: "#f2c9d2",
-                          photo: m.user.photo_url ?? undefined,
+                          name: match.user.name,
+                          color: "var(--avatar-2)",
+                          photo: match.user.photo_url ?? undefined,
                         }}
                         size={64}
                       />
-                      {m.user.name}
+                      {match.user.name}
                       <span className="muted small">Новое</span>
                     </Link>
                   </li>
@@ -121,30 +100,16 @@ export function Likes() {
 
           <h2 className="h-small spaced">Все симпатии</h2>
           <div className="grid">
-            {matches.map((m) => (
-              <Tile
-                key={m.id}
-                person={{
-                  id: m.user.id,
-                  name: m.user.name,
-                  age: 25,
-                  city: "",
-                  job: "",
-                  distance: 0,
-                  online: m.user.online,
-                  zodiac: "",
-                  quote: "",
-                  interests: [],
-                  photo: m.user.photo_url ?? undefined,
-                  gender: "Женщины",
-                  goal: "",
-                  liked: true,
-                  isNew: !m.last_message || m.last_message.is_system,
-                  color: "#f2c9d2",
-                }}
-              >
-                <p className="small accent-text">Вы понравились друг другу</p>
-                <Link to={`/app/messages?with=${m.user.id}`} className="btn btn-light">
+            {matches.map((match, index) => (
+              <Tile key={match.id} person={matchToPerson(match, index)}>
+                <p className="small accent-text">
+                  {match.is_new ? "У вас взаимная симпатия" : "Вы понравились друг другу"}
+                </p>
+                <Link
+                  to={`/app/messages?with=${match.user.id}`}
+                  className="btn btn-light"
+                  onClick={() => markSeen(match.id)}
+                >
                   <Icon name="chat" size={18} /> Написать
                 </Link>
               </Tile>
@@ -152,6 +117,6 @@ export function Likes() {
           </div>
         </>
       )}
-    </div>
+    </>
   );
 }

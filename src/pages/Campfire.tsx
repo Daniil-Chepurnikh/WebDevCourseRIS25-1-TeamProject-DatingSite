@@ -1,9 +1,15 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
-import { people } from "../data";
+import { api, apiMessage, matchToPerson, post } from "../api";
+import type { MatchListItem, Person } from "../api";
 import "./Campfire.css";
+
+interface Seat {
+  match: MatchListItem;
+  person: Person;
+}
 
 function getOrbitPosition(index: number, total: number) {
   // Начинаем сверху (12 часов) и распределяем равномерно по кругу
@@ -31,10 +37,40 @@ const SPARKS = [
 ];
 
 export function Campfire() {
-  const matchedPeople = people.filter((p) => p.liked);
+  const [seats, setSeats] = useState<Seat[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  const toggleSelect = (id: number) => {
+  useEffect(() => {
+    let active = true;
+    api<MatchListItem[]>("/matches")
+      .then((matches) => {
+        if (active)
+          setSeats(matches.map((match, index) => ({ match, person: matchToPerson(match, index) })));
+      })
+      .catch((error: unknown) => {
+        if (active) setStatus(apiMessage(error));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function markSeen(matchId: number) {
+    setSeats((current) =>
+      current.map((seat) =>
+        seat.match.id === matchId ? { ...seat, match: { ...seat.match, is_new: false } } : seat,
+      ),
+    );
+    void post(`/matches/${matchId}/seen`).catch(() => {});
+  }
+
+  const toggleSelect = (id: number, matchId: number) => {
+    if (!selectedIds.includes(id)) markSeen(matchId);
     if (selectedIds.includes(id)) {
       setSelectedIds(selectedIds.filter((item) => item !== id));
     } else if (selectedIds.length >= 3) {
@@ -44,8 +80,8 @@ export function Campfire() {
     }
   };
 
-  const selectedPeople = matchedPeople.filter((p) => selectedIds.includes(p.id));
-  const stageHeight = matchedPeople.length > 6 ? 700 : 620;
+  const selectedSeats = seats.filter(({ person }) => selectedIds.includes(person.id));
+  const stageHeight = seats.length > 6 ? 700 : 620;
 
   return (
     <>
@@ -56,100 +92,22 @@ export function Campfire() {
         </div>
       </header>
 
-      {matchedPeople.length < 2 ? (
-        <div className="campfire-container">
-          <div className="panel campfire-scene" style={{ "--stage-h": "520px" } as CSSProperties}>
-            <div className="campfire-orbit">
-              <div className="campfire-center" role="img" aria-label="Потушенный костёр">
-                <svg
-                  className="campfire-svg"
-                  viewBox="0 0 220 200"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  role="img"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <radialGradient id="cf-ground-dim" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#6b5a60" stopOpacity="0.15" />
-                      <stop offset="100%" stopColor="#6b5a60" stopOpacity="0" />
-                    </radialGradient>
-                  </defs>
-                  <ellipse cx="110" cy="158" rx="88" ry="26" fill="url(#cf-ground-dim)" />
-                  <ellipse cx="64" cy="146" rx="12" ry="7" fill="#504642" />
-                  <ellipse cx="86" cy="142" rx="10" ry="6" fill="#5f544f" />
-                  <ellipse cx="134" cy="142" rx="11" ry="6.5" fill="#574d48" />
-                  <ellipse cx="156" cy="147" rx="12" ry="7" fill="#463d39" />
-                  <ellipse cx="50" cy="162" rx="13" ry="7.5" fill="#635751" />
-                  <ellipse cx="74" cy="169" rx="12" ry="7" fill="#4f4540" />
-                  <ellipse cx="104" cy="172" rx="13" ry="6.5" fill="#6e615b" />
-                  <ellipse cx="136" cy="170" rx="12" ry="7" fill="#524843" />
-                  <ellipse cx="166" cy="163" rx="13" ry="7.5" fill="#5c514c" />
-                  <ellipse cx="110" cy="148" rx="34" ry="11" fill="#3a302c" opacity="0.8" />
-                  <circle cx="96" cy="150" r="3" fill="#2d2227" opacity="0.9" />
-                  <circle cx="112" cy="152" r="3.5" fill="#251c20" opacity="0.9" />
-                  <circle cx="124" cy="149" r="2.5" fill="#32282c" opacity="0.8" />
-                  <g
-                    opacity="0.4"
-                    stroke="#9a878d"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    fill="none"
-                  >
-                    <path d="M104 134 C100 122 112 114 106 100 C102 90 110 82 105 70" />
-                    <path d="M116 136 C122 124 110 116 118 102 C122 92 114 84 120 72" />
-                  </g>
-                  <g className="cf-logs">
-                    <rect
-                      x="54"
-                      y="138"
-                      width="112"
-                      height="15"
-                      rx="7"
-                      transform="rotate(14 110 145)"
-                      fill="#3e2a20"
-                    />
-                    <ellipse
-                      cx="163"
-                      cy="158"
-                      rx="6"
-                      ry="7.5"
-                      transform="rotate(14 163 158)"
-                      fill="#523a2c"
-                    />
-                    <rect
-                      x="54"
-                      y="140"
-                      width="112"
-                      height="15"
-                      rx="7"
-                      transform="rotate(-14 110 147)"
-                      fill="#34231b"
-                    />
-                    <ellipse
-                      cx="57"
-                      cy="160"
-                      rx="6"
-                      ry="7.5"
-                      transform="rotate(-14 57 160)"
-                      fill="#422e23"
-                    />
-                    <rect x="86" y="150" width="48" height="12" rx="6" fill="#281a13" />
-                  </g>
-                </svg>
-                <div className="campfire-caption" style={{ marginTop: "12px" }}>
-                  <h2 className="h-small">У костра пока тихо</h2>
-                  <p className="muted small" style={{ marginBottom: "16px" }}>
-                    Здесь собираются только взаимные симпатии. Нужны хотя бы 2 совпадения, чтобы
-                    разжечь огонь.
-                  </p>
-                  <Link to="/app" className="btn btn-primary">
-                    Смотреть анкеты
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+      <p className="toast" role="status">
+        {status}
+      </p>
+
+      {loading ? (
+        <p className="muted">Загружаем собеседников…</p>
+      ) : seats.length < 2 ? (
+        <div className="panel empty">
+          <h2>У костра пока тихо</h2>
+          <p className="muted">
+            Здесь собираются только взаимные симпатии. Поставьте лайки в разделе «Знакомства», чтобы
+            здесь появились собеседники.
+          </p>
+          <Link to="/app" className="btn">
+            Перейти к знакомствам
+          </Link>
         </div>
       ) : (
         <div className="campfire-container">
@@ -340,13 +298,13 @@ export function Campfire() {
 
               {/* Карточки вокруг костра */}
               <div className="campfire-ring">
-                {matchedPeople.map((p, index) => {
+                {seats.map(({ match, person: p }, index) => {
                   const isSelected = selectedIds.includes(p.id);
-                  const { x, y } = getOrbitPosition(index, matchedPeople.length);
+                  const { x, y } = getOrbitPosition(index, seats.length);
 
                   return (
                     <article
-                      key={p.id}
+                      key={match.id}
                       className={`panel campfire-seat ${isSelected ? "selected-fire" : ""}`}
                       style={
                         {
@@ -359,7 +317,7 @@ export function Campfire() {
                         type="button"
                         className="campfire-seat-select"
                         aria-pressed={isSelected}
-                        onClick={() => toggleSelect(p.id)}
+                        onClick={() => toggleSelect(p.id, match.id)}
                       >
                         <div className="campfire-seat-head">
                           <Avatar
@@ -384,10 +342,19 @@ export function Campfire() {
                       </button>
 
                       <div className="campfire-seat-actions">
-                        <span className={`badge ${isSelected ? "" : "muted"}`}>
+                        <button
+                          type="button"
+                          className={`badge ${isSelected ? "" : "muted"}`}
+                          aria-pressed={isSelected}
+                          onClick={() => toggleSelect(p.id, match.id)}
+                        >
                           {isSelected ? "Выбран" : "Выбрать"}
-                        </span>
-                        <Link to={`/app/messages?with=${p.id}`} className="btn btn-light">
+                        </button>
+                        <Link
+                          to={`/app/messages?with=${p.id}`}
+                          className="btn btn-light"
+                          onClick={() => markSeen(match.id)}
+                        >
                           <Icon name="chat" size={14} /> Чат
                         </Link>
                       </div>
@@ -398,7 +365,7 @@ export function Campfire() {
             </div>
           </div>
 
-          {selectedPeople.length > 0 && (
+          {selectedSeats.length > 0 && (
             <div className="panel spaced" style={{ background: "var(--tint)" }}>
               <div
                 style={{
@@ -408,7 +375,7 @@ export function Campfire() {
                   marginBottom: "16px",
                 }}
               >
-                <h3 className="h-small">Сравнение выбранных ({selectedPeople.length}/3)</h3>
+                <h3 className="h-small">Сравнение выбранных ({selectedSeats.length}/3)</h3>
                 <button type="button" className="link" onClick={() => setSelectedIds([])}>
                   Сбросить выбор
                 </button>
@@ -416,11 +383,15 @@ export function Campfire() {
               <div
                 className="grid"
                 style={{
-                  gridTemplateColumns: `repeat(${selectedPeople.length}, minmax(220px, 1fr))`,
+                  gridTemplateColumns: `repeat(${selectedSeats.length}, minmax(220px, 1fr))`,
                 }}
               >
-                {selectedPeople.map((p) => (
-                  <div key={p.id} className="panel" style={{ background: "#fff", margin: 0 }}>
+                {selectedSeats.map(({ match, person: p }) => (
+                  <div
+                    key={match.id}
+                    className="panel"
+                    style={{ background: "var(--surface)", margin: 0 }}
+                  >
                     <div
                       style={{
                         display: "flex",
@@ -437,12 +408,20 @@ export function Campfire() {
                         <p className="muted small">{p.city}</p>
                       </div>
                     </div>
+                    {p.zodiac && (
+                      <p className="small">
+                        <strong>Знак зодиака:</strong> {p.zodiac}
+                      </p>
+                    )}
                     <p className="small">
-                      <strong>Цель:</strong> {p.goal}
+                      <strong>Цель:</strong> {p.goal || "Не указана"}
                     </p>
-                    <p className="small">
-                      <strong>Профессия:</strong> {p.job}
-                    </p>
+                    {p.quote && <p className="small">{p.quote}</p>}
+                    {p.job && (
+                      <p className="small">
+                        <strong>О себе:</strong> {p.job}
+                      </p>
+                    )}
                     <div className="chips" style={{ marginTop: "8px" }}>
                       {p.interests.map((int) => (
                         <span
@@ -458,6 +437,7 @@ export function Campfire() {
                       to={`/app/messages?with=${p.id}`}
                       className="btn btn-light"
                       style={{ width: "100%", marginTop: "12px" }}
+                      onClick={() => markSeen(match.id)}
                     >
                       Написать
                     </Link>

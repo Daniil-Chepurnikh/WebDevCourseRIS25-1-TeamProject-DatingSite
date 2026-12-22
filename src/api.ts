@@ -139,9 +139,45 @@ export interface ArrowResponse {
   match: { id: number } | null;
 }
 
+export interface Person {
+  id: number;
+  name: string;
+  age: number;
+  city: string;
+  job: string;
+  zodiac: string;
+  quote: string;
+  gender: "Женщины" | "Мужчины" | "Другое" | "Не указан";
+  goal: string;
+  interests: string[];
+  distance: number;
+  online: boolean;
+  color: string;
+  photo?: string;
+}
+
+export const goalLabels: Record<string, string> = {
+  relationships: "Серьёзные отношения",
+  friends: "Дружба",
+  interests: "Общение и интересы",
+};
+
+export interface MatchProfile {
+  age: number;
+  zodiac: string | null;
+  city: string | null;
+  gender: string | null;
+  goal: string | null;
+  about: string | null;
+  quote: string | null;
+  interests: string[];
+  shared_interests_count: number;
+}
+
 export interface MatchListItem {
   id: number;
   created_at: string;
+  is_new: boolean;
   user: {
     id: number;
     name: string;
@@ -149,6 +185,7 @@ export interface MatchListItem {
     online: boolean;
     last_seen_at: string;
   };
+  profile: MatchProfile;
   last_message: {
     id: number;
     sender_id: number;
@@ -165,6 +202,43 @@ export interface ChatMessage {
   body: string;
   is_system: boolean;
   created_at: string;
+}
+
+const avatarPalette = [
+  "var(--avatar-1)",
+  "var(--avatar-2)",
+  "var(--avatar-3)",
+  "var(--avatar-4)",
+  "var(--avatar-5)",
+];
+
+export function matchToPerson(match: MatchListItem, index = 0): Person {
+  const { profile, user } = match;
+  const gender =
+    profile.gender === "female"
+      ? "Женщины"
+      : profile.gender === "male"
+        ? "Мужчины"
+        : profile.gender === "other"
+          ? "Другое"
+          : "Не указан";
+
+  return {
+    id: user.id,
+    name: user.name,
+    age: profile.age,
+    city: profile.city ?? "Без города",
+    job: profile.about ?? "",
+    zodiac: profile.zodiac ?? "",
+    quote: profile.quote ?? "",
+    gender,
+    goal: profile.goal ? (goalLabels[profile.goal] ?? profile.goal) : "",
+    interests: profile.interests,
+    distance: 0,
+    online: user.online,
+    color: avatarPalette[index % avatarPalette.length],
+    photo: user.photo_url ?? undefined,
+  };
 }
 
 export function getProfileCompletion(user: {

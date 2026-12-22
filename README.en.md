@@ -30,8 +30,8 @@
 ## 👥 Team
 
 | 👤 Azimi Ahad | 👤 Babikov Nikita | 👤 Buzanakov Airat | 👤 Paklin Artem | 👤 Chepurnykh Daniil |
-|:-------------:|:-----------------:|:------------------:|:---------------:|:------------------:|
-| RIS25-2 | RIS25-2 | RIS25-2 | RIS25-2 | RIS25-1 |
+| :-----------: | :---------------: | :----------------: | :-------------: | :------------------: |
+|    RIS25-2    |      RIS25-2      |      RIS25-2       |     RIS25-2     |       RIS25-1        |
 
 > HSE University, Perm — educational web development team project.
 
@@ -55,6 +55,13 @@
   - [🔄 State](#state)
   - [🎨 Styling](#styling)
   - [♿ Accessibility](#accessibility)
+    - [Display Modes](#display-modes)
+    - [Contrast and Readability](#contrast-and-readability)
+    - [Keyboard Navigation](#keyboard-navigation)
+    - [Semantic Markup and ARIA](#semantic-markup-and-aria)
+    - [Animations and Motion](#animations-and-motion)
+    - [Responsiveness](#responsiveness)
+    - [Accessibility Testing](#accessibility-testing)
 - [⚙️ Backend](#backend)
   - [🧱 Stack](#stack)
   - [🚀 Quick Start](#quick-start)
@@ -78,11 +85,11 @@ Blizko is a student web development project. The frontend is a React single-page
 
 The interface is currently in Russian. See [intent.md](intent.md) for the project brief and [spec.md](spec.md) for the original product specification. Some specified features are not implemented yet; see [Current limitations](#current-limitations).
 
-| Document | Description |
-|----------|-------------|
-| 📝 [intent.md](intent.md) | Project brief: problem, target audience, constraints |
-| 📘 [spec.md](spec.md) | Final v3 specification: architecture, routes, auth, discovery, likes, messages, settings |
-| 🤖 [AGENTS.md](AGENTS.md) | Repository rules and instructions for team members and AI agents |
+| Document                  | Description                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| 📝 [intent.md](intent.md) | Project brief: problem, target audience, constraints                                     |
+| 📘 [spec.md](spec.md)     | Final v3 specification: architecture, routes, auth, discovery, likes, messages, settings |
+| 🤖 [AGENTS.md](AGENTS.md) | Repository rules and instructions for team members and AI agents                         |
 
 ---
 
@@ -92,7 +99,7 @@ The interface is currently in Russian. See [intent.md](intent.md) for the projec
 
 **React 18** single-page application. Entry point `src/main.tsx` mounts `App` in `#root`. Components live in `src/components/` (Avatar, Icon, Layout, Logo, Tile) and pages in `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings, Campfire).
 
-Profiles from `src/data.ts` provide decorative content and demo sections. Registration, profile, settings, discovery, messages, and Cupid's Arrows use the server API. Likes and Campfire currently use local demo data.
+All screens use the server API and PostgreSQL: registration, profile, settings, discovery, likes, Campfire, messages, and Cupid's Arrows. Client-side fake data has been removed; demo profiles are created by server migrations and seeds.
 
 > [!IMPORTANT]
 > ✅ **Strict typing** across all files: `strict`, `noUnusedLocals`, `noUnusedParameters` are enabled. Type checking is a required part of the build.
@@ -101,16 +108,16 @@ Profiles from `src/data.ts` provide decorative content and demo sections. Regist
 
 Uses `react-router-dom` 6. Routes:
 
-| Path | Page |
-|------|------|
-| `/` | Landing page (`Landing`) |
+| Path                  | Page                              |
+| --------------------- | --------------------------------- |
+| `/`                   | Landing page (`Landing`)          |
 | `/login`, `/register` | Sign in and registration (`Auth`) |
-| `/app` | Discover (`Dating`) |
-| `/app/likes` | Likes (`Likes`) |
-| `/app/campfire` | Campfire (`Campfire`) |
-| `/app/messages` | Messages (`Messages`) |
-| `/app/profile` | My profile (`Profile`) |
-| `/app/settings` | Settings (`Settings`) |
+| `/app`                | Discover (`Dating`)               |
+| `/app/likes`          | Likes (`Likes`)                   |
+| `/app/campfire`       | Campfire (`Campfire`)             |
+| `/app/messages`       | Messages (`Messages`)             |
+| `/app/profile`        | My profile (`Profile`)            |
+| `/app/settings`       | Settings (`Settings`)             |
 
 Unknown routes redirect to the landing page via a catch-all `Route`, so a typo in the URL never leaves the user on a blank page.
 
@@ -120,7 +127,7 @@ No external state manager: state lives in components via `useState` (discovery f
 
 ### 🎨 Styling
 
-Styles are in a single `src/styles.css` with design tokens in `:root` (palette: warm light background + ink + rose accent). **CSS Grid** is used for the app layout and card grids; **Flexbox** for panels, buttons, and chats.
+Styles are in a single `src/styles.css` with design tokens in `:root` (base palette: warm light background + ink + rose accent; separate token sets cover the dark theme, high contrast, and colorblind-friendly modes). **CSS Grid** is used for the app layout and card grids; **Flexbox** for panels, buttons, and chats.
 
 📱 **Responsiveness:** on tablets and phones, the sidebar becomes a bottom panel, grids collapse into a single column.
 
@@ -128,11 +135,62 @@ Styles are in a single `src/styles.css` with design tokens in `:root` (palette: 
 
 ### ♿ Accessibility
 
-- 🏷️ Semantic markup and accessibility attributes: `aria-label`, `aria-pressed`, `aria-current`, `role="alert"`, `role="status"`, `role="switch"`, `role="progressbar"`;
-- ⌨️ Controls are keyboard-operable with visible `:focus-visible` focus;
-- 📝 Form field labels and hints (`hint`) are associated via `label`;
-- 🎯 Color contrast and font sizes target **WCAG 2.2 AA** (see `spec.md`);
-- 🙈 Decorative elements are hidden from screen readers (`aria-hidden`).
+The accessibility system implements display modes and targets **WCAG 2.2 AA**; below is the breakdown of what is implemented, automatically verified, and requires manual checks.
+
+#### Display Modes
+
+The eye-shaped display-mode switcher (`src/components/AccessibilitySwitcher.tsx`) sits in the top-right of the landing header and in the app sidebar / mobile bar. The number of active modes appears below the eye. It allows combining the following modes:
+
+- **Light theme** — default, warm light background (`#fdf8f9`);
+- **Dark theme** — for comfortable reading in low-light environments;
+- **High contrast** — enhanced element visibility (dark text on white or white on black);
+- **Colorblind-friendly mode** — Okabe–Ito palette with states duplicated via text and shapes instead of relying on color alone;
+- **Low-vision mode** — enlarged interface elements, text scale from 100% to 200% (steps: 100%, 110%, 120%, 130%, 150%, 175%, 200%);
+- **Automatic dark theme** — if the system has dark mode enabled (`prefers-color-scheme: dark`) and the user hasn't manually selected a mode.
+
+All selected modes are stored in `localStorage` under the key `blizko.a11y.v1` and applied before the first paint to avoid a white background "flash" on reload. The settings contain no personal data, passwords, or tokens.
+
+#### Contrast and Readability
+
+- Color tokens target **WCAG 2.2 AA**: normal text contrast of at least **4.5:1**, large text and non-text elements of at least **3:1**;
+- Automated tests (`src/a11y/contrast.test.ts`) compute actual contrast ratios of tokens and verify all combinations of themes (light/dark), contrast (normal/high), and colorblind mode (on/off), including the online indicator;
+- Text scale (100–200%) and 320 CSS px width checks are **not automated** and are performed manually via the checklist;
+- When colorblind mode is enabled, button states, toggles, and labels are additionally displayed with text or shapes (e.g., a checkmark or X instead of color-only indication).
+
+#### Keyboard Navigation
+
+- All interactive elements (buttons, links, toggles, input fields) are keyboard-operable;
+- Visible focus via `:focus-visible` — outline or highlight appears only during keyboard navigation, not on mouse click;
+- Logo, action buttons, and menus support Tab navigation and Enter/Space activation.
+
+#### Semantic Markup and ARIA
+
+- Semantic HTML5 elements are used (`<nav>`, `<main>`, `<aside>`, `<button>`, `<label>`);
+- Accessibility attributes: `aria-label`, `aria-pressed`, `aria-current`, `aria-checked`, `aria-hidden`;
+- Roles: `role="alert"` for important messages, `role="status"` for status updates, `role="switch"` for toggles, `role="progressbar"` for indicators;
+- Form field labels and hints (`hint`) are associated via `label` and `aria-describedby`;
+- Decorative elements (icons, dividers) are hidden from screen readers via `aria-hidden="true"`.
+
+#### Animations and Motion
+
+- All animations (smooth button transitions, animated toggles in settings, logo hover animation, campfire animation in the "Campfire" section) are disabled when the system setting `prefers-reduced-motion: reduce` is active;
+- With animations disabled, interface elements remain functional and visible, just without smooth transitions;
+- This is important for users with vestibular disorders and motion sensitivity.
+
+#### Responsiveness
+
+- On tablets and phones, the sidebar becomes a bottom panel, grids collapse into a single column;
+- The layout is designed for text scale up to 200% and 320 CSS px width, **however full scale verification requires manual browser testing** on all pages (`/`, `/login`, `/register`, `/app`, `/app/likes`, `/app/messages`, `/app/profile`, `/app/settings`, `/app/campfire`);
+- Browser zoom support up to 200% without loss of functionality is also verified manually.
+
+#### Accessibility Testing
+
+- Automated contrast tests (`src/a11y/contrast.test.ts`) compute actual contrast ratios of all color tokens and verify all display mode combinations, including the online indicator on surface and background;
+- Text scale normalization tests (`src/a11y/preferences.test.ts`) cover valid steps, boundaries, and invalid values (strings, `NaN`, `Infinity`, `null`, objects);
+- Switcher tests (`src/components/AccessibilitySwitcher.test.tsx`) verify settings persistence and application, reset modes without losing theme, Escape close with focus return, outside-click close, active mode count display, and scale button disabling at boundaries;
+- Logo tests (`src/components/Logo.test.tsx`) verify SVG ID uniqueness and correct `url(#...)` references across multiple instances;
+- Manual checklist in `spec.md` before demo includes scenarios for low-vision users, colorblind mode, and keyboard navigation;
+- Browser tests (Playwright/axe-core) are not configured; WCAG 2.2 AA results are confirmed only for automatically verified contrast criteria and stated switcher scenarios.
 
 ---
 
@@ -145,13 +203,13 @@ The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict
 
 ### 🧱 Stack
 
-| Component | Technology |
-|-----------|------------|
-| 🟢 Runtime | Node.js >= 20, TypeScript strict |
-| 🚂 Framework | Express 4, PostgreSQL 16 (`pg` driver with pool) |
-| 🔐 Security | `argon2` (argon2id) for passwords, `jsonwebtoken` (HS256) for sessions |
-| ✅ Validation | `zod` for validation, `date-fns` for age calculation |
-| 🗄️ Database | Migrations (`server/migrations/`), seeds (`server/seeds/`), integration tests (`server/tests/`) |
+| Component     | Technology                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| 🟢 Runtime    | Node.js >= 20, TypeScript strict                                                                |
+| 🚂 Framework  | Express 4, PostgreSQL 16 (`pg` driver with pool)                                                |
+| 🔐 Security   | `argon2` (argon2id) for passwords, `jsonwebtoken` (HS256) for sessions                          |
+| ✅ Validation | `zod` for validation, `date-fns` for age calculation                                            |
+| 🗄️ Database   | Migrations (`server/migrations/`), seeds (`server/seeds/`), integration tests (`server/tests/`) |
 
 ### 🚀 Quick Start
 
@@ -173,27 +231,27 @@ If Docker is unavailable, any local PostgreSQL 16+ works: create databases `bliz
 
 Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_session` httpOnly cookie (set by login/registration; the browser client uses the cookie).
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `POST` | `/api/auth/register` | — | Register an account and profile (transaction) |
-| `POST` | `/api/auth/login` | — | Sign in; returns JWT and sets cookie |
-| `POST` | `/api/auth/logout` | — | Clear browser cookie |
-| `GET` | `/api/reference` | — | List cities and interests |
-| `GET` | `/api/me` | Bearer/cookie | Read profile, city, interests |
-| `PATCH` | `/api/me` | Bearer/cookie | Update profile / hide profile |
-| `POST` | `/api/me/heartbeat` | Bearer/cookie | Update `last_seen_at` |
-| `GET` | `/api/discover` | Bearer/cookie | Filtered profiles with keyset pagination |
-| `POST` | `/api/likes` | Bearer/cookie | Like or pass on a profile (transaction) |
-| `GET` | `/api/matches` | Bearer/cookie | List matches with online status |
-| `GET` | `/api/matches/:id` | Bearer/cookie | Match header + online |
-| `GET` | `/api/matches/:id/messages` | Bearer/cookie | Message history |
-| `POST` | `/api/matches/:id/messages` | Bearer/cookie | Send a message (transaction) |
-| `GET` | `/api/cupid` | Bearer/cookie | Arrow balance + incoming arrows |
-| `POST` | `/api/cupid` | Bearer/cookie | Send an arrow (transaction) |
-| `POST` | `/api/cupid/:id/accept` | Bearer/cookie | Accept an arrow, open chat |
-| `POST` | `/api/cupid/:id/decline` | Bearer/cookie | Decline an arrow |
-| `POST` | `/api/blocks` | Bearer/cookie | Block a user (transaction) |
-| `DELETE` | `/api/blocks/:blocked_id` | Bearer/cookie | Remove a block |
+| Method   | Path                        | Auth          | Description                                   |
+| -------- | --------------------------- | ------------- | --------------------------------------------- |
+| `POST`   | `/api/auth/register`        | —             | Register an account and profile (transaction) |
+| `POST`   | `/api/auth/login`           | —             | Sign in; returns JWT and sets cookie          |
+| `POST`   | `/api/auth/logout`          | —             | Clear browser cookie                          |
+| `GET`    | `/api/reference`            | —             | List cities and interests                     |
+| `GET`    | `/api/me`                   | Bearer/cookie | Read profile, city, interests                 |
+| `PATCH`  | `/api/me`                   | Bearer/cookie | Update profile / hide profile                 |
+| `POST`   | `/api/me/heartbeat`         | Bearer/cookie | Update `last_seen_at`                         |
+| `GET`    | `/api/discover`             | Bearer/cookie | Filtered profiles with keyset pagination      |
+| `POST`   | `/api/likes`                | Bearer/cookie | Like or pass on a profile (transaction)       |
+| `GET`    | `/api/matches`              | Bearer/cookie | List matches with online status               |
+| `GET`    | `/api/matches/:id`          | Bearer/cookie | Match header + online                         |
+| `GET`    | `/api/matches/:id/messages` | Bearer/cookie | Message history                               |
+| `POST`   | `/api/matches/:id/messages` | Bearer/cookie | Send a message (transaction)                  |
+| `GET`    | `/api/cupid`                | Bearer/cookie | Arrow balance + incoming arrows               |
+| `POST`   | `/api/cupid`                | Bearer/cookie | Send an arrow (transaction)                   |
+| `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Accept an arrow, open chat                    |
+| `POST`   | `/api/cupid/:id/decline`    | Bearer/cookie | Decline an arrow                              |
+| `POST`   | `/api/blocks`               | Bearer/cookie | Block a user (transaction)                    |
+| `DELETE` | `/api/blocks/:blocked_id`   | Bearer/cookie | Remove a block                                |
 
 Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }`. Codes: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
 
@@ -215,7 +273,6 @@ Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }
 ### Current limitations
 
 - Blind Date and report submission are not implemented yet.
-- Likes and Campfire show local demo data rather than matches loaded from the API.
 - Chats load messages when the page opens; no polling or WebSocket live refresh yet.
 - Profile photos currently use a temporary browser `blob:` URL instead of persistent file storage.
 - When publishing frontend and API on different sites, auth must be verified separately: the cookie uses `SameSite=Lax`.
@@ -283,6 +340,17 @@ The common linter and formatter is **Biome**. `yarn lint` checks sources of both
 
 ---
 
+## 🧪 Test account for the demo
+
+After `yarn migrate && yarn seed` in `server/`, the following fictional training accounts are available (local demo only):
+
+| Email | Password | What it shows |
+| --- | --- | --- |
+| `demo@example.com` | `demo1234` | Main presentation profile: profiles in Discover, 3 mutual matches with chat history in Likes and Campfire, 3 incoming Cupid's Arrows in Messages |
+| `yulia@example.com` | `yulia1234` | Second live account: already liked `demo@example.com`, so liking her from the demo account creates a match immediately; useful for showing a chat from two browsers |
+
+Other demo profiles (Anna, Igor, Maria, Pavel, Olga, Sergey) and their passwords are listed in [`server/seeds/001_demo.ts`](server/seeds/001_demo.ts). There is no auto-login or user override: sign in manually with the desired account to see its data; if another name is shown, log out (or clear the `blizko_session` cookie) and sign in again. The seed is idempotent. Do not use these passwords on a production database.
+
 ## ✅ Demo Checklist
 
 The manual demo checklist is in [spec.md](spec.md), section "Demo verification checklist": registration and repeat login, profile completion, profile discovery, likes and matches, message search, hidden profile, blocking, and independent demo in another browser.
@@ -291,13 +359,13 @@ The manual demo checklist is in [spec.md](spec.md), section "Demo verification c
 
 ## 📊 Audit Status
 
-| Report | Revision | Status | Tracking |
-|--------|----------|--------|----------|
-| Security review | `03235c1` | Historical snapshot | [#39](#) |
-| Security review follow-up | `a69b6bd` | Current snapshot | [#39](#) |
-| Code cleanup review | `cef4cc2` | Historical snapshot | [#40](#) |
-| Project recommendations | `7de36d7` | Historical snapshot | [#39][#40][#45][#46][#47] |
-| Dependency vulnerability scan | `7dac260` | Current snapshot | — |
+| Report                        | Revision  | Status              | Tracking                  |
+| ----------------------------- | --------- | ------------------- | ------------------------- |
+| Security review               | `03235c1` | Historical snapshot | [#39](#)                  |
+| Security review follow-up     | `a69b6bd` | Current snapshot    | [#39](#)                  |
+| Code cleanup review           | `cef4cc2` | Historical snapshot | [#40](#)                  |
+| Project recommendations       | `7de36d7` | Historical snapshot | [#39][#40][#45][#46][#47] |
+| Dependency vulnerability scan | `7dac260` | Current snapshot    | —                         |
 
 ---
 

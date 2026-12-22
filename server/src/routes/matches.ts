@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireUserId } from '../auth/middleware.js';
 import { asyncHandler } from '../middleware/error.js';
-import { getMatch, listMatches } from '../services/matches.js';
+import { getMatch, listMatches, markMatchSeen } from '../services/matches.js';
 import { listMessages, sendMessage } from '../services/messages.js';
 import { idParamSchema, messageSchema } from '../validation/schemas.js';
 
@@ -19,6 +19,15 @@ matchesRouter.get(
   asyncHandler(async (req, res) => {
     const { id } = idParamSchema.parse(req.params);
     res.json(await getMatch(requireUserId(req), id));
+  }),
+);
+
+matchesRouter.post(
+  '/:id/seen',
+  asyncHandler(async (req, res) => {
+    const { id } = idParamSchema.parse(req.params);
+    await markMatchSeen(requireUserId(req), id);
+    res.json({ id, is_new: false });
   }),
 );
 

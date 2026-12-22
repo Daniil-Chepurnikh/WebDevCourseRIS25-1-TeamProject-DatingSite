@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fdf8f9" />
     <title>близко — знакомства</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,6 +11,64 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Применяем сохранённые режимы отображения до первой отрисовки, чтобы не было вспышки.
+      (function () {
+        try {
+          var prefs =
+            JSON.parse(localStorage.getItem("blizko.a11y.v1") || "{}") || {};
+          var root = document.documentElement;
+          var theme =
+            prefs.theme === "dark" || prefs.theme === "light"
+              ? prefs.theme
+              : window.matchMedia &&
+                  window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          root.dataset.theme = theme;
+          root.dataset.contrast = prefs.contrast === true ? "high" : "normal";
+          root.dataset.colorblind =
+            prefs.colorblind === true ? "true" : "false";
+          root.dataset.lowVision = prefs.lowVision === true ? "true" : "false";
+
+          // Нормализуем масштаб до ближайшей доступной ступени (синхронизировано с preferences.ts).
+          var TEXT_SCALE_STEPS = [100, 110, 120, 130, 150, 175, 200];
+          var MIN_SCALE = 100;
+          var MAX_SCALE = 200;
+
+          var scale = prefs.textScale;
+          if (typeof scale !== "number" || !Number.isFinite(scale)) {
+            scale = MIN_SCALE;
+          }
+          scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+
+          // Находим ближайшую ступень.
+          var closest = TEXT_SCALE_STEPS.reduce(function (prev, curr) {
+            return Math.abs(curr - scale) < Math.abs(prev - scale)
+              ? curr
+              : prev;
+          });
+
+          root.style.setProperty("--text-scale", String(closest / 100));
+
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            if (theme === "dark") {
+              meta.content =
+                prefs.contrast === true
+                  ? "#000000"
+                  : prefs.colorblind === true
+                    ? "#10161c"
+                    : "#171215";
+            } else {
+              meta.content = prefs.contrast === true ? "#ffffff" : "#fdf8f9";
+            }
+          }
+        } catch (error) {
+          // localStorage может быть недоступен — приложение применит настройки по умолчанию.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

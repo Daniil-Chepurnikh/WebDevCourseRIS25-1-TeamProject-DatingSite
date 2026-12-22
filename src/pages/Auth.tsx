@@ -3,8 +3,7 @@ import type { FormEvent, InputHTMLAttributes } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Icon } from "../components/Icon";
-import { Avatar } from "../components/Avatar";
-import { people } from "../data";
+import { AccessibilitySwitcher } from "../components/AccessibilitySwitcher";
 import { ApiError, api, post } from "../api";
 import type { Reference } from "../api";
 
@@ -703,12 +702,23 @@ export function Auth({ mode }: AuthProps) {
   return (
     <div className="auth">
       <aside className="auth-side">
-        <Logo />
+        <div className="brand-stack">
+          <Logo />
+          <AccessibilitySwitcher />
+        </div>
         <div className="auth-side-copy">
-          <div className="faces">
-            {[people[1], people[2], people[3]].map((p) => (
-              <Avatar key={p.id} person={p} size={52} />
-            ))}
+          <div className="faces" aria-hidden="true">
+            {(["var(--avatar-2)", "var(--avatar-3)", "var(--avatar-5)"] as const).map(
+              (color, index) => (
+                <span
+                  key={color}
+                  className="avatar"
+                  style={{ width: 52, height: 52, background: color, fontSize: 20 }}
+                >
+                  {["♡", "✦", "☺"][index]}
+                </span>
+              ),
+            )}
           </div>
           <p className="auth-title">Найди того, с кем будешь собой.</p>
           <p className="muted">Тысячи людей уже нашли тех, с кем хочется быть ближе.</p>

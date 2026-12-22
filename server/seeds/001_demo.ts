@@ -145,6 +145,45 @@ const USERS: SeedUser[] = [
   },
 ];
 
+const PARTNER_CHATS: Array<[string, string[]]> = [
+  [
+    'anna@example.com',
+    [
+      'Привет! Смотрела выставку в Петербурге и подумала о тебе.',
+      'Какие фильмы ты любишь?',
+    ],
+  ],
+  [
+    'igor@example.com',
+    [
+      'Привет! Давай как-нибудь сыграем в настолки на выходных?',
+      'Я за можно, у меня есть пара новых игр.',
+    ],
+  ],
+  [
+    'maria@example.com',
+    [
+      'Здравствуй! Сегодня сняла классный кадр на прогулке.',
+      'Ты часто путешествуешь?',
+    ],
+  ],
+];
+
+const INCOMING_ARROWS: Array<[string, string]> = [
+  [
+    'olga@example.com',
+    'Привет! Танцы и кино — отличный повод познакомиться, сходим вместе?',
+  ],
+  [
+    'pavel@example.com',
+    'Здравствуй! Обожаю разговоры о книгах и технологиях, буду рад поболтать.',
+  ],
+  [
+    'sergey@example.com',
+    'Привет! Планирую поездку на природу в выходные, присоединишься?',
+  ],
+];
+
 async function insertReference(db: Db, table: 'cities' | 'interests', rows: Array<[string, string]>): Promise<void> {
   const placeholders = rows.map((_, i) => `($${i * 2 + 1}, $${i * 2 + 2})`).join(', ');
   await db.query(
@@ -202,6 +241,60 @@ export async function seedDemo(db: Db): Promise<void> {
      ON CONFLICT (from_user_id, to_user_id) DO UPDATE SET is_like = TRUE`,
     [YULIA_EMAIL, DEMO_EMAIL],
   );
+
+  // Несколько готовых взаимных пар для «Симпатий», «У костра» и переписки.
+  for (const [partnerEmail, lines] of PARTNER_CHATS) {
+    await db.query(
+      `INSERT INTO likes (from_user_id, to_user_id, is_like)
+       SELECT u1.id, u2.id, TRUE
+       FROM users u1 CROSS JOIN users u2
+       WHERE (u1.email = $1 AND u2.email = $2) OR (u1.email = $2 AND u2.email = $1)
+       ON CONFLICT (from_user_id, to_user_id) DO UPDATE SET is_like = TRUE`,
+      [DEMO_EMAIL, partnerEmail],
+    );
+    const created = await db.query<{ id: number; user_a_id: number }>(
+      `INSERT INTO matches (user_a_id, user_b_id)
+       SELECT LEAST(d.id, p.id), GREATEST(d.id, p.id)
+       FROM users d CROSS JOIN users p
+       WHERE d.email = $1 AND p.email = $2
+       ON CONFLICT (user_a_id, user_b_id) DO NOTHING
+       RETURNING id, user_a_id`,
+      [DEMO_EMAIL, partnerEmail],
+    );
+    const match = created.rows[0];
+    if (match) {
+      const partner = await db.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [
+        partnerEmail,
+      ]);
+      const partnerId = partner.rows[0]?.id;
+      await db.query(
+        `INSERT INTO messages (match_id, sender_id, body, is_system)
+         VALUES ($1, $2, 'У вас взаимная симпатия', TRUE)`,
+        [match.id, match.user_a_id],
+      );
+      if (partnerId !== undefined) {
+        for (const body of lines) {
+          await db.query(
+            `INSERT INTO messages (match_id, sender_id, body)
+             VALUES ($1, $2, $3)`,
+            [match.id, partnerId, body],
+          );
+        }
+      }
+    }
+  }
+
+  // Входящие Стрелы Купидона для демонстрации заявок в «Сообщениях».
+  for (const [senderEmail, body] of INCOMING_ARROWS) {
+    await db.query(
+      `INSERT INTO cupid_arrows (from_user_id, to_user_id, body, status)
+       SELECT s.id, d.id, $3, 'pending'
+       FROM users s CROSS JOIN users d
+       WHERE s.email = $1 AND d.email = $2
+       ON CONFLICT DO NOTHING`,
+      [senderEmail, DEMO_EMAIL, body],
+    );
+  }
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

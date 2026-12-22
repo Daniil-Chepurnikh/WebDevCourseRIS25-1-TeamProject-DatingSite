@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { TOKEN_ISSUER } from '../src/auth/jwt.js';
 import { app, authHeader, CITY, INTEREST, registerUser, resetDb } from './helpers.js';
 import { errorSchema, meSchema } from './schemas.js';
 
@@ -127,6 +128,7 @@ describe('Bearer-авторизация', () => {
     const token = jwt.sign({ sub: '1' }, process.env.JWT_SECRET as string, {
       algorithm: 'HS256',
       expiresIn: '-1s',
+      issuer: TOKEN_ISSUER,
     });
     const res = await request(app).get('/api/me').set(authHeader(token)).expect(401);
     expect(errorSchema.parse(res.body).error.code).toBe('UNAUTHORIZED');
@@ -134,5 +136,15 @@ describe('Bearer-авторизация', () => {
 
   it('битый токен → 401', async () => {
     await request(app).get('/api/me').set(authHeader('not-a-jwt')).expect(401);
+  });
+
+  it('токен из другой базы → 401 вместо чужого профиля', async () => {
+    const token = jwt.sign({ sub: '1' }, process.env.JWT_SECRET as string, {
+      algorithm: 'HS256',
+      expiresIn: '1h',
+      issuer: 'other-database',
+    });
+    const res = await request(app).get('/api/me').set(authHeader(token)).expect(401);
+    expect(errorSchema.parse(res.body).error.code).toBe('UNAUTHORIZED');
   });
 });
