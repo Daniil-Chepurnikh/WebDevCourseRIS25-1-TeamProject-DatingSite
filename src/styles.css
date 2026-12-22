@@ -1834,12 +1834,43 @@ input[role="switch"]:checked::after {
   .sidebar {
     position: fixed;
     inset: auto 0 0;
-    z-index: 5;
+    z-index: 50;
     flex-direction: row;
+    justify-content: space-evenly;
     height: auto;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 8px 32px calc(8px + env(safe-area-inset-bottom));
+    background: var(--surface);
     border-right: 0;
     border-top: var(--border-w) solid var(--line);
+    box-shadow: 0 -4px 16px var(--shadow);
+  }
+  .sidebar::before,
+  .sidebar::after {
+    content: "‹";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 800;
+    box-shadow: 0 2px 8px var(--shadow);
+    border-radius: 6px;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0.9;
+  }
+  .sidebar::before {
+    left: 4px;
+    content: "‹";
+  }
+  .sidebar::after {
+    right: 4px;
+    content: "›";
   }
   .sidebar .brand-stack,
   .sidebar .logo,
@@ -1848,11 +1879,23 @@ input[role="switch"]:checked::after {
   }
   .sidebar ul {
     flex-direction: row;
-    justify-content: space-around;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
     margin: 0;
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+  }
+  .sidebar ul::-webkit-scrollbar {
+    display: none; /* Safari and Chrome */
   }
   .sidebar li {
-    flex: 1;
+    flex: 0 0 auto;
+    min-width: 72px;
+    display: flex;
+    justify-content: center;
   }
   .settings {
     margin-top: 0;
@@ -1861,22 +1904,26 @@ input[role="switch"]:checked::after {
     position: relative;
     flex-direction: column;
     justify-content: center;
+    align-items: center;
     gap: 2px;
-    min-height: 52px;
-    padding: 0 4px;
-    font-size: 0.75rem;
+    width: 100%;
+    min-height: 48px;
+    padding: 4px 2px;
+    font-size: 0.7rem;
+    text-align: center;
   }
   .nav-link .badge {
     position: absolute;
     top: 2px;
-    right: 8px;
+    right: 50%;
+    transform: translateX(14px);
     margin: 0;
   }
   .content {
-    padding: 20px 16px 96px;
+    padding: 20px 16px 110px;
   }
   .content.flush {
-    padding: 0 0 72px;
+    padding: 0 0 80px;
   }
   h1 {
     font-size: 1.625rem;
