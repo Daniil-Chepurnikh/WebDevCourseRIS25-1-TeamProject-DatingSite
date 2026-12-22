@@ -601,8 +601,18 @@ textarea {
 }
 .age div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.age-any {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
 }
 .error {
   color: var(--danger-text);
@@ -1214,6 +1224,7 @@ textarea {
 .sidebar {
   position: sticky;
   top: 0;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -1988,8 +1999,12 @@ input[role="switch"]:checked::after {
 }
 .cupid-actions {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-top: 8px;
+}
+.cupid-actions .btn {
+  width: 100%;
 }
 @media (max-width: 760px) {
   .arrow-form-row {
@@ -2029,9 +2044,6 @@ input[role="switch"]:checked::after {
 }
 .auth-side .a11y-dock {
   max-width: 170px;
-}
-.top .a11y-dock {
-  max-width: 208px;
 }
 .a11y-trigger {
   display: flex;
@@ -2120,15 +2132,12 @@ input[role="switch"]:checked::after {
   }
 }
 .a11y-eye-count {
-  position: absolute;
-  top: 0;
-  right: 4px;
   display: grid;
   place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 5px;
-  border: 2px solid var(--surface);
+  align-self: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
@@ -2140,7 +2149,7 @@ input[role="switch"]:checked::after {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: 60;
+  z-index: 70;
   width: min(340px, calc(100vw - 32px));
   max-height: min(78vh, 640px);
   overflow-y: auto;
@@ -2262,6 +2271,24 @@ input[role="switch"]:checked::after {
 .a11y-reset {
   width: 100%;
   margin-top: 14px;
+}
+
+/* Landing header: compact eye next to the auth controls */
+.top .a11y-dock {
+  width: 56px;
+  max-width: 56px;
+}
+.top .a11y-dock .a11y-trigger-label {
+  display: none;
+}
+.top .a11y-panel {
+  right: 0;
+  left: auto;
+}
+.account-icon {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 50%;
 }
 
 /* Native checks follow the active accent in every mode. */

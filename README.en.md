@@ -99,7 +99,7 @@ The interface is currently in Russian. See [intent.md](intent.md) for the projec
 
 **React 18** single-page application. Entry point `src/main.tsx` mounts `App` in `#root`. Components live in `src/components/` (Avatar, Icon, Layout, Logo, Tile) and pages in `src/pages/` (Landing, Auth, Dating, Likes, Messages, Profile, Settings, Campfire).
 
-Profiles from `src/data.ts` provide decorative content and demo sections. Registration, profile, settings, discovery, messages, and Cupid's Arrows use the server API. Likes and Campfire currently use local demo data.
+All screens use the server API and PostgreSQL: registration, profile, settings, discovery, likes, Campfire, messages, and Cupid's Arrows. Client-side fake data has been removed; demo profiles are created by server migrations and seeds.
 
 > [!IMPORTANT]
 > ✅ **Strict typing** across all files: `strict`, `noUnusedLocals`, `noUnusedParameters` are enabled. Type checking is a required part of the build.
@@ -139,7 +139,7 @@ The accessibility system implements display modes and targets **WCAG 2.2 AA**; b
 
 #### Display Modes
 
-Every page has a large eye-shaped display-mode switcher directly under the logo (`src/components/AccessibilitySwitcher.tsx`). It allows combining the following modes:
+The eye-shaped display-mode switcher (`src/components/AccessibilitySwitcher.tsx`) sits in the top-right of the landing header and in the app sidebar / mobile bar. The number of active modes appears below the eye. It allows combining the following modes:
 
 - **Light theme** — default, warm light background (`#fdf8f9`);
 - **Dark theme** — for comfortable reading in low-light environments;
@@ -273,7 +273,6 @@ Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }
 ### Current limitations
 
 - Blind Date and report submission are not implemented yet.
-- Likes and Campfire show local demo data rather than matches loaded from the API.
 - Chats load messages when the page opens; no polling or WebSocket live refresh yet.
 - Profile photos currently use a temporary browser `blob:` URL instead of persistent file storage.
 - When publishing frontend and API on different sites, auth must be verified separately: the cookie uses `SameSite=Lax`.
@@ -340,6 +339,17 @@ yarn test:watch      # watch mode
 The common linter and formatter is **Biome**. `yarn lint` checks sources of both parts, `yarn format:check` verifies formatting, and `yarn format` applies it. Audit reports and issue links are stored in [`docs/audits/`](docs/audits/README.md).
 
 ---
+
+## 🧪 Test account for the demo
+
+After `yarn migrate && yarn seed` in `server/`, the following fictional training accounts are available (local demo only):
+
+| Email | Password | What it shows |
+| --- | --- | --- |
+| `demo@example.com` | `demo1234` | Main presentation profile: profiles in Discover, 3 mutual matches with chat history in Likes and Campfire, 3 incoming Cupid's Arrows in Messages |
+| `yulia@example.com` | `yulia1234` | Second live account: already liked `demo@example.com`, so liking her from the demo account creates a match immediately; useful for showing a chat from two browsers |
+
+Other demo profiles (Anna, Igor, Maria, Pavel, Olga, Sergey) and their passwords are listed in [`server/seeds/001_demo.ts`](server/seeds/001_demo.ts). There is no auto-login or user override: sign in manually with the desired account to see its data; if another name is shown, log out (or clear the `blizko_session` cookie) and sign in again. The seed is idempotent. Do not use these passwords on a production database.
 
 ## ✅ Demo Checklist
 

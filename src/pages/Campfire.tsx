@@ -1,9 +1,15 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
-import { people } from "../data";
+import { api, apiMessage, matchToPerson, post } from "../api";
+import type { MatchListItem, Person } from "../api";
 import "./Campfire.css";
+
+interface Seat {
+  match: MatchListItem;
+  person: Person;
+}
 
 function getOrbitPosition(index: number, total: number) {
   // Начинаем сверху (12 часов) и распределяем равномерно по кругу
@@ -31,10 +37,40 @@ const SPARKS = [
 ];
 
 export function Campfire() {
-  const matchedPeople = people.filter((p) => p.liked);
+  const [seats, setSeats] = useState<Seat[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  const toggleSelect = (id: number) => {
+  useEffect(() => {
+    let active = true;
+    api<MatchListItem[]>("/matches")
+      .then((matches) => {
+        if (active)
+          setSeats(matches.map((match, index) => ({ match, person: matchToPerson(match, index) })));
+      })
+      .catch((error: unknown) => {
+        if (active) setStatus(apiMessage(error));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function markSeen(matchId: number) {
+    setSeats((current) =>
+      current.map((seat) =>
+        seat.match.id === matchId ? { ...seat, match: { ...seat.match, is_new: false } } : seat,
+      ),
+    );
+    void post(`/matches/${matchId}/seen`).catch(() => {});
+  }
+
+  const toggleSelect = (id: number, matchId: number) => {
+    if (!selectedIds.includes(id)) markSeen(matchId);
     if (selectedIds.includes(id)) {
       setSelectedIds(selectedIds.filter((item) => item !== id));
     } else if (selectedIds.length >= 3) {
@@ -44,8 +80,8 @@ export function Campfire() {
     }
   };
 
-  const selectedPeople = matchedPeople.filter((p) => selectedIds.includes(p.id));
-  const stageHeight = matchedPeople.length > 6 ? 700 : 620;
+  const selectedSeats = seats.filter(({ person }) => selectedIds.includes(person.id));
+  const stageHeight = seats.length > 6 ? 700 : 620;
 
   return (
     <>
@@ -56,7 +92,13 @@ export function Campfire() {
         </div>
       </header>
 
-      {matchedPeople.length < 2 ? (
+      <p className="toast" role="status">
+        {status}
+      </p>
+
+      {loading ? (
+        <p className="muted">Загружаем собеседников…</p>
+      ) : seats.length < 2 ? (
         <div className="panel empty">
           <h2>У костра пока тихо</h2>
           <p className="muted">
@@ -256,13 +298,13 @@ export function Campfire() {
 
               {/* Карточки вокруг костра */}
               <div className="campfire-ring">
-                {matchedPeople.map((p, index) => {
+                {seats.map(({ match, person: p }, index) => {
                   const isSelected = selectedIds.includes(p.id);
-                  const { x, y } = getOrbitPosition(index, matchedPeople.length);
+                  const { x, y } = getOrbitPosition(index, seats.length);
 
                   return (
                     <article
-                      key={p.id}
+                      key={match.id}
                       className={`panel campfire-seat ${isSelected ? "selected-fire" : ""}`}
                       style={
                         {
@@ -275,7 +317,7 @@ export function Campfire() {
                         type="button"
                         className="campfire-seat-select"
                         aria-pressed={isSelected}
-                        onClick={() => toggleSelect(p.id)}
+                        onClick={() => toggleSelect(p.id, match.id)}
                       >
                         <div className="campfire-seat-head">
                           <Avatar
@@ -300,10 +342,19 @@ export function Campfire() {
                       </button>
 
                       <div className="campfire-seat-actions">
-                        <span className={`badge ${isSelected ? "" : "muted"}`}>
+                        <button
+                          type="button"
+                          className={`badge ${isSelected ? "" : "muted"}`}
+                          aria-pressed={isSelected}
+                          onClick={() => toggleSelect(p.id, match.id)}
+                        >
                           {isSelected ? "Выбран" : "Выбрать"}
-                        </span>
-                        <Link to={`/app/messages?with=${p.id}`} className="btn btn-light">
+                        </button>
+                        <Link
+                          to={`/app/messages?with=${p.id}`}
+                          className="btn btn-light"
+                          onClick={() => markSeen(match.id)}
+                        >
                           <Icon name="chat" size={14} /> Чат
                         </Link>
                       </div>
@@ -314,7 +365,7 @@ export function Campfire() {
             </div>
           </div>
 
-          {selectedPeople.length > 0 && (
+          {selectedSeats.length > 0 && (
             <div className="panel spaced" style={{ background: "var(--tint)" }}>
               <div
                 style={{
@@ -324,7 +375,7 @@ export function Campfire() {
                   marginBottom: "16px",
                 }}
               >
-                <h3 className="h-small">Сравнение выбранных ({selectedPeople.length}/3)</h3>
+                <h3 className="h-small">Сравнение выбранных ({selectedSeats.length}/3)</h3>
                 <button type="button" className="link" onClick={() => setSelectedIds([])}>
                   Сбросить выбор
                 </button>
@@ -332,12 +383,12 @@ export function Campfire() {
               <div
                 className="grid"
                 style={{
-                  gridTemplateColumns: `repeat(${selectedPeople.length}, minmax(220px, 1fr))`,
+                  gridTemplateColumns: `repeat(${selectedSeats.length}, minmax(220px, 1fr))`,
                 }}
               >
-                {selectedPeople.map((p) => (
+                {selectedSeats.map(({ match, person: p }) => (
                   <div
-                    key={p.id}
+                    key={match.id}
                     className="panel"
                     style={{ background: "var(--surface)", margin: 0 }}
                   >
@@ -357,12 +408,20 @@ export function Campfire() {
                         <p className="muted small">{p.city}</p>
                       </div>
                     </div>
+                    {p.zodiac && (
+                      <p className="small">
+                        <strong>Знак зодиака:</strong> {p.zodiac}
+                      </p>
+                    )}
                     <p className="small">
-                      <strong>Цель:</strong> {p.goal}
+                      <strong>Цель:</strong> {p.goal || "Не указана"}
                     </p>
-                    <p className="small">
-                      <strong>Профессия:</strong> {p.job}
-                    </p>
+                    {p.quote && <p className="small">{p.quote}</p>}
+                    {p.job && (
+                      <p className="small">
+                        <strong>О себе:</strong> {p.job}
+                      </p>
+                    )}
                     <div className="chips" style={{ marginTop: "8px" }}>
                       {p.interests.map((int) => (
                         <span
@@ -378,6 +437,7 @@ export function Campfire() {
                       to={`/app/messages?with=${p.id}`}
                       className="btn btn-light"
                       style={{ width: "100%", marginTop: "12px" }}
+                      onClick={() => markSeen(match.id)}
                     >
                       Написать
                     </Link>

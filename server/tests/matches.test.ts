@@ -46,6 +46,47 @@ describe('GET /api/matches', () => {
     const res = await request(app).get('/api/matches').set(authHeader(c.token)).expect(200);
     expect(res.body).toEqual([]);
   });
+
+  it('отдаёт анкету партнёра и снимает метку «Новые» только для смотревшего', async () => {
+    const a = await registerUser({
+      name: 'Аня',
+      city_id: 1,
+      interest_ids: [2, 3],
+      about: 'Люблю кино',
+    });
+    const b = await registerUser({ name: 'Борис', city_id: 1, interest_ids: [2, 5] });
+    const matchId = await createMatch(a, b);
+
+    const before = matchListSchema.parse(
+      (await request(app).get('/api/matches').set(authHeader(a.token)).expect(200)).body,
+    );
+    expect(before[0]?.is_new).toBe(true);
+    expect(before[0]?.profile.city).toBe('Москва');
+    expect(before[0]?.profile.age).toBe(31);
+    expect(before[0]?.profile.zodiac).toEqual(expect.any(String));
+    expect(before[0]?.profile.interests).toEqual(['Кино', 'Книги']);
+    expect(before[0]?.profile.shared_interests_count).toBe(1);
+
+    await request(app).post(`/api/matches/${matchId}/seen`).set(authHeader(a.token)).expect(200);
+
+    const forA = matchListSchema.parse(
+      (await request(app).get('/api/matches').set(authHeader(a.token)).expect(200)).body,
+    );
+    const forB = matchListSchema.parse(
+      (await request(app).get('/api/matches').set(authHeader(b.token)).expect(200)).body,
+    );
+    expect(forA[0]?.is_new).toBe(false);
+    expect(forB[0]?.is_new).toBe(true);
+  });
+
+  it('не участнику нельзя отметить матч просмотренным', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const c = await registerUser();
+    const matchId = await createMatch(a, b);
+
+    await request(app).post(`/api/matches/${matchId}/seen`).set(authHeader(c.token)).expect(404);
+  });
 });
 
 describe('GET /api/matches/:id', () => {

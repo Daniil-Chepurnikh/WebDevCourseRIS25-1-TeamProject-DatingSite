@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Person } from "../data";
+import type { Person } from "../api";
 
 // Horizontal person card used on the "Симпатии" page and in the "Лента" view.
 interface TileProps {
