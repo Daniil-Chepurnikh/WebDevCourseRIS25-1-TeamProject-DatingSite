@@ -67,7 +67,7 @@ export function Likes() {
           </Link>
         </div>
       ) : (
-        <>
+        <div style={{ display: "contents" }}>
           {fresh.length > 0 && (
             <section className="panel" aria-labelledby="new-title">
               <h2 id="new-title" className="h-small">
@@ -115,8 +115,8 @@ export function Likes() {
               </Tile>
             ))}
           </div>
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 }
