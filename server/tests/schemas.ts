@@ -53,7 +53,19 @@ const matchUserSchema = z.object({
 export const matchHeaderSchema = z.object({
   id: z.number().int().positive(),
   created_at: z.string(),
+  is_new: z.boolean(),
   user: matchUserSchema,
+  profile: z.object({
+    age: z.number().int().min(18).max(100),
+    zodiac: z.string().nullable(),
+    city: z.string().nullable(),
+    gender: z.string().nullable(),
+    goal: z.string().nullable(),
+    about: z.string().nullable(),
+    quote: z.string().nullable(),
+    interests: z.array(z.string()),
+    shared_interests_count: z.number().int().min(0),
+  }),
 });
 
 export const matchListItemSchema = matchHeaderSchema.extend({
