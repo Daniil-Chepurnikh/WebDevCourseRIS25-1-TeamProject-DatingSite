@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import type { Dispatch, SetStateAction } from "react";
+import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { Logo } from "./Logo";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
@@ -7,6 +8,15 @@ import { AccessibilitySwitcher } from "./AccessibilitySwitcher";
 import type { IconName } from "./Icon";
 import { api, getProfileCompletion } from "../api";
 import type { Me } from "../api";
+
+export interface AppOutletContext {
+  me: Me | null;
+  setMe: Dispatch<SetStateAction<Me | null>>;
+}
+
+export function useAppOutletContext(): AppOutletContext {
+  return useOutletContext<AppOutletContext>();
+}
 
 const links: Array<[string, string, IconName]> = [
   ["/app", "Знакомства", "compass"],
@@ -78,7 +88,7 @@ export function Layout() {
         </div>
       </nav>
       <main className={flush ? "content flush" : "content"}>
-        <Outlet />
+        <Outlet context={{ me: user, setMe: setUser } satisfies AppOutletContext} />
       </main>
     </div>
   );
