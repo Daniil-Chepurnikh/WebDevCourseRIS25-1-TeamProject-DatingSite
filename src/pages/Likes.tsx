@@ -39,11 +39,11 @@ export function Likes() {
   const fresh = matches.filter((match) => match.is_new);
 
   return (
-    <>
+    <div style={{ position: "relative", minHeight: "100%" }}>
       <header className="page-head">
         <div>
           <h1>Симпатии</h1>
-          <p className="muted">Люди, которым вы тоже понравились</p>
+          <p className="muted">Люди со взаимной симпатией</p>
         </div>
         <Link to="/app/campfire" className="btn btn-light">
           <Icon name="fire" size={18} /> У костра
@@ -67,7 +67,7 @@ export function Likes() {
           </Link>
         </div>
       ) : (
-        <>
+        <div style={{ display: "contents" }}>
           {fresh.length > 0 && (
             <section className="panel" aria-labelledby="new-title">
               <h2 id="new-title" className="h-small">
@@ -115,8 +115,8 @@ export function Likes() {
               </Tile>
             ))}
           </div>
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 }

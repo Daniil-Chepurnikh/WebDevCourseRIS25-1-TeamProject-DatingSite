@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AccessibilitySwitcher } from "../components/AccessibilitySwitcher";
 import { api, apiMessage, patch, post } from "../api";
 import type { Me } from "../api";
 
@@ -111,6 +112,9 @@ export function Settings() {
         <div>
           <h1>Настройки</h1>
           <p className="muted">Управляйте аккаунтом и приватностью</p>
+        </div>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <AccessibilitySwitcher />
         </div>
       </header>
 
