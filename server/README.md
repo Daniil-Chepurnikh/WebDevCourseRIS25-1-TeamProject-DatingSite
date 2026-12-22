@@ -25,7 +25,13 @@ yarn seed                   # идемпотентные демо-данные
 yarn dev                    # http://localhost:3000
 ```
 
+`server/docker-compose.yml` публикует порт БД только на loopback (`127.0.0.1:5432`), чтобы не открывать PostgreSQL в локальную сеть.
+
 Если Docker недоступен, подойдёт любой локальный PostgreSQL 16+: создайте БД `blizko` и `blizko_test` и укажите их в `.env`.
+
+### Демо-аккаунты
+
+Сид `yarn seed` создаёт вымышленные профили для показа приложения. Основной аккаунт: `demo@example.com` / `demo1234` (3 взаимных матча с перепиской, 3 входящие Стрелы Купидона, анкеты в выдаче). Второй аккаунт для проверки чата с двух браузеров: `yulia@example.com` / `yulia1234` (уже лайкнула демо-аккаунт). Остальные аккаунты и пароли — в `seeds/001_demo.ts`. Автовхода и подмены пользователя нет: имя берётся из `/api/me` по cookie `blizko_session`. Не применяйте эти пароли к production-базе.
 
 ### Переменные окружения
 
@@ -77,8 +83,9 @@ yarn test
 | POST | `/api/me/heartbeat` | Bearer/cookie | Обновить `last_seen_at` |
 | GET | `/api/discover?city_id=&min_age=&max_age=&any_age=&gender=&interest_id=&goal=&limit=&cursor=` | Bearer/cookie | Фильтрованные анкеты и keyset-пагинация; точная дата рождения не выдаётся |
 | POST | `/api/likes` | Bearer/cookie | Лайк/дизлайк (транзакция) |
-| GET | `/api/matches` | Bearer/cookie | Матчи + online-статус |
+| GET | `/api/matches` | Bearer/cookie | Матчи, анкета партнёра, флаг «Новые» и online-статус |
 | GET | `/api/matches/:id` | Bearer/cookie | Шапка чата + online |
+| POST | `/api/matches/:id/seen` | Bearer/cookie | Отметить матч просмотренным (снять «Новые») |
 | GET | `/api/matches/:id/messages` | Bearer/cookie | История сообщений |
 | POST | `/api/matches/:id/messages` | Bearer/cookie | Отправка сообщения (транзакция) |
 | GET | `/api/cupid` | Bearer/cookie | Остаток стрел + входящие заявки |

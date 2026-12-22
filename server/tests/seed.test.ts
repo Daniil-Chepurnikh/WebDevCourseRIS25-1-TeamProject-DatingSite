@@ -12,6 +12,9 @@ async function tableCounts() {
        (SELECT count(*)::int FROM cities) AS cities,
        (SELECT count(*)::int FROM interests) AS interests,
        (SELECT count(*)::int FROM likes) AS likes,
+       (SELECT count(*)::int FROM matches) AS matches,
+       (SELECT count(*)::int FROM messages) AS messages,
+       (SELECT count(*)::int FROM cupid_arrows) AS cupid_arrows,
        (SELECT count(*)::int FROM user_interests) AS user_interests`,
   );
   return rows[0];
@@ -63,5 +66,33 @@ describe('сиды', () => {
 
     const matches = await request(app).get('/api/matches').set(authHeader(token)).expect(200);
     expect(matchListSchema.parse(matches.body).some((m) => m.id === matchId)).toBe(true);
+  });
+
+  it('демо-аккаунт имеет взаимные пары для «Симпатий» и «У костра»', async () => {
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'demo@example.com', password: 'demo1234' })
+      .expect(200);
+    const matches = matchListSchema.parse(
+      (
+        await request(app)
+          .get('/api/matches')
+          .set(authHeader(login.body.token as string))
+          .expect(200)
+      ).body,
+    );
+    expect(matches).toHaveLength(3);
+    expect(matches.map((m) => m.user.name).sort()).toEqual(['Анна', 'Игорь', 'Мария']);
+    expect(matches.every((m) => m.last_message?.is_system === false)).toBe(true);
+
+    const yulia = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'yulia@example.com', password: 'yulia1234' })
+      .expect(200);
+    const yuliaMatches = await request(app)
+      .get('/api/matches')
+      .set(authHeader(yulia.body.token as string))
+      .expect(200);
+    expect(yuliaMatches.body).toEqual([]);
   });
 });

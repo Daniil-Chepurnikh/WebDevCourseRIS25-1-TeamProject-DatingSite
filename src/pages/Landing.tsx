@@ -1,9 +1,12 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Icon } from "../components/Icon";
+import { Avatar } from "../components/Avatar";
 import { AccessibilitySwitcher } from "../components/AccessibilitySwitcher";
 import type { IconName } from "../components/Icon";
-import { people } from "../data";
+import { api, post } from "../api";
+import type { Me } from "../api";
 
 // [title, text, icon]
 const steps: Array<[string, string, IconName]> = [
@@ -13,23 +16,64 @@ const steps: Array<[string, string, IconName]> = [
 ];
 
 export function Landing() {
-  const alisa = people[0];
-  const lera = people[3];
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api<Me>("/me")
+      .then((user) => {
+        if (active) setMe(user);
+      })
+      .catch(() => {
+        if (active) setMe(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function logout() {
+    try {
+      await post("/auth/logout");
+    } finally {
+      setMe(null);
+    }
+  }
 
   return (
     <>
       <header className="wrap top">
         <div className="brand-stack">
           <Logo />
-          <AccessibilitySwitcher />
         </div>
-        <nav className="top-links" aria-label="Вход и регистрация">
-          <Link to="/login" className="plain">
-            Войти
-          </Link>
-          <Link to="/register" className="btn">
-            Создать профиль
-          </Link>
+        <nav className="top-links" aria-label={me ? "Профиль и выход" : "Вход и регистрация"}>
+          <AccessibilitySwitcher />
+          {me ? (
+            <>
+              <Link to="/app/profile" className="account-icon" aria-label="Мой профиль">
+                <Avatar
+                  person={{
+                    name: me.name,
+                    color: "var(--avatar-4)",
+                    photo: me.photo_url ?? undefined,
+                  }}
+                  size={40}
+                />
+              </Link>
+              <button type="button" className="plain" onClick={() => void logout()}>
+                Выйти
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="plain">
+                Войти
+              </Link>
+              <Link to="/register" className="btn">
+                Создать профиль
+              </Link>
+            </>
+          )}
         </nav>
       </header>
 
@@ -43,28 +87,22 @@ export function Landing() {
               Находите близких по духу людей, общайтесь и создавайте истории, которые хочется
               продолжать.
             </p>
-            <Link to="/register" className="btn big">
-              Начать знакомиться
+            <Link to={me ? "/app" : "/register"} className="btn big">
+              {me ? "Перейти к знакомствам" : "Начать знакомиться"}
             </Link>
           </div>
 
-          {/* Decorative preview of the dating card */}
+          {/* Декоративная иллюстрация карточки знакомства */}
           <div className="stack" aria-hidden="true">
-            <div className="mini back" style={{ background: lera.color }}>
-              <span>{lera.name[0]}</span>
-            </div>
-            <div className="mini front" style={{ background: alisa.color }}>
-              <span>{alisa.name[0]}</span>
+            <div className="mini back" style={{ background: "var(--avatar-4)" }} />
+            <div className="mini front" style={{ background: "var(--avatar-1)" }}>
+              <span>♡</span>
               <p>
-                {alisa.name}, {alisa.age}
-                <small>
-                  {alisa.city} · {alisa.distance} км
-                </small>
+                Ваша пара
+                <small>Общие интересы · рядом</small>
               </p>
             </div>
-            <div className="float f1">
-              <strong>3</strong> общих интереса: {alisa.interests.join(" · ")}
-            </div>
+            <div className="float f1">Общие интересы и ценности</div>
             <div className="float f2">Взаимная симпатия</div>
           </div>
         </section>

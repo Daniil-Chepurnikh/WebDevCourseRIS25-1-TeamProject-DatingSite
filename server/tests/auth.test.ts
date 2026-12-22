@@ -1,5 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { pool } from '../src/db/pool.js';
+import { register } from '../src/services/auth.js';
 import { app, authHeader, registerUser, resetDb } from './helpers.js';
 import { authResponseSchema, errorSchema } from './schemas.js';
 
@@ -20,11 +22,12 @@ function registerBody(overrides: Record<string, unknown> = {}): Record<string, u
 }
 
 function birthDateForAge(age: number): string {
-  const currentYear = new Date().getFullYear();
-  if (age === 18) return `${currentYear - 18}-01-15`;
-  if (age === 100) return `${currentYear - 99}-06-15`;
-  const year = currentYear - age;
-  return `${year}-06-15`;
+  const today = new Date();
+  const year = today.getFullYear() - age;
+  const month = today.getMonth();
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const day = Math.min(today.getDate(), lastDay);
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 describe('POST /api/auth/register', () => {
@@ -44,12 +47,41 @@ describe('POST /api/auth/register', () => {
     expect(res.body.user.email).toBe('mixed@example.com');
   });
 
-  it('дубликат email → 409 EMAIL_TAKEN', async () => {
+  it('дубликат email → 409 EMAIL_TAKEN без учёта регистра', async () => {
     const body = registerBody({ email: 'dup@example.com' });
     await request(app).post('/api/auth/register').send(body).expect(201);
-    const res = await request(app).post('/api/auth/register').send(body).expect(409);
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, email: '  DUP@Example.COM ' })
+      .expect(409);
     errorSchema.parse(res.body);
     expect(res.body.error.code).toBe('EMAIL_TAKEN');
+  });
+
+  it('хранит только argon2id-хеш пароля и не возвращает его в ответах', async () => {
+    const body = registerBody({ email: 'hash@example.com', password: 'very-secret-password' });
+    const res = await request(app).post('/api/auth/register').send(body).expect(201);
+    const parsed = authResponseSchema.parse(res.body);
+    expect(Object.keys(parsed.user).sort()).toEqual(['email', 'id', 'name']);
+    expect(JSON.stringify(res.body)).not.toContain(body.password);
+    expect(JSON.stringify(res.body)).not.toContain('password_hash');
+    const cookie = res.headers['set-cookie']?.[0] ?? '';
+    expect(cookie).toContain('blizko_session=');
+    expect(cookie.toLowerCase()).toContain('httponly');
+    expect(cookie.toLowerCase()).toContain('samesite=lax');
+    expect(cookie).toContain('Path=/');
+
+    const stored = await pool.query<{ password_hash: string }>(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [res.body.user.id],
+    );
+    const hash = stored.rows[0]?.password_hash ?? '';
+    expect(hash).not.toBe('very-secret-password');
+    expect(hash).toMatch(/^\$argon2id\$/);
+
+    const me = await request(app).get('/api/me').set(authHeader(res.body.token)).expect(200);
+    expect(me.body).not.toHaveProperty('password_hash');
+    expect(JSON.stringify(me.body)).not.toContain('very-secret-password');
   });
 
   it('ограничивает частоту попыток регистрации по IP', async () => {
@@ -63,14 +95,19 @@ describe('POST /api/auth/register', () => {
   });
 
   it('возраст 18 и 100 принимается', async () => {
-    await request(app)
+    const res18 = await request(app)
       .post('/api/auth/register')
       .send(registerBody({ birth_date: birthDateForAge(18) }))
       .expect(201);
-    await request(app)
+    const res100 = await request(app)
       .post('/api/auth/register')
       .send(registerBody({ birth_date: birthDateForAge(100) }))
       .expect(201);
+
+    const me18 = await request(app).get('/api/me').set(authHeader(res18.body.token)).expect(200);
+    expect(me18.body.birth_date).toBe(birthDateForAge(18));
+    const me100 = await request(app).get('/api/me').set(authHeader(res100.body.token)).expect(200);
+    expect(me100.body.birth_date).toBe(birthDateForAge(100));
   });
 
   it('возраст 17 и 101 отклоняется → 422 VALIDATION', async () => {
@@ -82,6 +119,22 @@ describe('POST /api/auth/register', () => {
       errorSchema.parse(res.body);
       expect(res.body.error.code).toBe('VALIDATION');
     }
+  });
+
+  it('за день до 18-летия регистрация отклоняется', async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const birthDate = [
+      tomorrow.getFullYear() - 18,
+      String(tomorrow.getMonth() + 1).padStart(2, '0'),
+      String(tomorrow.getDate()).padStart(2, '0'),
+    ].join('-');
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send(registerBody({ birth_date: birthDate }))
+      .expect(422);
+    expect(res.body.error.code).toBe('VALIDATION');
+    expect(res.body.error.message).toContain('от 18 до 100 лет');
   });
 
   it('некорректный email → 422', async () => {
@@ -117,6 +170,112 @@ describe('POST /api/auth/register', () => {
       .post('/api/auth/register')
       .send(registerBody({ interest_ids: [999] }))
       .expect(422);
+  });
+
+  it('минимальная анкета сохраняется с пустыми необязательными полями', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: 'minimal@example.com',
+        password: 'password123',
+        name: '  Минимальная анкета  ',
+        birth_date: '1995-05-15',
+        looking_for: 'all',
+        goal: 'relationships',
+        gender: null,
+        city_id: null,
+      })
+      .expect(201);
+
+    const me = await request(app).get('/api/me').set(authHeader(res.body.token)).expect(200);
+    expect(me.body).toMatchObject({
+      name: 'Минимальная анкета',
+      email: 'minimal@example.com',
+      phone: null,
+      gender: null,
+      about: null,
+      quote: null,
+      photo_url: null,
+      city: null,
+      interests: [],
+    });
+  });
+
+  it('отклоняет значения вне допустимых границ полей', async () => {
+    const cases: Array<Record<string, unknown>> = [
+      { name: '   ' },
+      { name: 'Имя'.repeat(40) },
+      { password: 'x'.repeat(129) },
+      { phone: '89991234567' },
+    ];
+    for (const overrides of cases) {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .send(registerBody(overrides))
+        .expect(422);
+      expect(res.body.error.code).toBe('VALIDATION');
+    }
+  });
+
+  it('отклоняет слишком длинные about и quote', async () => {
+    for (const overrides of [{ about: 'x'.repeat(2001) }, { quote: 'x'.repeat(201) }]) {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .send(registerBody(overrides))
+        .expect(422);
+      expect(res.body.error.code).toBe('VALIDATION');
+    }
+  });
+
+  it('сервис регистрации преобразует нарушение CHECK БД в 422 VALIDATION и откатывает транзакцию', async () => {
+    await expect(
+      register({
+        email: 'db-check@example.com',
+        password: 'password123',
+        name: 'Проверка БД',
+        birth_date: birthDateForAge(17),
+        gender: 'female',
+        looking_for: 'all',
+        goal: 'relationships',
+        interest_ids: [],
+      }),
+    ).rejects.toMatchObject({
+      status: 422,
+      code: 'VALIDATION',
+      message: 'Некорректные данные профиля',
+    });
+
+    const { rows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM users',
+    );
+    expect(rows[0]?.count).toBe(0);
+  });
+
+  it('одновременная регистрация одного email создаёт только одного пользователя', async () => {
+    const input = {
+      email: 'race@example.com',
+      password: 'password123',
+      name: 'Гонка',
+      birth_date: '1995-05-15',
+      gender: 'female' as const,
+      looking_for: 'all' as const,
+      goal: 'relationships' as const,
+      interest_ids: [],
+    };
+    const results = await Promise.allSettled([register(input), register(input)]);
+    const fulfilled = results.filter((result) => result.status === 'fulfilled');
+    const rejected = results.filter((result) => result.status === 'rejected');
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]?.reason).toMatchObject({
+      status: 409,
+      code: 'EMAIL_TAKEN',
+    });
+    const { rows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM users',
+    );
+    expect(rows[0]?.count).toBe(1);
   });
 
   it('сохраняет необязательные поля анкеты и нормализует набор интересов', async () => {
@@ -155,32 +314,93 @@ describe('POST /api/auth/register', () => {
 describe('POST /api/auth/login', () => {
   beforeEach(resetDb);
 
-  it('верный пароль → 200 и JWT', async () => {
+  it('верный пароль → 200 и JWT, email нормализуется', async () => {
     const user = await registerUser({ email: 'login@example.com' });
     const res = await request(app)
       .post('/api/auth/login')
-      .send({ email: user.email, password: user.password })
+      .send({ email: '  LOGIN@Example.COM ', password: user.password })
       .expect(200);
     const body = authResponseSchema.parse(res.body);
     expect(body.user.id).toBe(user.id);
+    expect(body.user.email).toBe('login@example.com');
+    expect(JSON.stringify(res.body)).not.toContain('password_hash');
   });
 
-  it('неверный пароль → 401 INVALID_CREDENTIALS', async () => {
+  it('неверный пароль → 401 INVALID_CREDENTIALS с единым сообщением', async () => {
     const user = await registerUser({ email: 'login@example.com' });
     const res = await request(app)
       .post('/api/auth/login')
       .send({ email: user.email, password: 'wrong-password' })
       .expect(401);
     errorSchema.parse(res.body);
-    expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+    expect(res.body.error).toEqual({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Неверная почта или пароль',
+    });
   });
 
-  it('несуществующий email → тот же 401 INVALID_CREDENTIALS', async () => {
+  it('несуществующий email → тот же 401 и то же сообщение', async () => {
     const res = await request(app)
       .post('/api/auth/login')
       .send({ email: 'nobody@example.com', password: 'password123' })
       .expect(401);
-    expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+    errorSchema.parse(res.body);
+    expect(res.body.error).toEqual({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Неверная почта или пароль',
+    });
+  });
+
+  it('успешный вход очищает счётчик неудачных попыток', async () => {
+    const user = await registerUser({ email: 'clear@example.com' });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'wrong-password' })
+        .expect(401);
+    }
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'wrong-password' })
+        .expect(401);
+    }
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+  });
+
+  it('истёкшая блокировка email снимается и начинает окно заново', async () => {
+    const user = await registerUser({ email: 'expired@example.com' });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'wrong-password' })
+        .expect(attempt === 4 ? 429 : 401);
+    }
+    await pool.query(
+      `UPDATE auth_rate_limits
+       SET blocked_until = now() - interval '1 second',
+           window_started_at = now() - interval '30 minutes',
+           updated_at = now() - interval '30 minutes'
+       WHERE scope = 'login-email'`,
+    );
+
+    const retry = await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'wrong-password' })
+      .expect(401);
+    expect(retry.body.error.message).toBe('Неверная почта или пароль');
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
   });
 
   it('временно блокирует email после пяти неверных паролей, включая неизвестные адреса', async () => {
@@ -196,6 +416,7 @@ describe('POST /api/auth/login', () => {
       .send({ email: user.email, password: 'wrong-password' })
       .expect(429);
     expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
 
     await request(app)
       .post('/api/auth/login')
@@ -218,12 +439,22 @@ describe('POST /api/auth/login', () => {
       .expect(429);
   });
 
-  it('ограничивает частоту запросов входа по IP', async () => {
+  it('ограничивает частоту запросов входа по IP и сбрасывает окно после истечения', async () => {
     for (let attempt = 0; attempt < 19; attempt += 1) {
       await request(app).post('/api/auth/login').send({}).expect(422);
     }
     const res = await request(app).post('/api/auth/login').send({}).expect(429);
     expect(res.body.error.code).toBe('RATE_LIMITED');
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+
+    await pool.query(
+      `UPDATE auth_rate_limits
+       SET blocked_until = now() - interval '1 second',
+           window_started_at = now() - interval '1 hour',
+           updated_at = now() - interval '1 hour'
+       WHERE scope = 'login-ip'`,
+    );
+    await request(app).post('/api/auth/login').send({}).expect(422);
   });
 
   it('вход ставит httpOnly-cookie, она пускает в /api/me, logout её сбрасывает', async () => {
@@ -248,9 +479,15 @@ describe('POST /api/auth/login', () => {
 });
 
 describe('GET /api/reference', () => {
-  it('отдаёт справочники без авторизации', async () => {
+  it('отдаёт справочники городов и интересов без авторизации', async () => {
     const res = await request(app).get('/api/reference').expect(200);
     expect(Array.isArray(res.body.cities)).toBe(true);
     expect(Array.isArray(res.body.interests)).toBe(true);
+    expect(res.body.cities.map((city: { name_ru: string }) => city.name_ru)).toEqual(
+      expect.arrayContaining(['Москва', 'Санкт-Петербург', 'Казань']),
+    );
+    expect(res.body.interests.map((interest: { name_ru: string }) => interest.name_ru)).toEqual(
+      expect.arrayContaining(['Музыка', 'Книги', 'Спорт']),
+    );
   });
 });

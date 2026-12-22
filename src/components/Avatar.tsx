@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Person } from "../data";
+import type { Person } from "../api";
 
 export type AvatarPerson = Pick<Person, "name" | "color" | "photo">;
 

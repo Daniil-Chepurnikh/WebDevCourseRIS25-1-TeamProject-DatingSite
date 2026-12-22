@@ -156,6 +156,22 @@
   font-size: 0.75rem;
 }
 
+.campfire-seat-actions .badge {
+  height: auto;
+  padding: 5px 10px;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.campfire-seat-actions .badge.muted {
+  background: transparent;
+  border: var(--border-w) solid var(--control-line);
+  color: var(--ink);
+}
+.campfire-seat-actions .badge:hover {
+  filter: brightness(0.94);
+}
+
 /* Радиальная орбита на широких экранах */
 @media (min-width: 960px) {
   .campfire-orbit {
