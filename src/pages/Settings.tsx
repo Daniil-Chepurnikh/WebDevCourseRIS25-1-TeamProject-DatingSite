@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccessibilitySwitcher } from "../components/AccessibilitySwitcher";
-import { api, apiMessage, patch, post } from "../api";
+import { useAppOutletContext } from "../components/Layout";
+import { apiMessage, patch, post } from "../api";
 import type { Me } from "../api";
 
 type SettingsKey = "online" | "distance" | "search" | "matches" | "messages" | "cupid";
@@ -47,35 +48,26 @@ const groups: SettingGroup[] = [
 
 export function Settings() {
   const navigate = useNavigate();
-  const [values, setValues] = useState<Record<SettingsKey, boolean>>({
+  const { me, setMe } = useAppOutletContext();
+  const [values, setValues] = useState<Record<SettingsKey, boolean>>(() => ({
     online: true,
     distance: true,
-    search: true,
-    cupid: true,
+    search: me ? !me.is_hidden : true,
+    cupid: me?.accept_cupid_arrows ?? true,
     matches: true,
     messages: true,
-  });
+  }));
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    api<Me>("/me")
-      .then((me) => {
-        if (active)
-          setValues((current) => ({
-            ...current,
-            search: !me.is_hidden,
-            cupid: me.accept_cupid_arrows,
-          }));
-      })
-      .catch((error: unknown) => {
-        if (active) setStatus(apiMessage(error));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (!me) return;
+    setValues((current) => ({
+      ...current,
+      search: !me.is_hidden,
+      cupid: me.accept_cupid_arrows,
+    }));
+  }, [me]);
 
   function toggle(key: SettingsKey) {
     setValues((current) => ({ ...current, [key]: !current[key] }));
@@ -86,10 +78,11 @@ export function Settings() {
     setBusy(true);
     setStatus("");
     try {
-      await patch("/me", {
+      const updated = await patch<Me>("/me", {
         is_hidden: !values.search,
         accept_cupid_arrows: values.cupid,
       });
+      setMe(updated);
       setStatus("Изменения сохранены");
     } catch (error) {
       setStatus(apiMessage(error));
@@ -118,54 +111,60 @@ export function Settings() {
         </div>
       </header>
 
-      <div className="settings-layout">
-        <nav className="tabs" aria-label="Разделы настроек">
-          {groups.map((g) => (
-            <a key={g.id} href={`#${g.id}`}>
-              {g.title}
-            </a>
-          ))}
-        </nav>
-
-        <div>
-          {groups.map((g) => (
-            <section key={g.id} id={g.id} className="panel" aria-labelledby={`${g.id}-title`}>
-              <h2 id={`${g.id}-title`} className="h-small">
+      {me ? (
+        <div className="settings-layout">
+          <nav className="tabs" aria-label="Разделы настроек">
+            {groups.map((g) => (
+              <a key={g.id} href={`#${g.id}`}>
                 {g.title}
-              </h2>
-              <p className="muted small">{g.hint}</p>
-              {g.items.map(([key, label, hint, disabled]) => (
-                <label key={key} className="row">
-                  <span>
-                    <strong>{label}</strong>
-                    <span className="small muted block">{hint}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={values[key]}
-                    aria-checked={values[key]}
-                    disabled={disabled ?? false}
-                    onChange={() => toggle(key)}
-                  />
-                </label>
-              ))}
-            </section>
-          ))}
+              </a>
+            ))}
+          </nav>
 
-          <div className="save-row">
-            <button type="button" className="btn" onClick={() => void save()} disabled={busy}>
-              Сохранить изменения
-            </button>
-            <button type="button" className="link" onClick={() => void logout()}>
-              Выйти из аккаунта
-            </button>
-            <span role="status" className="small">
-              {status}
-            </span>
+          <div>
+            {groups.map((g) => (
+              <section key={g.id} id={g.id} className="panel" aria-labelledby={`${g.id}-title`}>
+                <h2 id={`${g.id}-title`} className="h-small">
+                  {g.title}
+                </h2>
+                <p className="muted small">{g.hint}</p>
+                {g.items.map(([key, label, hint, disabled]) => (
+                  <label key={key} className="row">
+                    <span>
+                      <strong>{label}</strong>
+                      <span className="small muted block">{hint}</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={values[key]}
+                      aria-checked={values[key]}
+                      disabled={disabled ?? false}
+                      onChange={() => toggle(key)}
+                    />
+                  </label>
+                ))}
+              </section>
+            ))}
+
+            <div className="save-row">
+              <button type="button" className="btn" onClick={() => void save()} disabled={busy}>
+                Сохранить изменения
+              </button>
+              <button type="button" className="link" onClick={() => void logout()}>
+                Выйти из аккаунта
+              </button>
+              <span role="status" className="small">
+                {status}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <p className="muted" role="status">
+          Загрузка настроек…
+        </p>
+      )}
     </>
   );
 }
