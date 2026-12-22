@@ -23,10 +23,10 @@ function registerBody(overrides: Record<string, unknown> = {}): Record<string, u
 
 function birthDateForAge(age: number): string {
   const today = new Date();
-  const year = today.getFullYear() - age;
-  const month = today.getMonth();
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  const day = Math.min(today.getDate(), lastDay);
+  const year = today.getUTCFullYear() - age;
+  const month = today.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const day = Math.min(today.getUTCDate(), lastDay);
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 

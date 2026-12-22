@@ -87,11 +87,6 @@ export function AccessibilitySwitcher() {
             <circle className="a11y-eye-shine" cx="58" cy="26" r="3.2" />
           </svg>
         </span>
-        {activeCount > 0 && (
-          <span className="a11y-eye-count" aria-hidden="true">
-            {activeCount}
-          </span>
-        )}
         <span className="a11y-trigger-label" aria-hidden="true">
           Режимы
         </span>

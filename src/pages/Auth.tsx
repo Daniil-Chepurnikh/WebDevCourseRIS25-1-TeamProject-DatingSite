@@ -550,7 +550,7 @@ export function Auth({ mode }: AuthProps) {
               onChange={(e) => update("city_id", e.target.value)}
               required={reference.cities.length > 0}
             >
-              <option value="">Любой</option>
+              <option value="">Выберите город</option>
               {reference.cities.map((city) => (
                 <option key={city.id} value={city.id}>
                   {city.name_ru}

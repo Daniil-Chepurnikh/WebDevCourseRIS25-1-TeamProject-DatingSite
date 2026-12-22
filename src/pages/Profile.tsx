@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import type { ChangeEvent } from "react";
 import { Icon } from "../components/Icon";
-import { api, getProfileCompletion, patch } from "../api";
+import { api, getProfileCompletion, patch, photoSrc, uploadPhoto } from "../api";
 import type { Me, ReferenceItem } from "../api";
+import { fileToWebp } from "../photos";
 
 const lookingForLabels: Record<string, string> = {
   all: "Всех",
@@ -44,6 +45,9 @@ export function Profile() {
   const [cityId, setCityId] = useState<number | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<number[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<Blob | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -59,7 +63,7 @@ export function Profile() {
         setGoal(userData.goal ?? "");
         setCityId(userData.city?.id ?? null);
         setSelectedInterests(userData.interests.map((i) => i.id));
-        setPhoto(userData.photo_url ?? null);
+        setPhoto(photoSrc(userData.photo_url));
         setLoading(false);
       })
       .catch(() => {
@@ -68,11 +72,29 @@ export function Profile() {
       });
   }, []);
 
-  function changePhoto(e: ChangeEvent<HTMLInputElement>) {
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
+
+  async function changePhoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setPhoto(url);
+    if (!file) return;
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      const webp = await fileToWebp(file);
+      const preview = URL.createObjectURL(webp);
+      setPreviewUrl(preview);
+      setPendingPhoto(webp);
+      setPhoto(preview);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось обработать фото");
+    } finally {
+      setPhotoBusy(false);
+      e.target.value = "";
     }
   }
 
@@ -84,8 +106,10 @@ export function Profile() {
       setGoal(user.goal ?? "");
       setCityId(user.city?.id ?? null);
       setSelectedInterests(user.interests.map((interest) => interest.id));
-      setPhoto(user.photo_url ?? null);
+      setPhoto(photoSrc(user.photo_url));
     }
+    setPendingPhoto(null);
+    setPreviewUrl(null);
     setError(null);
     setEditing(false);
   }
@@ -94,6 +118,13 @@ export function Profile() {
     setSaving(true);
     setError(null);
     try {
+      if (pendingPhoto) {
+        const withPhoto = await uploadPhoto(pendingPhoto);
+        setUser(withPhoto);
+        setPendingPhoto(null);
+        setPreviewUrl(null);
+        setPhoto(photoSrc(withPhoto.photo_url));
+      }
       const updated = await patch<Me>("/me", {
         about: about || null,
         quote: quote || null,
@@ -101,9 +132,9 @@ export function Profile() {
         goal: goal || null,
         city_id: cityId,
         interest_ids: selectedInterests,
-        photo_url: photo,
       });
       setUser(updated);
+      setPhoto(photoSrc(updated.photo_url));
       setEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось сохранить изменения");
@@ -144,7 +175,7 @@ export function Profile() {
               type="button"
               className="btn btn-light"
               onClick={cancelEditing}
-              disabled={saving}
+              disabled={saving || photoBusy}
             >
               Отмена
             </button>
@@ -159,7 +190,7 @@ export function Profile() {
                 setEditing(true);
               }
             }}
-            disabled={saving}
+            disabled={saving || photoBusy}
           >
             <Icon name="edit" size={18} />{" "}
             {saving ? "Сохранение..." : editing ? "Сохранить" : "Редактировать"}
@@ -193,7 +224,6 @@ export function Profile() {
             )}
           </div>
           <div className="pad">
-            <p className="small accent-text">Фото подтверждено</p>
             <h2>
               {user.name}, {age}
             </h2>
