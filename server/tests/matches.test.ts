@@ -87,6 +87,28 @@ describe('GET /api/matches', () => {
 
     await request(app).post(`/api/matches/${matchId}/seen`).set(authHeader(c.token)).expect(404);
   });
+
+  it('матч без сообщений возвращает last_message: null, метку снимает только отметивший', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+    await pool.query('DELETE FROM messages WHERE match_id = $1', [matchId]);
+
+    const empty = matchListSchema.parse(
+      (await request(app).get('/api/matches').set(authHeader(a.token)).expect(200)).body,
+    );
+    expect(empty[0]?.last_message).toBeNull();
+
+    await request(app).post(`/api/matches/${matchId}/seen`).set(authHeader(b.token)).expect(200);
+    const forA = matchListSchema.parse(
+      (await request(app).get('/api/matches').set(authHeader(a.token)).expect(200)).body,
+    );
+    const forB = matchListSchema.parse(
+      (await request(app).get('/api/matches').set(authHeader(b.token)).expect(200)).body,
+    );
+    expect(forA[0]?.is_new).toBe(true);
+    expect(forB[0]?.is_new).toBe(false);
+  });
 });
 
 describe('GET /api/matches/:id', () => {

@@ -55,6 +55,48 @@ describe('Стрелы Купидона', () => {
     expect(res.body.error.code).toBe('CUPID_LIMIT');
   });
 
+  it('принятие стрелы после уже созданного матча переиспользует его без второго сообщения', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    await send(a.id, a.token, b.id).expect(201);
+    const arrowId = (await cupid(b.token).expect(200)).body.incoming[0].id as number;
+
+    const matchId = await createMatch(a, b);
+    const accepted = await request(app)
+      .post(`/api/cupid/${arrowId}/accept`)
+      .set(authHeader(b.token))
+      .expect(200);
+    expect(accepted.body).toEqual({ status: 'accepted', match: { id: matchId } });
+
+    const { rows: matchRows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM matches',
+    );
+    const { rows: messageRows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM messages WHERE is_system = TRUE',
+    );
+    const { rows: arrowRows } = await pool.query<{ status: string; match_id: number | null }>(
+      'SELECT status, match_id FROM cupid_arrows WHERE id = $1',
+      [arrowId],
+    );
+    expect(matchRows[0]?.count).toBe(1);
+    expect(messageRows[0]?.count).toBe(1);
+    expect(arrowRows[0]).toEqual({ status: 'accepted', match_id: matchId });
+  });
+
+  it('лимит стрел считается в пределах текущего календарного месяца', async () => {
+    const a = await registerUser();
+    for (let i = 0; i < 3; i += 1) {
+      const target = await registerUser();
+      await send(a.id, a.token, target.id).expect(201);
+    }
+    await pool.query(
+      "UPDATE cupid_arrows SET created_at = date_trunc('month', now()) - interval '1 day'",
+    );
+    const nextTarget = await registerUser();
+    const res = await send(a.id, a.token, nextTarget.id).expect(201);
+    expect(res.body.remaining).toBe(2);
+  });
+
   it('после принятия создаётся матч с системным сообщением', async () => {
     const a = await registerUser();
     const b = await registerUser();
@@ -123,11 +165,13 @@ describe('Стрелы Купидона', () => {
     expect(me.body.accept_cupid_arrows).toBe(false);
   });
 
-  it('тело стрелы ограничено 200 символами', async () => {
+  it('тело стрелы ограничено 200 символами и не может быть пустым', async () => {
     const a = await registerUser();
     const b = await registerUser();
-    const res = await send(a.id, a.token, b.id, 'x'.repeat(201)).expect(422);
-    expect(res.body.error.code).toBe('VALIDATION');
+    for (const body of ['x'.repeat(201), '   ']) {
+      const res = await send(a.id, a.token, b.id, body).expect(422);
+      expect(res.body.error.code).toBe('VALIDATION');
+    }
   });
 
   it('отправленная стрела убирает анкету из discover', async () => {

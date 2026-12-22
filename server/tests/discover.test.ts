@@ -214,5 +214,53 @@ describe('GET /api/discover', () => {
       .set(authHeader(me.token))
       .expect(422);
     await request(app).get('/api/discover?any_age=maybe').set(authHeader(me.token)).expect(422);
+    const invalidPayload = Buffer.from(JSON.stringify({ city_rank: 5, id: 1 })).toString(
+      'base64url',
+    );
+    await request(app)
+      .get(`/api/discover?cursor=${invalidPayload}`)
+      .set(authHeader(me.token))
+      .expect(422);
+  });
+
+  it('учитывает предпочтение «мужчин» и совместимость по полу', async () => {
+    const me = await registerUser({ gender: 'female', looking_for: 'men' });
+    const suitable = await registerUser({
+      gender: 'male',
+      looking_for: 'women',
+      name: 'Подходящий',
+    });
+    await registerUser({ gender: 'female', looking_for: 'women', name: 'Не тот пол' });
+    await registerUser({ gender: 'male', looking_for: 'men', name: 'Не та цель' });
+
+    const page = await getDiscover(me.token);
+    expect(page.items.map((item) => item.id)).toEqual([suitable.id]);
+  });
+
+  it('пользователь без указанного пола видит анкеты без фильтра совместимости', async () => {
+    const me = await registerUser({ gender: null, looking_for: 'all' });
+    const candidate = await registerUser({ gender: 'male', looking_for: 'women' });
+
+    const page = await getDiscover(me.token);
+    expect(page.items.map((item) => item.id)).toEqual([candidate.id]);
+  });
+
+  it('пустые необязательные параметры запроса игнорируются', async () => {
+    const me = await registerUser();
+    const other = await registerUser();
+
+    const page = await getDiscover(
+      me.token,
+      '?city_id=&min_age=&max_age=&interest_id=&limit=&cursor=',
+    );
+    expect(page.items.map((item) => item.id)).toEqual([other.id]);
+  });
+
+  it('удалённый пользователь с валидным токеном получает 404', async () => {
+    const me = await registerUser();
+    await pool.query('DELETE FROM users WHERE id = $1', [me.id]);
+
+    const res = await request(app).get('/api/discover').set(authHeader(me.token)).expect(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
   });
 });
