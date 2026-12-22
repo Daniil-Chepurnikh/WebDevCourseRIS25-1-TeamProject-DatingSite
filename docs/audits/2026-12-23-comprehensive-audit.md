@@ -7,7 +7,7 @@ status: current-snapshot
 tracking_issues: []
 ---
 
-> Current snapshot at `main` (`be8ce37`). Earlier reports remain historical snapshots of their own revisions; their findings are revalidated below against the current code and local test run.
+> Current snapshot at `main` (`be8ce37`). Earlier 2026-12-19 reports were consolidated into this document and removed; their statuses, evidence and remaining findings are preserved below for a self-contained audit history.
 
 # Комплексный аудит проекта «Близко»
 
@@ -42,7 +42,7 @@ tracking_issues: []
 
 Изучены:
 
-- все прежние отчёты в `docs/audits/`: security review, security follow-up, code cleanup review, project improvement recommendations, dependency vulnerability scan и индекс `README.md`;
+- все прежние отчёты от 2026-12-19 (security review, security follow-up, code cleanup review, project improvement recommendations, dependency vulnerability scan) и индекс `README.md`; после проверки эти отчёты консолидированы в текущий документ и удалены;
 - `intent.md`, `spec.md`, `AGENTS.md`, `README.md`, `server/README.md`;
 - `package.json`, `server/package.json`, `vite.config.ts`, `vitest.config.ts`, `server/vitest.config.ts`, `tsconfig.json`, `biome.json`, `.github/workflows/ci.yml`, `.gitignore`, `.env.example`, `server/.env.example`;
 - маршруты, middleware, сервисы, валидация, миграции `001`–`006`, сиды, фронтенд-страницы и компоненты, тесты обеих частей.
@@ -62,9 +62,9 @@ tracking_issues: []
 
 Эти ограничения важны при оценке статусов, связанных с cookie, `trust proxy`, CORS и размещением.
 
-## 3. Статусы старых замечаний
+## 3. Статусы замечаний из предыдущих отчётов
 
-Всего проверено **30 старых записей** из пяти отчётов (10 + 5 + 5 + 6 + 4). Среди них два дубля между security-отчётами и пять групп неиспользуемых экспортов одного удалённого файла.
+Всего проверено **30 записей** из пяти отчётов от 2026-12-19 (10 + 5 + 5 + 6 + 4). Среди них два дубля между security-отчётами и пять групп неиспользуемых экспортов одного удалённого файла. Все они перенесены в этот документ, а исходные отчёты удалены.
 
 Сводка: **исправлено — 12, частично — 4, не исправлено — 14, регрессий не выявлено, «не удалось проверить» — 0.**
 
@@ -118,12 +118,14 @@ tracking_issues: []
 
 | # | Уязвимость | Статус на `be8ce37` | Доказательство |
 |---|---|---|---|
-| 1 | `react-router` advisory 1124268, Moderate (патч `>=7.18.0`) | **Не исправлено** | Установлен `react-router@6.30.6` (транзитивно через `react-router-dom@6.30.6`); `yarn audit` корня снова находит advisory. |
-| 2 | `react-router` advisory 1124272, Moderate (патч `>=7.18.0`) | **Не исправлено** | То же: версия 6.30.6, обновление до 7.x не выполнено. |
-| 3 | `react-router` advisory 1251023, Moderate (патч `>=7.18.3`) | **Не исправлено** | Версия 6.30.6 уязвима; миграция на React Router 7 не выполнена. |
-| 4 | `react-router` advisory 1251043, High (патч `>=7.18.3`) | **Не исправлено** | Версия 6.30.6 уязвима; `yarn audit` корня подтверждает High. |
+| 1 | `react-router` advisory 1124268, Moderate (CVE-2025-68470 bypass): open redirect через обратный слэш в `<Link>` и `useNavigate`; патч `>=7.18.0` | **Не исправлено** | Установлен `react-router@6.30.6` (транзитивно через `react-router-dom@6.30.6`); `yarn audit` корня снова находит advisory. |
+| 2 | `react-router` advisory 1124272, Moderate: Arbitrary Constructor Injection через `deserializeErrors()` при SSR hydration; патч `>=7.18.0` | **Не исправлено** | То же: версия 6.30.6, обновление до 7.x не выполнено. |
+| 3 | `react-router` advisory 1251023, Moderate (CVE-2026-53669 / CVE-2026-40181 bypass): open redirect через таб-символ в путях `redirect()`; патч `>=7.18.3` | **Не исправлено** | Версия 6.30.6 уязвима; миграция на React Router 7 не выполнена. |
+| 4 | `react-router` advisory 1251043, High: polynomial-time ReDoS в `matchPath`/`matchRoutes` при обработке trailing slash; патч `>=7.18.3` | **Не исправлено** | Версия 6.30.6 уязвима; `yarn audit` корня подтверждает High. |
 
 Дополнительно к старым 4 находкам появилась новая — `parse5` (см. NEW-06). Рекомендации прошлого dependency scan также не выполнены: `react-router-dom` не обновлён, шага `yarn audit` в CI нет, отдельный сканер секретов не настроен.
+
+Оценка риска из прежнего сканирования остаётся актуальной: все четыре уязвимости требуют мажорного обновления `react-router-dom` 6.x → 7.x с breaking changes. Для учебного проекта без публичного SSR и эксплуатируемых open redirect путей риск не критичен; для production миграцию нужно планировать вместе с регрессионным тестированием роутов и ссылок.
 
 ## 4. Новые проблемы
 
@@ -288,4 +290,14 @@ tracking_issues: []
 | Code cleanup review (2026-12-19) | `cef4cc2` | Неиспользуемые экспорты `src/data.ts` | Файл удалён, все 5 групп закрыты |
 | Project recommendations (2026-12-19) | `7de36d7` | 6 рекомендаций по безопасности, фото, тестам, UI, спецификации, очистке | #2, #4, #6 выполнены; #1, #3, #5 частично; серверный тест всё ещё не полностью зелёный |
 | Dependency vulnerability scan (2026-12-19) | `7dac260` | 4 уязвимости `react-router` (3 Moderate, 1 High), `server/` чист | 4 уязвимости `react-router` не исправлены; добавилась 1 High в dev-`parse5`; `server/` по-прежнему чист |
-| **Текущий аудит (2026-12-23)** | **`be8ce37`** | — | **30 старых записей: 12 исправлено, 4 частично, 14 не исправлено; 7 новых проблем (1 High dev-only, 2 Medium, 3 Low, 1 Informational)** |
+| **Текущий аудит (2026-12-23)** | **`be8ce37`** | — | **30 записей из предыдущих отчётов: 12 исправлено, 4 частично, 14 не исправлено; 7 новых проблем (1 High dev-only, 2 Medium, 3 Low, 1 Informational)** |
+
+## 9. Сведения, перенесённые из удалённых отчётов
+
+Чтобы после удаления пяти отчётов от 2026-12-19 не потерять оставшийся контекст, сюда перенесены их значимые сведения, не вошедшие в таблицы выше:
+
+- **Исторические ревизии и issue-ссылки:** security review — `03235c1` (issue #39); security review follow-up — `a69b6bd` (issue #39); code cleanup review — `cef4cc2` (issue #40); project improvement recommendations — `7de36d7` (issues #39, #40, #45, #46, #47); dependency vulnerability scan — `7dac260` (без issue). Ссылки имеют вид `https://github.com/Daniil-Chepurnikh/WebDevCourseRIS25-1-TeamProject-DatingSite/issues/<номер>`.
+- **Прежние выводы по коду:** аудит diff не выявил других проблем с типами, `assertions` или конфигурацией покрытия; неиспользуемые импорты, отключённые тесты (`.only`, `.skip`, `.todo`) и закомментированные блоки кода не обнаружены; `package-lock.json` и `pnpm-lock.yaml` отсутствуют; `src/data.ts` удалён.
+- **Игнорируемые локальные артефакты:** `node_modules/`, `server/node_modules/`, `dist/`, `server/dist/`, `server/coverage/` не отслеживаются Git и не являются мусором репозитория; их не следует коммитить.
+- **Эксплуатационные ограничения из `server/README.md`:** помимо `SameSite`, `trust proxy`, HTTPS/`JWT_SECRET`/`CORS_ORIGIN` и публичных демо-сидов остаётся отсутствие серверного отзыва JWT (logout очищает cookie, но выданный токен действует до истечения срока), а также уже отражённые выше pending-стрелы после блокировки, отсутствие жалоб и «Свидания вслепую».
+- **Прежние проверки:** security review отмечал прохождение typecheck обеих частей и блокировку локального прогона серверных тестов неверными credentials PostgreSQL; в текущем аудите credentials временной БД настроены, тесты и покрытие реально запущены (см. раздел 5).
