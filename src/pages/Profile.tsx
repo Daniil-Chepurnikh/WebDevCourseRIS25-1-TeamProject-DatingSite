@@ -76,6 +76,20 @@ export function Profile() {
     }
   }
 
+  function cancelEditing() {
+    if (user) {
+      setAbout(user.about ?? "");
+      setQuote(user.quote ?? "");
+      setLookingFor(user.looking_for ?? "all");
+      setGoal(user.goal ?? "");
+      setCityId(user.city?.id ?? null);
+      setSelectedInterests(user.interests.map((interest) => interest.id));
+      setPhoto(user.photo_url ?? null);
+    }
+    setError(null);
+    setEditing(false);
+  }
+
   async function handleSave() {
     setSaving(true);
     setError(null);
@@ -129,7 +143,7 @@ export function Profile() {
             <button
               type="button"
               className="btn btn-light"
-              onClick={() => setEditing(false)}
+              onClick={cancelEditing}
               disabled={saving}
             >
               Отмена
