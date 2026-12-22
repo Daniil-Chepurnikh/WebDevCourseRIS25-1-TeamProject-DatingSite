@@ -58,6 +58,23 @@ export function patch<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 }
 
+export function uploadPhoto(blob: Blob): Promise<Me> {
+  return request<Me>("/me/photo", {
+    method: "POST",
+    body: blob,
+    headers: { "Content-Type": "image/webp" },
+  });
+}
+
+export function photoSrc(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith("/api/photos/")) {
+    const origin = API_BASE.slice(0, -"/api".length);
+    return `${origin}${url}`;
+  }
+  return url;
+}
+
 export interface ReferenceItem {
   id: number;
   name_ru: string;
@@ -237,7 +254,7 @@ export function matchToPerson(match: MatchListItem, index = 0): Person {
     distance: 0,
     online: user.online,
     color: avatarPalette[index % avatarPalette.length],
-    photo: user.photo_url ?? undefined,
+    photo: photoSrc(user.photo_url) ?? undefined,
   };
 }
 

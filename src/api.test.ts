@@ -7,7 +7,9 @@ import {
   goalLabels,
   matchToPerson,
   patch,
+  photoSrc,
   post,
+  uploadPhoto,
 } from "./api";
 import type { MatchListItem, Person } from "./api";
 
@@ -51,6 +53,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.resetModules();
+});
+
+describe("фото профиля", () => {
+  it("uploadPhoto отправляет WebP-байты с типом image/webp", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ photo_url: "/api/photos/7" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const blob = new File(["webp"], "photo.webp", { type: "image/webp" });
+
+    await expect(uploadPhoto(blob)).resolves.toEqual({ photo_url: "/api/photos/7" });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/me/photo");
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(blob);
+    expect(init.headers).toEqual({ "Content-Type": "image/webp" });
+  });
+
+  it("photoSrc превращает относительный путь в абсолютный при публикации по ссылке", async () => {
+    expect(photoSrc(null)).toBeNull();
+    expect(photoSrc("https://example.test/photo.webp")).toBe("https://example.test/photo.webp");
+    expect(photoSrc("/api/photos/7")).toBe("/api/photos/7");
+
+    vi.stubEnv("VITE_API_URL", "https://dating.example.com/api/");
+    const { photoSrc: publishedPhotoSrc } = await import("./api");
+    expect(publishedPhotoSrc("/api/photos/7")).toBe("https://dating.example.com/api/photos/7");
+  });
 });
 
 describe("HTTP-клиент API", () => {

@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me, Reference } from "../api";
+import { fileToWebp } from "../photos";
 import { Profile } from "./Profile";
+
+vi.mock("../photos", () => ({
+  fileToWebp: vi.fn(async () => new File(["webp-bytes"], "photo.webp", { type: "image/webp" })),
+}));
 
 const reference: Reference = {
   cities: [
@@ -56,6 +61,7 @@ function installFetch(
     me?: Me;
     reference?: Reference;
     patch?: (body: Record<string, unknown>) => Response | Promise<Response>;
+    photo?: (blob: Blob) => Response | Promise<Response>;
   } = {},
 ) {
   const calls: FetchCall[] = [];
@@ -65,11 +71,20 @@ function installFetch(
     const body =
       typeof init?.body === "string" && init.body.length > 0
         ? (JSON.parse(init.body) as unknown)
-        : undefined;
+        : init?.body;
     calls.push({ url, method, body });
 
     if (url === "/api/reference") return okResponse(options.reference ?? reference);
     if (url === "/api/me" && method === "GET") return okResponse(options.me ?? savedUser);
+    if (url === "/api/me/photo" && method === "POST") {
+      if (!options.photo) {
+        return okResponse({
+          ...(options.me ?? savedUser),
+          photo_url: "/api/photos/7",
+        });
+      }
+      return options.photo(body as Blob);
+    }
     if (url === "/api/me" && method === "PATCH") {
       if (!options.patch) throw new Error("Unexpected PATCH /api/me");
       return options.patch(body as Record<string, unknown>);
@@ -97,6 +112,8 @@ describe("Profile", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
   });
 
   it("загружает и отображает сохранённые данные профиля", async () => {
@@ -113,14 +130,17 @@ describe("Profile", () => {
       "src",
       "https://example.test/old-photo.png",
     );
+    expect(screen.queryByText("Фото подтверждено")).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "О себе" })).not.toBeInTheDocument();
   });
 
-  it("отправляет PATCH с изменёнными полями, показывает загрузку и обновляет просмотр", async () => {
+  it("загружает фото в WebP на сервер, отправляет PATCH с изменёнными полями и обновляет просмотр", async () => {
     const createObjectURL = vi.fn(() => "blob:new-photo");
-    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL });
     let resolvePatch: ((response: Response) => void) | undefined;
     const { calls } = installFetch({
+      photo: () => okResponse({ ...savedUser, photo_url: "/api/photos/7" }),
       patch: () =>
         new Promise<Response>((resolve) => {
           resolvePatch = resolve;
@@ -150,13 +170,25 @@ describe("Profile", () => {
     fireEvent.change(screen.getByLabelText("Изменить фото"), {
       target: { files: [file] },
     });
-    expect(createObjectURL).toHaveBeenCalledWith(file);
+
+    await waitFor(() => {
+      expect(screen.getByRole("img", { name: "Ваше фото" })).toHaveAttribute(
+        "src",
+        "blob:new-photo",
+      );
+    });
+    const webpBlob = await vi.mocked(fileToWebp).mock.results[0]?.value;
+    expect(createObjectURL).toHaveBeenCalledWith(webpBlob);
+    expect(vi.mocked(fileToWebp)).toHaveBeenCalledWith(file);
 
     fireEvent.click(screen.getByRole("button", { name: /Сохранить/ }));
 
     expect(screen.getByRole("button", { name: /Сохранение/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Отмена" })).toBeDisabled();
-    expect(patchCalls(calls)).toHaveLength(1);
+    const photoUpload = calls.find((call) => call.url === "/api/me/photo");
+    expect(photoUpload?.method).toBe("POST");
+    expect((photoUpload?.body as Blob | undefined)?.type).toBe("image/webp");
+    await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
     expect(patchCalls(calls)[0]?.body).toEqual({
       about: "Новое описание",
       quote: "Новая цитата",
@@ -164,7 +196,6 @@ describe("Profile", () => {
       goal: "relationships",
       city_id: 3,
       interest_ids: [5],
-      photo_url: "blob:new-photo",
     });
 
     const updated: Me = {
@@ -175,12 +206,13 @@ describe("Profile", () => {
       goal: "relationships",
       city: { id: 3, name_ru: "Казань", name_en: "Kazan" },
       interests: [{ id: 5, name_ru: "Книги", name_en: "Books" }],
-      photo_url: "blob:new-photo",
+      photo_url: "/api/photos/7",
     };
     expect(resolvePatch).toBeTypeOf("function");
     resolvePatch?.(okResponse(updated));
 
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByRole("img", { name: "Ваше фото" })).toHaveAttribute("src", "/api/photos/7");
     expect(await screen.findByText("Новое описание")).toBeInTheDocument();
     expect(screen.getAllByText("«Новая цитата»").length).toBeGreaterThan(0);
     expect(screen.getByText("Женщин")).toBeInTheDocument();
@@ -314,7 +346,6 @@ describe("Profile", () => {
       goal: null,
       city_id: null,
       interest_ids: [],
-      photo_url: "https://example.test/old-photo.png",
     });
     expect(screen.getByText("Информация о себе пока не указана")).toBeInTheDocument();
     expect(screen.getByText("Цитата не указана")).toBeInTheDocument();

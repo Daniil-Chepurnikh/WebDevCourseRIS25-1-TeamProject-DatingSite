@@ -15,6 +15,13 @@ const passwordSchema = z
 
 const nameSchema = z.string().trim().min(1, 'Имя обязательно').max(100, 'Имя слишком длинное');
 
+const photoUrlSchema = z
+  .string()
+  .max(500)
+  .refine((value) => !/^blob:/i.test(value), 'Временная ссылка на фото не поддерживается')
+  .nullable()
+  .optional();
+
 const phoneSchema = z
   .string()
   .regex(/^\+7\d{10}$/, 'Телефон в формате +7XXXXXXXXXX')
@@ -51,7 +58,7 @@ export const registerSchema = z.object({
   gender: genderSchema.optional(),
   about: z.string().max(2000).nullable().optional(),
   quote: z.string().trim().max(200).nullable().optional(),
-  photo_url: z.string().max(500).nullable().optional(),
+  photo_url: photoUrlSchema,
   interest_ids: interestIdsSchema.default([]),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
@@ -71,7 +78,7 @@ export const updateMeSchema = z.object({
   about: z.string().max(2000).nullable().optional(),
   quote: z.string().trim().max(200).nullable().optional(),
   looking_for: lookingForSchema.nullable().optional(),
-  photo_url: z.string().max(500).nullable().optional(),
+  photo_url: photoUrlSchema,
   is_hidden: z.boolean().optional(),
   accept_cupid_arrows: z.boolean().optional(),
   interest_ids: interestIdsSchema.optional(),

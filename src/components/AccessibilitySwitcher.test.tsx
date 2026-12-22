@@ -120,6 +120,16 @@ describe("AccessibilitySwitcher", () => {
     expect(screen.getByText(/Активно режимов: 2/)).toBeInTheDocument();
   });
 
+  it("does not show a numeric badge on the eye trigger when modes are active", () => {
+    renderSwitcher();
+    openPanel();
+    fireEvent.click(screen.getByRole("switch", { name: /Высокий контраст/ }));
+
+    const trigger = screen.getByRole("button", { name: "Режимы отображения и доступности" });
+    expect(trigger.querySelector(".a11y-eye-count")).toBeNull();
+    expect(trigger).not.toHaveTextContent(/\d/);
+  });
+
   it("disables text scale buttons at boundaries", () => {
     renderSwitcher();
     openPanel();

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { CupidArrows, CupidArrowIcon } from "../components/CupidArrows";
 import { Icon } from "../components/Icon";
 import { Tile } from "../components/Tile";
-import { api, apiMessage, goalLabels, post } from "../api";
+import { api, apiMessage, goalLabels, photoSrc, post } from "../api";
 import type {
   CupidOverview,
   ArrowResult,
@@ -104,7 +105,7 @@ function toCard(item: DiscoverItem, index: number): Card {
     goal: item.goal ? (goalLabels[item.goal] ?? item.goal) : "",
     interests: item.interests,
     online: item.online,
-    photo_url: item.photo_url,
+    photo_url: photoSrc(item.photo_url),
     accepts_cupid_arrows: item.accepts_cupid_arrows,
     shared: item.shared_interests_count,
     color: palette[index % palette.length],
@@ -192,7 +193,6 @@ const viewOptions: Array<["cards" | "feed", string]> = [
 export function Dating() {
   const [cards, setCards] = useState<Card[]>([]);
   const [remaining, setRemaining] = useState(0);
-  const [sent, setSent] = useState<number[]>([]);
   const [applied, setApplied] = useState<Filters>(defaultFilters);
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [resetTo, setResetTo] = useState<Filters>(defaultFilters);
@@ -222,7 +222,11 @@ export function Dating() {
       });
       setNextCursor(page.next_cursor);
       if (cupid) setRemaining(cupid.remaining);
-      if (!append) setApplied(filters);
+      if (!append) {
+        setApplied(filters);
+        setArrowOpen(false);
+        setArrowText("");
+      }
     } catch (error) {
       setNote(apiMessage(error));
     } finally {
@@ -267,8 +271,7 @@ export function Dating() {
   }, []);
 
   const card = cards[0];
-  const canSend =
-    card !== undefined && remaining > 0 && card.accepts_cupid_arrows && !sent.includes(card.id);
+  const canSend = card !== undefined && remaining > 0 && card.accepts_cupid_arrows;
   const cityOptions: SelectOption[] = [
     { value: "", label: "Любой город" },
     ...reference.cities.map((city) => ({ value: String(city.id), label: city.name_ru })),
@@ -337,15 +340,20 @@ export function Dating() {
   async function sendArrow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!card) return;
+    const target = card;
     const body = arrowText.trim();
     if (!body) return;
     try {
-      const result = await post<ArrowResult>("/cupid", { to_user_id: card.id, body });
+      const result = await post<ArrowResult>("/cupid", { to_user_id: target.id, body });
       setRemaining(result.remaining);
-      setSent((current) => [...current, card.id]);
+      setCards((current) => current.filter((candidate) => candidate.id !== target.id));
       setArrowOpen(false);
       setArrowText("");
-      setNote(`Стрела отправлена ${card.name}. Осталось ${result.remaining} из 3`);
+      setNote(
+        result.remaining > 0
+          ? `Стрела отправлена пользователю ${target.name}. Осталось ${result.remaining} из 3`
+          : `Стрела отправлена пользователю ${target.name}. На этой неделе стрел не осталось`,
+      );
     } catch (error) {
       setNote(apiMessage(error));
     }
@@ -367,9 +375,7 @@ export function Dating() {
               </button>
             ))}
           </fieldset>
-          <span className="count">
-            <span className="sr-only">Осталось стрел:</span> {remaining}/3
-          </span>
+          <CupidArrows remaining={remaining} />
           <button
             type="button"
             className="btn btn-light"
@@ -514,7 +520,7 @@ export function Dating() {
             <p className="small muted">Стрелы Купидона на этот месяц закончились</p>
           )}
 
-          {arrowOpen && canSend && (
+          {arrowOpen && canSend ? (
             <form className="panel arrow-form" onSubmit={sendArrow}>
               <label htmlFor="cupid-body">Стрела Купидона — одно короткое сообщение</label>
               <textarea
@@ -537,33 +543,30 @@ export function Dating() {
                 </button>
               </div>
             </form>
-          )}
-
-          <div className="actions">
-            <button type="button" className="act" onClick={() => void react(false)}>
-              <span className="round">
-                <Icon name="close" size={24} />
-              </span>
-              Пропустить
-            </button>
-            {canSend && (
-              <button type="button" className="act" onClick={openArrow}>
+          ) : (
+            <div className="actions">
+              <button type="button" className="act" onClick={() => void react(false)}>
                 <span className="round">
-                  <Icon name="star" size={24} />
+                  <Icon name="close" size={24} />
                 </span>
-                Стрела Купидона
+                Пропустить
               </button>
-            )}
-            {sent.includes(card.id) && (
-              <p className="small muted">Стрела отправлена, ждём ответа</p>
-            )}
-            <button type="button" className="act primary" onClick={() => void react(true)}>
-              <span className="round">
-                <Icon name="heart" size={24} />
-              </span>
-              Нравится
-            </button>
-          </div>
+              {canSend && (
+                <button type="button" className="act" onClick={openArrow}>
+                  <span className="round">
+                    <CupidArrowIcon size={24} />
+                  </span>
+                  Стрела Купидона
+                </button>
+              )}
+              <button type="button" className="act primary" onClick={() => void react(true)}>
+                <span className="round">
+                  <Icon name="heart" size={24} />
+                </span>
+                Нравится
+              </button>
+            </div>
+          )}
         </section>
       ) : (
         <Empty onReset={resetFilters} />

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { photoSrc } from "../api";
 import type { Person } from "../api";
 
 export type AvatarPerson = Pick<Person, "name" | "color" | "photo">;
@@ -17,7 +18,9 @@ export function Avatar({ person, size = 40 }: AvatarProps) {
   };
 
   if (person.photo) {
-    return <img className="avatar" src={person.photo} alt="" style={style} />;
+    return (
+      <img className="avatar" src={photoSrc(person.photo) ?? undefined} alt="" style={style} />
+    );
   }
 
   return (
