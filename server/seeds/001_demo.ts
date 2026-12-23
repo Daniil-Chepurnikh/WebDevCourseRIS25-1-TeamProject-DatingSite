@@ -199,8 +199,8 @@ async function upsertUser(db: Db, user: SeedUser): Promise<number> {
   if (id === undefined) {
     const passwordHash = await argon2.hash(user.password, { type: argon2.argon2id });
     const inserted = await db.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, goal, about, quote, photo_url)
-       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9, $10
+      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, goal, about, quote, photo_url, is_demo)
+       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9, $10, TRUE
        FROM cities c
        WHERE c.name_ru = $5
        RETURNING id`,
@@ -208,7 +208,7 @@ async function upsertUser(db: Db, user: SeedUser): Promise<number> {
     );
     id = inserted.rows[0]?.id;
   } else {
-    await db.query('UPDATE users SET goal = $2 WHERE id = $1', [id, user.goal]);
+    await db.query('UPDATE users SET goal = $2, is_demo = TRUE WHERE id = $1', [id, user.goal]);
   }
 
   if (id === undefined) throw new Error(`failed to seed user ${user.email}`);

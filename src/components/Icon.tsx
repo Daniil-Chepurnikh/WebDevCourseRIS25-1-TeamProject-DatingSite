@@ -33,6 +33,12 @@ const paths = {
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   send: <path d="M4 12l16-8-6 16-2-7z" />,
   shield: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
+  mask: (
+    <>
+      <path d="M4 10c0-3.6 3.6-6 8-6s8 2.4 8 6v2c0 4.4-3.6 8-8 10-4.4-2-8-5.6-8-10z" />
+      <path d="M7.5 11.5h3M13.5 11.5h3" />
+    </>
+  ),
   back: <path d="M15 6l-6 6 6 6" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16z" />,
 };

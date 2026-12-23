@@ -38,6 +38,56 @@ export async function listMessages(userId: number, matchId: number): Promise<Mes
   return rows.map(toMessage);
 }
 
+export interface UnreadChat {
+  match_id: number;
+  unread_count: number;
+}
+
+export interface UnreadOverview {
+  senders: number;
+  messages: number;
+  chats: UnreadChat[];
+}
+
+export async function getUnreadOverview(userId: number): Promise<UnreadOverview> {
+  const { rows } = await pool.query<UnreadChat>(
+    `SELECT m.id AS match_id, count(msg.id)::int AS unread_count
+     FROM matches m
+     JOIN messages msg
+       ON msg.match_id = m.id
+      AND msg.sender_id <> $1
+      AND msg.is_system = FALSE
+      AND msg.id > CASE WHEN m.user_a_id = $1 THEN m.user_a_read_id ELSE m.user_b_read_id END
+     WHERE m.user_a_id = $1 OR m.user_b_id = $1
+     GROUP BY m.id
+     HAVING count(msg.id) > 0
+     ORDER BY m.id`,
+    [userId],
+  );
+  return {
+    senders: rows.length,
+    messages: rows.reduce((sum, row) => sum + row.unread_count, 0),
+    chats: rows,
+  };
+}
+
+export async function markMessagesRead(userId: number, matchId: number): Promise<void> {
+  const { rowCount } = await pool.query(
+    `UPDATE matches
+     SET user_a_read_id = CASE
+           WHEN user_a_id = $1
+           THEN (SELECT COALESCE(max(id), 0) FROM messages WHERE match_id = $2)
+           ELSE user_a_read_id END,
+         user_b_read_id = CASE
+           WHEN user_b_id = $1
+           THEN (SELECT COALESCE(max(id), 0) FROM messages WHERE match_id = $2)
+           ELSE user_b_read_id END
+     WHERE id = $2 AND (user_a_id = $1 OR user_b_id = $1)`,
+    [userId, matchId],
+  );
+  if (!rowCount) throw new AppError(404, 'NOT_FOUND', 'Матч не найден');
+}
+
 export async function sendMessage(userId: number, matchId: number, body: string): Promise<Message> {
   return withTx(async (c) => {
     const match = await c.query<{ user_a_id: number; user_b_id: number }>(

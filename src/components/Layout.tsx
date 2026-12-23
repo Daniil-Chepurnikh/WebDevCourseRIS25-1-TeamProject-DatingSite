@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { Logo } from "./Logo";
@@ -6,12 +6,13 @@ import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
 import { AccessibilitySwitcher } from "./AccessibilitySwitcher";
 import type { IconName } from "./Icon";
-import { api, getProfileCompletion } from "../api";
+import { api, getProfileCompletion, getUnread } from "../api";
 import type { Me } from "../api";
 
 export interface AppOutletContext {
   me: Me | null;
   setMe: Dispatch<SetStateAction<Me | null>>;
+  refreshUnread: () => Promise<void>;
 }
 
 export function useAppOutletContext(): AppOutletContext {
@@ -22,6 +23,7 @@ const links: Array<[string, string, IconName]> = [
   ["/app", "Знакомства", "compass"],
   ["/app/likes", "Симпатии", "heart"],
   ["/app/campfire", "У костра", "fire"],
+  ["/app/blind-date", "Свидание вслепую", "mask"],
   ["/app/messages", "Сообщения", "chat"],
   ["/app/profile", "Мой профиль", "user"],
   ["/app/settings", "Настройки", "gear"],
@@ -31,7 +33,17 @@ export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [user, setUser] = useState<Me | null>(null);
+  const [unreadSenders, setUnreadSenders] = useState(0);
   const flush = location.pathname.endsWith("/messages");
+
+  const refreshUnread = useCallback(async () => {
+    try {
+      const overview = await getUnread();
+      setUnreadSenders(overview.senders);
+    } catch {
+      // Временная ошибка опроса не должна ломать навигацию.
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -46,6 +58,19 @@ export function Layout() {
       active = false;
     };
   }, [navigate]);
+
+  useEffect(() => {
+    void refreshUnread();
+    const timer = setInterval(() => void refreshUnread(), 8000);
+    const onFocus = () => void refreshUnread();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [refreshUnread]);
 
   const fill = user ? getProfileCompletion(user) : 0;
 
@@ -68,6 +93,14 @@ export function Layout() {
               <NavLink to={to} end={to === "/app"} className="nav-link">
                 <Icon name={icon} />
                 {label}
+                {to === "/app/messages" && unreadSenders > 0 && (
+                  <>
+                    <span className="badge" aria-hidden="true">
+                      {unreadSenders > 9 ? "9+" : unreadSenders}
+                    </span>
+                    <span className="sr-only">{`, непрочитанных диалогов: ${unreadSenders}`}</span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
@@ -88,7 +121,7 @@ export function Layout() {
         </div>
       </nav>
       <main className={flush ? "content flush" : "content"}>
-        <Outlet context={{ me: user, setMe: setUser } satisfies AppOutletContext} />
+        <Outlet context={{ me: user, setMe: setUser, refreshUnread } satisfies AppOutletContext} />
       </main>
     </div>
   );

@@ -3,12 +3,14 @@ import { auth } from './auth/middleware.js';
 import { config } from './config.js';
 import { errorHandler } from './middleware/error.js';
 import { authRouter } from './routes/auth.js';
+import { blindDateRouter } from './routes/blindDate.js';
 import { blocksRouter } from './routes/blocks.js';
 import { cupidRouter } from './routes/cupid.js';
 import { discoverRouter } from './routes/discover.js';
 import { likesRouter } from './routes/likes.js';
 import { matchesRouter } from './routes/matches.js';
 import { meRouter } from './routes/me.js';
+import { messagesRouter } from './routes/messages.js';
 import { photosRouter } from './routes/photos.js';
 import { referenceRouter } from './routes/reference.js';
 
@@ -37,8 +39,10 @@ export function createApp(): express.Express {
     res.json({ ok: true });
   });
   app.use('/api/auth', authRouter);
+  app.use('/api/blind-date', auth, blindDateRouter);
   app.use('/api/reference', referenceRouter);
   app.use('/api/me', auth, meRouter);
+  app.use('/api/messages', auth, messagesRouter);
   app.use('/api/likes', auth, likesRouter);
   app.use('/api/matches', auth, matchesRouter);
   app.use('/api/blocks', auth, blocksRouter);

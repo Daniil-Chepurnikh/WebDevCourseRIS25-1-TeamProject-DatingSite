@@ -1654,6 +1654,17 @@ fieldset.segmented {
   gap: 4px;
   margin-bottom: 12px;
 }
+.thread-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
 .bubble {
   max-width: 70%;
   padding: 10px 14px;
@@ -1674,6 +1685,80 @@ fieldset.segmented {
   padding: 16px 24px;
   border-top: var(--border-w) solid var(--line);
   background: var(--surface);
+}
+
+/* Свидание вслепую */
+.blind-date {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100vh;
+  min-width: 0;
+}
+.blind-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 0;
+}
+.blind-head h1 {
+  margin-bottom: 4px;
+}
+.blind-head-actions,
+.blind-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.blind-panel {
+  margin: 0 24px;
+  padding: 16px;
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+.blind-panel p {
+  margin: 0 0 12px;
+}
+.blind-stage {
+  flex-direction: column;
+  gap: 10px;
+}
+.blind-thread {
+  flex: 1;
+  border-top: var(--border-w) solid var(--line);
+}
+.blind-thread .thread-head {
+  justify-content: flex-start;
+}
+.blind-thread .thread-head .blind-head-actions {
+  margin-left: auto;
+}
+.blind-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px;
+  text-align: center;
+  border-bottom: var(--border-w) solid var(--line);
+  background: var(--accent-soft);
+}
+.blind-reveal p {
+  margin: 0;
+}
+.bubble-system {
+  align-self: center;
+  max-width: 90%;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.blind-composer {
+  justify-content: flex-start;
 }
 
 /* Profile */
@@ -1976,8 +2061,12 @@ input[role="switch"]:checked::after {
     border-right: 0;
     border-bottom: var(--border-w) solid var(--line);
   }
-  .thread {
+  .thread,
+  .blind-thread {
     height: 70vh;
+  }
+  .blind-date {
+    height: auto;
   }
   .stack {
     height: 380px;
