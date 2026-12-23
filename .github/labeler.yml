@@ -1,0 +1,42 @@
+
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/**'
+          - 'index.html'
+          - 'vite.config.*'
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'server/**'
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.test.*'
+          - '**/*.spec.*'
+          - '**/__tests__/**'
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'docs/**'
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+
+accessibility:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/a11y/**'
+
+lint:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.eslint.*'
+          - '**/.eslintrc.*'
+          - '**/.eslintignore'
