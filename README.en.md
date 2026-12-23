@@ -196,7 +196,7 @@ All selected modes are stored in `localStorage` under the key `blizko.a11y.v1` a
 
 ## ⚙️ Backend
 
-The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict), Express 4, PostgreSQL 16, no ORM.
+The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict), Express 5, PostgreSQL 16, no ORM.
 
 > [!TIP]
 > 📚 Full backend documentation, design decisions, and security section — in [`server/README.md`](server/README.md).
@@ -206,7 +206,7 @@ The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict
 | Component     | Technology                                                                                      |
 | ------------- | ----------------------------------------------------------------------------------------------- |
 | 🟢 Runtime    | Node.js >= 20, TypeScript strict                                                                |
-| 🚂 Framework  | Express 4, PostgreSQL 16 (`pg` driver with pool)                                                |
+| 🚂 Framework  | Express 5, PostgreSQL 16 (`pg` driver with pool)                                                |
 | 🔐 Security   | `argon2` (argon2id) for passwords, `jsonwebtoken` (HS256) for sessions                          |
 | ✅ Validation | `zod` for validation, `date-fns` for age calculation                                            |
 | 🗄️ Database   | Migrations (`server/migrations/`), seeds (`server/seeds/`), integration tests (`server/tests/`) |
