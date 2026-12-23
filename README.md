@@ -196,7 +196,7 @@
 
 ## ⚙️ Бэкенд
 
-Серверная часть находится в [`server/`](server/README.md): Node.js + TypeScript (strict), Express 4, PostgreSQL 16, без ORM.
+Серверная часть находится в [`server/`](server/README.md): Node.js + TypeScript (strict), Express 5, PostgreSQL 16, без ORM.
 
 > [!TIP]
 > 📚 Подробная документация API, принятые решения и раздел безопасности — в [`server/README.md`](server/README.md).
@@ -206,7 +206,7 @@
 | Компонент       | Технология                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | 🟢 Runtime      | Node.js >= 20, TypeScript strict                                                                |
-| 🚂 Фреймворк    | Express 4, PostgreSQL 16 (драйвер `pg` с пулом)                                                 |
+| 🚂 Фреймворк    | Express 5, PostgreSQL 16 (драйвер `pg` с пулом)                                                 |
 | 🔐 Безопасность | `argon2` (argon2id) для паролей, `jsonwebtoken` (HS256) для сессий                              |
 | ✅ Валидация    | `zod` для валидации, `date-fns` для расчёта возраста                                            |
 | 🗄️ База данных  | Миграции (`server/migrations/`), сиды (`server/seeds/`), интеграционные тесты (`server/tests/`) |

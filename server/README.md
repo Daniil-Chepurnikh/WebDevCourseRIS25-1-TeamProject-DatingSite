@@ -1,11 +1,11 @@
 # Близко — backend
 
-Серверная часть учебного сайта знакомств: Node.js + TypeScript (strict), Express 4, PostgreSQL, без ORM.
+Серверная часть учебного сайта знакомств: Node.js + TypeScript (strict), Express 5, PostgreSQL, без ORM.
 
 ## Стек
 
 - Node.js >= 20 (проверено на 20 и 24), TypeScript strict
-- Express 4
+- Express 5
 - PostgreSQL 16 (локально может быть новее), драйвер `pg` с пулом
 - `argon2` (argon2id) для паролей, `jsonwebtoken` (HS256, 7 дней)
 - `zod` для валидации, `date-fns` для расчёта возраста
