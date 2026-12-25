@@ -100,17 +100,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("показывает анонимный чат, кнопку «Оценить свидание» и раскрывает анкету после «Понравилось»", async () => {
+it("показывает анонимный чат и раскрывает анкету после «Понравилось»", async () => {
   installFetch();
   const { refreshUnread } = renderBlindDate();
 
   expect(await screen.findByRole("heading", { name: "Свидание вслепую" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Оценить свидание" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Завершить и пожаловаться" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Понравилось" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Завершить" })).toBeInTheDocument();
   expect(screen.getByText("Собеседник")).toBeInTheDocument();
   expect(screen.queryByText("Юля")).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "Оценить свидание" }));
   fireEvent.click(screen.getByRole("button", { name: "Понравилось" }));
 
   expect(await screen.findByText("Юля, 28")).toBeInTheDocument();
