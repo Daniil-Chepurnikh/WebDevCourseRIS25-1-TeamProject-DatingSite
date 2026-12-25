@@ -199,6 +199,12 @@ export interface DiscoverItem {
   interests: string[];
   city: ReferenceItem | null;
   shared_interests_count: number;
+  incoming_arrow?: {
+    id: number;
+    body: string;
+    from_name: string;
+    created_at: string;
+  } | null;
 }
 
 export interface DiscoverPage {

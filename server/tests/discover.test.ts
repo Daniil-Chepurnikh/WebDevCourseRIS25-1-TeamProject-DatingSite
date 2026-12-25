@@ -256,6 +256,27 @@ describe('GET /api/discover', () => {
     expect(page.items.map((item) => item.id)).toEqual([other.id]);
   });
 
+  it('входящие Стрелы Купидона идут первыми и несут текст сообщения в карточке', async () => {
+    const me = await registerUser({ city_id: CITY.spb });
+    const sender = await registerUser({ city_id: CITY.spb, name: 'Милена' });
+    const other = await registerUser({ city_id: CITY.spb });
+
+    await request(app)
+      .post('/api/cupid')
+      .set(authHeader(sender.token))
+      .send({ to_user_id: me.id, body: 'Привет! Давай познакомимся' })
+      .expect(201);
+
+    const page = await getDiscover(me.token);
+    expect(page.items[0]?.id).toBe(sender.id);
+    expect(page.items[0]?.incoming_arrow).toMatchObject({
+      body: 'Привет! Давай познакомимся',
+      from_name: 'Милена',
+    });
+    expect(page.items[1]?.id).toBe(other.id);
+    expect(page.items[1]?.incoming_arrow).toBeNull();
+  });
+
   it('удалённый пользователь с валидным токеном получает 404', async () => {
     const me = await registerUser();
     await pool.query('DELETE FROM users WHERE id = $1', [me.id]);
