@@ -165,6 +165,7 @@ export type DiscoverQuery = z.infer<typeof discoverQuerySchema>;
 
 export const discoverCursorSchema = z
   .object({
+    has_arrow: z.boolean().default(false),
     city_rank: z.number().int().min(0).max(2),
     shared_interests_count: z.number().int().min(0),
     id: z.number().int().positive(),

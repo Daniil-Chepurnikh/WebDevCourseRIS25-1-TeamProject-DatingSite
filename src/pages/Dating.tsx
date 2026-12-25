@@ -40,6 +40,7 @@ interface Card {
   accepts_cupid_arrows: boolean;
   shared: number;
   color: string;
+  incomingArrow: { id: number; body: string; fromName: string } | null;
 }
 
 interface SelectOption {
@@ -109,6 +110,13 @@ function toCard(item: DiscoverItem, index: number): Card {
     accepts_cupid_arrows: item.accepts_cupid_arrows,
     shared: item.shared_interests_count,
     color: palette[index % palette.length],
+    incomingArrow: item.incoming_arrow
+      ? {
+          id: item.incoming_arrow.id,
+          body: item.incoming_arrow.body,
+          fromName: item.incoming_arrow.from_name,
+        }
+      : null,
   };
 }
 
@@ -319,13 +327,18 @@ export function Dating() {
     void load(resetTo);
   }
 
+  useEffect(() => {
+    if (!note) return;
+    const timer = window.setTimeout(() => setNote(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [note]);
+
   async function react(isLike: boolean) {
     if (!card) return;
-    const name = card.name;
     try {
       await post("/likes", { to_user_id: card.id, is_like: isLike });
       setCards((current) => current.filter((candidate) => candidate.id !== card.id));
-      setNote(isLike ? `Вам понравилась ${name}` : "Анкета пропущена");
+      setNote("");
     } catch (error) {
       setNote(apiMessage(error));
     }
@@ -512,6 +525,15 @@ export function Dating() {
               </div>
             </div>
           </article>
+
+          {card.incomingArrow && (
+            <section className="cupid-arrival" aria-label="Входящая стрела Купидона">
+              <strong>Вам прилетела стрела Купидона!</strong>
+              <p>
+                {`Пользователь ${card.incomingArrow.fromName} прислал(а) Вам сообщение : "${card.incomingArrow.body}"`}
+              </p>
+            </section>
+          )}
 
           {!card.accepts_cupid_arrows && (
             <p className="small muted">Этот пользователь не принимает Стрелы Купидона</p>

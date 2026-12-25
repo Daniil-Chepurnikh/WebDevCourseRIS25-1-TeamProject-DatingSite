@@ -119,4 +119,63 @@ describe("Dating cupid arrow flow", () => {
     });
     expect(screen.queryByRole("heading", { name: /никита, 18/ })).toBeNull();
   });
+
+  it("показывает входящую стрелу Купидона под карточкой", async () => {
+    const arrowCandidate = {
+      ...candidate,
+      id: 10,
+      name: "Милена",
+      incoming_arrow: {
+        id: 77,
+        body: "ты мне нрав",
+        from_name: "Милена",
+        created_at: "2026-12-25T12:00:00.000Z",
+      },
+    };
+    const fetchMock = vi.fn((url: string) => {
+      if (url.startsWith("/api/discover")) {
+        return Promise.resolve(jsonResponse({ items: [arrowCandidate], next_cursor: null }));
+      }
+      if (url === "/api/me") return Promise.resolve(jsonResponse(me));
+      if (url === "/api/reference") return Promise.resolve(jsonResponse(reference));
+      if (url === "/api/cupid") {
+        return Promise.resolve(jsonResponse({ limit: 3, remaining: 3, incoming: [] }));
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /Милена, 18/ });
+
+    expect(screen.getByText("Вам прилетела стрела Купидона!")).toBeInTheDocument();
+    expect(
+      screen.getByText('Пользователь Милена прислал(а) Вам сообщение : "ты мне нрав"'),
+    ).toBeInTheDocument();
+  });
+
+  it("не оставляет надпись «Анкета пропущена» после перехода к следующей карточке", async () => {
+    const next = { ...candidate, id: 10, name: "Милена", age: 20 };
+    const fetchMock = vi.fn((url: string) => {
+      if (url.startsWith("/api/discover")) {
+        return Promise.resolve(jsonResponse({ items: [candidate, next], next_cursor: null }));
+      }
+      if (url === "/api/me") return Promise.resolve(jsonResponse(me));
+      if (url === "/api/reference") return Promise.resolve(jsonResponse(reference));
+      if (url === "/api/cupid") {
+        return Promise.resolve(jsonResponse({ limit: 3, remaining: 3, incoming: [] }));
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /никита, 18/ });
+
+    fireEvent.click(screen.getByRole("button", { name: "Пропустить" }));
+
+    await screen.findByRole("heading", { name: /Милена, 20/ });
+    expect(screen.queryByText("Анкета пропущена")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+  });
 });

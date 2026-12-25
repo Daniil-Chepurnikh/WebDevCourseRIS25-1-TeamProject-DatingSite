@@ -120,6 +120,14 @@ export const discoverItemSchema = z.object({
   interests: z.array(z.string()),
   city: z.object({ id: z.number().int(), name_ru: z.string(), name_en: z.string() }).nullable(),
   shared_interests_count: z.number().int().min(0),
+  incoming_arrow: z
+    .object({
+      id: z.number().int().positive(),
+      body: z.string(),
+      from_name: z.string(),
+      created_at: z.string(),
+    })
+    .nullable(),
 });
 
 export const discoverResponseSchema = z.object({
