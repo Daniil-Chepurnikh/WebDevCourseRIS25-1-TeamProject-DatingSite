@@ -80,6 +80,34 @@ describe('POST /api/blocks', () => {
       .send({ blocked_id: 999 })
       .expect(404);
   });
+
+  it('отклоняет ожидающие Стрелы Купидона в обе стороны и убирает из очереди свидания', async () => {
+    const a = await registerUser({ gender: 'male', looking_for: 'women' });
+    const b = await registerUser({ gender: 'female', looking_for: 'men' });
+    await request(app)
+      .post('/api/cupid')
+      .set(authHeader(a.token))
+      .send({ to_user_id: b.id, body: 'Привет!' })
+      .expect(201);
+    await request(app)
+      .post('/api/cupid')
+      .set(authHeader(b.token))
+      .send({ to_user_id: a.id, body: 'И тебе привет' })
+      .expect(201);
+    await request(app).post('/api/blind-date/start').set(authHeader(a.token)).expect(200);
+    expect(await count('blind_date_queue')).toBe(1);
+
+    await request(app)
+      .post('/api/blocks')
+      .set(authHeader(a.token))
+      .send({ blocked_id: b.id })
+      .expect(200);
+
+    const arrows = await pool.query<{ status: string }>('SELECT status FROM cupid_arrows');
+    expect(arrows.rows).toEqual([{ status: 'declined' }, { status: 'declined' }]);
+    expect(await count('blind_date_queue')).toBe(0);
+    expect(await count('reports')).toBe(0);
+  });
 });
 
 describe('DELETE /api/blocks/:blocked_id', () => {

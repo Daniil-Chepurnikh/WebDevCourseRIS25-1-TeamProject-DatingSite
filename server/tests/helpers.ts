@@ -1,7 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db/pool.js';
-import { clearBlindDateQueue } from '../src/services/blindDate.js';
 
 export const app = createApp();
 
@@ -45,9 +44,8 @@ const INTERESTS: Array<[string, string]> = [
 ];
 
 export async function resetDb(): Promise<void> {
-  clearBlindDateQueue();
   await pool.query(
-    'TRUNCATE TABLE users, user_photos, cities, interests, user_interests, likes, matches, messages, blocks, cupid_arrows, blind_dates, blind_messages, auth_rate_limits RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE users, user_photos, cities, interests, user_interests, likes, matches, messages, blocks, cupid_arrows, blind_dates, blind_messages, blind_date_queue, reports, auth_rate_limits RESTART IDENTITY CASCADE',
   );
   for (const [nameRu, nameEn] of CITIES) {
     await pool.query('INSERT INTO cities (name_ru, name_en) VALUES ($1, $2)', [nameRu, nameEn]);

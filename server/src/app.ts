@@ -14,6 +14,7 @@ import { meRouter } from './routes/me.js';
 import { messagesRouter } from './routes/messages.js';
 import { photosRouter } from './routes/photos.js';
 import { referenceRouter } from './routes/reference.js';
+import { reportsRouter } from './routes/reports.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -51,7 +52,8 @@ export function createApp(): express.Express {
   app.use('/api/blocks', auth, blocksRouter);
   app.use('/api/cupid', auth, cupidRouter);
   app.use('/api/discover', auth, discoverRouter);
-  app.use('/api/photos', photosRouter);
+  app.use('/api/reports', auth, reportsRouter);
+  app.use('/api/photos', auth, photosRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Маршрут не найден' } });

@@ -236,6 +236,36 @@ export interface ArrowResponse {
   match: { id: number } | null;
 }
 
+export function getCupid(): Promise<CupidOverview> {
+  return api<CupidOverview>("/cupid");
+}
+
+export function acceptArrow(arrowId: number): Promise<ArrowResponse> {
+  return post<ArrowResponse>(`/cupid/${arrowId}/accept`);
+}
+
+export function declineArrow(arrowId: number): Promise<ArrowResponse> {
+  return post<ArrowResponse>(`/cupid/${arrowId}/decline`);
+}
+
+export type ReportContext = "profile" | "chat" | "blind_date" | "cupid";
+
+export function sendReport(
+  reportedId: number,
+  reason: string,
+  context: ReportContext = "profile",
+): Promise<{ reported: true; id: number }> {
+  return post<{ reported: true; id: number }>("/reports", {
+    reported_id: reportedId,
+    reason,
+    context,
+  });
+}
+
+export function blockUser(blockedId: number): Promise<{ blocked: true }> {
+  return post<{ blocked: true }>("/blocks", { blocked_id: blockedId });
+}
+
 export interface Person {
   id: number;
   name: string;
@@ -306,6 +336,29 @@ export interface ChatMessage {
   body: string;
   is_system: boolean;
   created_at: string;
+}
+
+export interface ListMessagesOptions {
+  search?: string;
+  limit?: number;
+  before?: number;
+}
+
+export function listMatches(search?: string): Promise<MatchListItem[]> {
+  const query = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
+  return api<MatchListItem[]>(`/matches${query}`);
+}
+
+export function listMessages(
+  matchId: number,
+  options: ListMessagesOptions = {},
+): Promise<ChatMessage[]> {
+  const params = new URLSearchParams();
+  if (options.search?.trim()) params.set("search", options.search.trim());
+  if (options.limit !== undefined) params.set("limit", String(options.limit));
+  if (options.before !== undefined) params.set("before", String(options.before));
+  const query = params.toString();
+  return api<ChatMessage[]>(`/matches/${matchId}/messages${query ? `?${query}` : ""}`);
 }
 
 const avatarPalette = [

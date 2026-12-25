@@ -24,16 +24,59 @@ function toMessage(row: MessageRow): Message {
   return { ...row, created_at: row.created_at.toISOString() };
 }
 
-export async function listMessages(userId: number, matchId: number): Promise<Message[]> {
+export interface ListMessagesOptions {
+  search?: string;
+  limit?: number;
+  before?: number;
+}
+
+export function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+export async function listMessages(
+  userId: number,
+  matchId: number,
+  options: ListMessagesOptions = {},
+): Promise<Message[]> {
   const match = await pool.query(
     'SELECT 1 FROM matches WHERE id = $1 AND ($2 = user_a_id OR $2 = user_b_id)',
     [matchId, userId],
   );
   if (!match.rowCount) throw new AppError(404, 'NOT_FOUND', 'Матч не найден');
 
+  const params: unknown[] = [matchId];
+  const filters: string[] = [];
+  if (options.search !== undefined) {
+    params.push(`%${escapeLike(options.search)}%`);
+    filters.push(`body ILIKE ${params.length} ESCAPE '\\'`);
+  }
+  if (options.before !== undefined) {
+    params.push(options.before);
+    filters.push(`id < ${params.length}`);
+  }
+  const where = `match_id = $1${filters.map((filter) => ` AND ${filter}`).join('')}`;
+
+  if (options.limit !== undefined) {
+    params.push(options.limit);
+    const { rows } = await pool.query<MessageRow>(
+      `SELECT id, match_id, sender_id, body, is_system, created_at FROM (
+         SELECT id, match_id, sender_id, body, is_system, created_at
+         FROM messages WHERE ${where}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ${params.length}
+       ) recent
+       ORDER BY created_at ASC, id ASC`,
+      params,
+    );
+    return rows.map(toMessage);
+  }
+
   const { rows } = await pool.query<MessageRow>(
-    'SELECT id, match_id, sender_id, body, is_system, created_at FROM messages WHERE match_id = $1 ORDER BY created_at ASC, id ASC',
-    [matchId],
+    `SELECT id, match_id, sender_id, body, is_system, created_at
+     FROM messages WHERE ${where}
+     ORDER BY created_at ASC, id ASC`,
+    params,
   );
   return rows.map(toMessage);
 }

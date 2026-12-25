@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
+import { ReportDialog } from "../components/ReportDialog";
 import { useAppOutletContext } from "../components/Layout";
 import {
   apiMessage,
@@ -10,6 +11,7 @@ import {
   leaveBlindDateQueue,
   photoSrc,
   rateBlindDate,
+  reportBlindDate,
   sendBlindMessage,
   startBlindDate,
 } from "../api";
@@ -27,6 +29,7 @@ export function BlindDate() {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
 
   const load = useCallback(async () => {
     const next = await getBlindDate();
@@ -100,6 +103,7 @@ export function BlindDate() {
     try {
       const next = await rateBlindDate(value);
       setState(next);
+      setReportOpen(false);
       if (next.status === "revealed") await refreshUnread();
       if (next.status === "revealed") setStatus("Свидание понравилось обоим — анкеты раскрыты!");
       else if (next.status === "closed") setStatus("Свидание завершено");
@@ -107,6 +111,13 @@ export function BlindDate() {
       setStatus(apiMessage(error));
       await load().catch(() => {});
     }
+  }
+
+  async function submitReport(reason: string) {
+    const next = await reportBlindDate(reason);
+    setState(next);
+    setReportOpen(false);
+    setStatus("Жалоба отправлена, свидание завершено");
   }
 
   const partner = state.date?.partner ?? null;
@@ -200,6 +211,17 @@ export function BlindDate() {
                 </button>
               </div>
             )}
+            {state.status === "active" && (
+              <div className="blind-head-actions">
+                <button
+                  type="button"
+                  className="btn btn-light"
+                  onClick={() => setReportOpen(true)}
+                >
+                  Завершить и пожаловаться
+                </button>
+              </div>
+            )}
           </header>
 
           {partner && (partner.quote || partner.about) && (
@@ -254,6 +276,14 @@ export function BlindDate() {
                 Начать новое свидание
               </button>
             </div>
+          )}
+
+          {reportOpen && (
+            <ReportDialog
+              title="Завершить и пожаловаться"
+              onCancel={() => setReportOpen(false)}
+              onSubmit={submitReport}
+            />
           )}
         </section>
       )}

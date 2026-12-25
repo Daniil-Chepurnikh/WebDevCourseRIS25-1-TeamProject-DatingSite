@@ -1,6 +1,7 @@
 import { pool } from '../db/pool.js';
 import { AppError } from '../errors.js';
 import { zodiacForBirthDate } from '../zodiac.js';
+import { escapeLike } from './messages.js';
 
 export interface MatchUser {
   id: number;
@@ -142,12 +143,21 @@ function toMatchHeader(row: MatchRow, viewerId: number): MatchHeader {
   };
 }
 
-export async function listMatches(userId: number): Promise<MatchListItem[]> {
+export async function listMatches(userId: number, search?: string): Promise<MatchListItem[]> {
+  const pattern = search !== undefined ? `%${escapeLike(search)}%` : null;
   const { rows } = await pool.query<MatchRow>(
     `${MATCH_SELECT}
-     WHERE m.user_a_id = $1 OR m.user_b_id = $1
+     WHERE (m.user_a_id = $1 OR m.user_b_id = $1)
+       AND (
+         $2::text IS NULL
+         OR other.name ILIKE $2 ESCAPE '\\'
+         OR EXISTS (
+           SELECT 1 FROM messages search_msg
+           WHERE search_msg.match_id = m.id AND search_msg.body ILIKE $2 ESCAPE '\\'
+         )
+       )
      ORDER BY m.created_at DESC, m.id DESC`,
-    [userId],
+    [userId, pattern],
   );
 
   return rows.map((row) => ({

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { BlindDateState, BlindDateView, Me } from "../api";
@@ -77,6 +77,13 @@ function installFetch() {
       if (url === "/api/blind-date" && method === "GET") return okResponse(active);
       if (url === "/api/blind-date/start" && method === "POST") return okResponse(active);
       if (url === "/api/blind-date/rate" && method === "POST") return okResponse(revealed);
+      if (url === "/api/blind-date/report" && method === "POST") {
+        return okResponse({
+          status: "reported",
+          date: { ...activeDate, status: "reported" },
+          messages: [],
+        });
+      }
       throw new Error(`Unexpected request: ${method} ${url}`);
     }),
   );
@@ -118,4 +125,22 @@ it("показывает анонимный чат и раскрывает ан�
     "/app/messages?with=3",
   );
   expect(refreshUnread).toHaveBeenCalled();
+});
+
+it("позволяет завершить свидание и пожаловаться из шапки анонимного чата", async () => {
+  installFetch();
+  renderBlindDate();
+
+  expect(await screen.findByRole("heading", { name: "Свидание вслепую" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Завершить и пожаловаться" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Завершить и пожаловаться" });
+  fireEvent.click(within(dialog).getByLabelText("Оскорбление"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Отправить жалобу" }));
+
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Жалоба отправлена, свидание завершено",
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Начать свидание вслепую" })).toBeInTheDocument();
 });

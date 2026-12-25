@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { CupidArrows, CupidArrowIcon } from "../components/CupidArrows";
 import { Icon } from "../components/Icon";
+import { ReportDialog } from "../components/ReportDialog";
 import { Tile } from "../components/Tile";
-import { api, apiMessage, goalLabels, photoSrc, post } from "../api";
+import { api, apiMessage, blockUser, goalLabels, photoSrc, post, sendReport } from "../api";
 import type {
   CupidOverview,
   ArrowResult,
@@ -212,6 +213,8 @@ export function Dating() {
   const [note, setNote] = useState("");
   const [arrowOpen, setArrowOpen] = useState(false);
   const [arrowText, setArrowText] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   async function load(filters: Filters, append = false) {
     const cursor = append ? nextCursor : null;
@@ -234,6 +237,8 @@ export function Dating() {
         setApplied(filters);
         setArrowOpen(false);
         setArrowText("");
+        setMenuOpen(false);
+        setReportOpen(false);
       }
     } catch (error) {
       setNote(apiMessage(error));
@@ -338,10 +343,33 @@ export function Dating() {
     try {
       await post("/likes", { to_user_id: card.id, is_like: isLike });
       setCards((current) => current.filter((candidate) => candidate.id !== card.id));
+      setMenuOpen(false);
+      setReportOpen(false);
       setNote("");
     } catch (error) {
       setNote(apiMessage(error));
     }
+  }
+
+  async function blockCard() {
+    if (!card) return;
+    const target = card;
+    setMenuOpen(false);
+    try {
+      await blockUser(target.id);
+      setCards((current) => current.filter((candidate) => candidate.id !== target.id));
+      setReportOpen(false);
+      setNote("Пользователь заблокирован");
+    } catch (error) {
+      setNote(apiMessage(error));
+    }
+  }
+
+  async function submitReport(reason: string) {
+    if (!card) return;
+    await sendReport(card.id, reason, "profile");
+    setReportOpen(false);
+    setNote("Жалоба отправлена");
   }
 
   function openArrow() {
@@ -493,38 +521,69 @@ export function Dating() {
       ) : card ? (
         <section className="deck" aria-label="Анкета">
           {card.shared > 0 && <p className="match-chip">Общих интересов: {card.shared}</p>}
-          <article className="profile-card" style={{ background: card.color }}>
-            {card.photo_url ? (
-              <img className="profile-photo" src={card.photo_url} alt="" />
-            ) : (
-              <span className="initial" aria-hidden="true">
-                {card.name[0]}
-              </span>
-            )}
-            <div className="profile-info">
-              <h2>
-                {card.name}, {card.age}
-                {card.online && (
-                  <span className="online-badge">
-                    <span className="online" aria-hidden="true" />
-                    Онлайн
-                  </span>
-                )}
-              </h2>
-              <p className="small">
-                {card.city}
-                {card.zodiac ? ` · ${card.zodiac}` : ""}
-                {card.goal ? ` · ${card.goal}` : ""}
-              </p>
-              {card.quote && <p className="small muted">«{card.quote}»</p>}
-              <p>{card.about}</p>
-              <div className="tags">
-                {card.interests.map((interest) => (
-                  <span key={interest}>{interest}</span>
-                ))}
+          <div className="card-wrap">
+            <article className="profile-card" style={{ background: card.color }}>
+              {card.photo_url ? (
+                <img className="profile-photo" src={card.photo_url} alt="" />
+              ) : (
+                <span className="initial" aria-hidden="true">
+                  {card.name[0]}
+                </span>
+              )}
+              <div className="profile-info">
+                <h2>
+                  {card.name}, {card.age}
+                  {card.online && (
+                    <span className="online-badge">
+                      <span className="online" aria-hidden="true" />
+                      Онлайн
+                    </span>
+                  )}
+                </h2>
+                <p className="small">
+                  {card.city}
+                  {card.zodiac ? ` · ${card.zodiac}` : ""}
+                  {card.goal ? ` · ${card.goal}` : ""}
+                </p>
+                {card.quote && <p className="small muted">«{card.quote}»</p>}
+                <p>{card.about}</p>
+                <div className="tags">
+                  {card.interests.map((interest) => (
+                    <span key={interest}>{interest}</span>
+                  ))}
+                </div>
               </div>
+            </article>
+            <div className="card-menu">
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Действия безопасности"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((value) => !value)}
+              >
+                <span aria-hidden="true">⋯</span>
+              </button>
+              {menuOpen && (
+                <div className="menu" role="menu" aria-label="Действия безопасности">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setReportOpen(true);
+                    }}
+                  >
+                    Пожаловаться
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => void blockCard()}>
+                    Заблокировать
+                  </button>
+                </div>
+              )}
             </div>
-          </article>
+          </div>
 
           {card.incomingArrow && (
             <section className="cupid-arrival" aria-label="Входящая стрела Купидона">
@@ -592,6 +651,14 @@ export function Dating() {
         </section>
       ) : (
         <Empty onReset={resetFilters} />
+      )}
+
+      {reportOpen && card && (
+        <ReportDialog
+          title={`Пожаловаться на ${card.name}`}
+          onCancel={() => setReportOpen(false)}
+          onSubmit={submitReport}
+        />
       )}
 
       {nextCursor && (

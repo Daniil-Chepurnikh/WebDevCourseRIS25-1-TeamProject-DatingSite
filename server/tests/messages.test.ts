@@ -133,4 +133,72 @@ describe('сообщения в матче', () => {
       .send({ body: 'Привет' })
       .expect(404);
   });
+
+  it('пагинация: limit отдаёт последние сообщения, before — более ранние', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+    for (let i = 1; i <= 4; i += 1) {
+      await request(app)
+        .post(`/api/matches/${matchId}/messages`)
+        .set(authHeader(a.token))
+        .send({ body: `Сообщение ${i}` })
+        .expect(201);
+    }
+
+    const latest = await request(app)
+      .get(`/api/matches/${matchId}/messages?limit=2`)
+      .set(authHeader(a.token))
+      .expect(200);
+    const latestMessages = messageListSchema.parse(latest.body);
+    expect(latestMessages.map((m) => m.body)).toEqual(['Сообщение 3', 'Сообщение 4']);
+
+    const older = await request(app)
+      .get(`/api/matches/${matchId}/messages?limit=2&before=${latestMessages[0]?.id}`)
+      .set(authHeader(a.token))
+      .expect(200);
+    expect(messageListSchema.parse(older.body).map((m) => m.body)).toEqual([
+      'У вас взаимная симпатия',
+      'Сообщение 1',
+    ]);
+
+    const invalid = await request(app)
+      .get(`/api/matches/${matchId}/messages?limit=0`)
+      .set(authHeader(a.token))
+      .expect(422);
+    expect(invalid.body.error.code).toBe('VALIDATION');
+  });
+
+  it('ищет сообщения по тексту переписки и экранирует спецсимволы LIKE', async () => {
+    const a = await registerUser();
+    const b = await registerUser();
+    const matchId = await createMatch(a, b);
+    for (const body of ['Скидка 100% только сегодня', 'Привет, как дела?', 'Обычный текст']) {
+      await request(app)
+        .post(`/api/matches/${matchId}/messages`)
+        .set(authHeader(a.token))
+        .send({ body })
+        .expect(201);
+    }
+
+    const percent = await request(app)
+      .get(`/api/matches/${matchId}/messages?search=${encodeURIComponent('100%')}`)
+      .set(authHeader(b.token))
+      .expect(200);
+    expect(messageListSchema.parse(percent.body).map((m) => m.body)).toEqual([
+      'Скидка 100% только сегодня',
+    ]);
+
+    const caseInsensitive = await request(app)
+      .get(`/api/matches/${matchId}/messages?search=${encodeURIComponent('СКИДКА')}`)
+      .set(authHeader(b.token))
+      .expect(200);
+    expect(messageListSchema.parse(caseInsensitive.body)).toHaveLength(1);
+
+    const underscore = await request(app)
+      .get(`/api/matches/${matchId}/messages?search=${encodeURIComponent('_')}`)
+      .set(authHeader(b.token))
+      .expect(200);
+    expect(underscore.body).toEqual([]);
+  });
 });

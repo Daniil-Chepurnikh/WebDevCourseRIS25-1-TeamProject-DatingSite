@@ -1,12 +1,13 @@
-import type { PoolClient } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { pool } from '../db/pool.js';
 import { withTx } from '../db/withTx.js';
-import { AppError } from '../errors.js';
+import { AppError, isPgError } from '../errors.js';
 import { zodiacForBirthDate } from '../zodiac.js';
 
 type DateStatus = 'active' | 'revealed' | 'closed' | 'reported';
 type ViewStatus = 'none' | 'waiting' | DateStatus;
 type Rating = 'like' | 'end';
+type Queryable = Pool | PoolClient;
 
 interface DateRow {
   id: number;
@@ -95,12 +96,8 @@ const AUTO_REPLIES = [
   'А как ты обычно проводишь выходные?',
 ];
 
-// Живая очередь подбора на сервере. Все изменения синхронные до обращений к БД.
-const waitingQueue = new Set<number>();
-
-export function clearBlindDateQueue(): void {
-  waitingQueue.clear();
-}
+// Глобальная advisory-блокировка подбора пары из очереди blind_date_queue.
+const BLIND_DATE_QUEUE_LOCK = 0x626c_6e64;
 
 function genderMatches(lookingFor: string | null | undefined, gender: string | null): boolean {
   const preference = lookingFor?.trim().toLowerCase();
@@ -120,8 +117,8 @@ function isMutuallyCompatible(
   return genderMatches(a.looking_for, b.gender) && genderMatches(b.looking_for, a.gender);
 }
 
-async function getUserRow(userId: number): Promise<UserRow> {
-  const { rows } = await pool.query<UserRow>(
+async function getUserRow(userId: number, db: Queryable = pool): Promise<UserRow> {
+  const { rows } = await db.query<UserRow>(
     'SELECT id, gender, looking_for, is_hidden, is_demo FROM users WHERE id = $1',
     [userId],
   );
@@ -130,13 +127,32 @@ async function getUserRow(userId: number): Promise<UserRow> {
   return row;
 }
 
-async function areBlocked(a: number, b: number): Promise<boolean> {
-  const { rowCount } = await pool.query(
+async function areBlocked(db: Queryable, a: number, b: number): Promise<boolean> {
+  const { rowCount } = await db.query(
     `SELECT 1 FROM blocks
      WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)`,
     [a, b],
   );
   return (rowCount ?? 0) > 0;
+}
+
+async function isWaiting(userId: number): Promise<boolean> {
+  const { rowCount } = await pool.query('SELECT 1 FROM blind_date_queue WHERE user_id = $1', [
+    userId,
+  ]);
+  return (rowCount ?? 0) > 0;
+}
+
+async function dequeue(userId: number): Promise<void> {
+  await pool.query('DELETE FROM blind_date_queue WHERE user_id = $1', [userId]);
+}
+
+async function cleanupQueue(db: Queryable): Promise<void> {
+  await db.query(
+    `DELETE FROM blind_date_queue q
+     USING users u
+     WHERE u.id = q.user_id AND u.is_hidden = TRUE`,
+  );
 }
 
 async function findLatestDate(userId: number): Promise<DateRow | null> {
@@ -226,46 +242,44 @@ function toState(
 }
 
 async function stateFor(userId: number): Promise<BlindDateState> {
-  if (waitingQueue.has(userId)) return toState(null, userId, [], true);
+  if (await isWaiting(userId)) return toState(null, userId, [], true);
   const row = await findLatestDate(userId);
-  const messages = row ? await listMessages(row.id, userId) : [];
-  return toState(row, userId, messages);
+  if (!row) return toState(null, userId, []);
+  const blocked = await areBlocked(pool, userId, row.partner_id);
+  // После блокировки не раскрываем анкету и не показываем матч.
+  const effective =
+    blocked && (row.status === 'active' || row.status === 'revealed')
+      ? { ...row, status: 'closed' as DateStatus, match_id: null }
+      : row;
+  const messages = await listMessages(row.id, userId);
+  return toState(effective, userId, messages);
 }
 
-async function cleanupQueue(): Promise<void> {
-  const ids = [...waitingQueue];
-  if (ids.length === 0) return;
-  const { rows } = await pool.query<{ id: number }>(
-    'SELECT id FROM users WHERE id = ANY($1::int[]) AND is_hidden = FALSE',
-    [ids],
-  );
-  const valid = new Set(rows.map((row) => row.id));
-  for (const id of ids) {
-    if (!valid.has(id)) waitingQueue.delete(id);
-  }
-}
-
-async function findLiveCandidate(viewer: UserRow, candidates: number[]): Promise<UserRow | null> {
+async function findLiveCandidate(
+  c: PoolClient,
+  viewer: UserRow,
+  candidates: number[],
+): Promise<UserRow | null> {
   for (const id of candidates) {
     if (id === viewer.id) continue;
-    const candidate = await getUserRow(id);
+    const candidate = await getUserRow(id, c);
     if (candidate.is_hidden || !isMutuallyCompatible(viewer, candidate)) continue;
-    if (await areBlocked(viewer.id, candidate.id)) continue;
+    if (await areBlocked(c, viewer.id, candidate.id)) continue;
     const a = Math.min(viewer.id, candidate.id);
     const b = Math.max(viewer.id, candidate.id);
-    const previous = await pool.query(
+    const previous = await c.query(
       "SELECT 1 FROM blind_dates WHERE user_a_id = $1 AND user_b_id = $2 AND status = 'active'",
       [a, b],
     );
     if (previous.rowCount) continue;
-    waitingQueue.delete(id);
+    await c.query('DELETE FROM blind_date_queue WHERE user_id = $1', [id]);
     return candidate;
   }
   return null;
 }
 
-async function findDemoCandidate(viewer: UserRow): Promise<UserRow | null> {
-  const { rows } = await pool.query<UserRow>(
+async function findDemoCandidate(c: PoolClient, viewer: UserRow): Promise<UserRow | null> {
+  const { rows } = await c.query<UserRow>(
     `SELECT id, gender, looking_for, is_hidden, is_demo
      FROM users
      WHERE is_demo = TRUE AND is_hidden = FALSE AND id <> $1
@@ -284,38 +298,23 @@ async function findDemoCandidate(viewer: UserRow): Promise<UserRow | null> {
   return null;
 }
 
-async function createBlindDate(aId: number, bId: number): Promise<number> {
+async function createBlindDate(c: PoolClient, aId: number, bId: number): Promise<number> {
   const a = Math.min(aId, bId);
   const b = Math.max(aId, bId);
-  const { rows } = await pool.query<{ id: number }>(
-    `INSERT INTO blind_dates (user_a_id, user_b_id) VALUES ($1, $2)
-     ON CONFLICT (user_a_id, user_b_id) DO NOTHING
-     RETURNING id`,
-    [a, b],
-  );
-  if (rows[0]) return rows[0].id;
-
-  const existing = await pool.query<{ id: number; status: DateStatus }>(
-    'SELECT id, status FROM blind_dates WHERE user_a_id = $1 AND user_b_id = $2',
-    [a, b],
-  );
-  const found = existing.rows[0];
-  if (!found) throw new Error('blind date row not found');
-  if (found.status === 'active') {
-    throw new AppError(409, 'ALREADY_ANSWERED', 'Свидание уже создано');
-  }
-  const dateId = found.id;
-  await withTx(async (c) => {
-    await c.query('DELETE FROM blind_messages WHERE blind_date_id = $1', [dateId]);
-    await c.query(
-      `UPDATE blind_dates
-       SET status = 'active', a_rating = NULL, b_rating = NULL,
-           reporter_id = NULL, report_reason = NULL, match_id = NULL
-       WHERE id = $1`,
-      [dateId],
+  try {
+    const { rows } = await c.query<{ id: number }>(
+      'INSERT INTO blind_dates (user_a_id, user_b_id) VALUES ($1, $2) RETURNING id',
+      [a, b],
     );
-  });
-  return dateId;
+    const id = rows[0]?.id;
+    if (id === undefined) throw new Error('insert blind date returned no rows');
+    return id;
+  } catch (e) {
+    if (isPgError(e, '23505')) {
+      throw new AppError(409, 'ALREADY_ANSWERED', 'Свидание уже создано');
+    }
+    throw e;
+  }
 }
 
 export async function startBlindDate(userId: number): Promise<BlindDateState> {
@@ -324,20 +323,41 @@ export async function startBlindDate(userId: number): Promise<BlindDateState> {
 
   const latest = await findLatestDate(userId);
   if (latest?.status === 'active') return stateFor(userId);
-  if (waitingQueue.has(userId)) return stateFor(userId);
+  if (await isWaiting(userId)) return stateFor(userId);
 
-  await cleanupQueue();
-  const candidates = [...waitingQueue];
-  waitingQueue.delete(userId);
+  await withTx(async (c) => {
+    await c.query('SELECT pg_advisory_xact_lock($1::int)', [BLIND_DATE_QUEUE_LOCK]);
+    await cleanupQueue(c);
+    await c.query('DELETE FROM blind_date_queue WHERE user_id = $1', [userId]);
 
-  const live = await findLiveCandidate(viewer, candidates);
-  const partner = live ?? (await findDemoCandidate(viewer));
-  if (!partner) {
-    waitingQueue.add(userId);
-    return stateFor(userId);
-  }
+    const queued = await c.query<{ user_id: number }>(
+      `SELECT q.user_id FROM blind_date_queue q
+       JOIN users u ON u.id = q.user_id
+       WHERE u.is_hidden = FALSE
+       ORDER BY q.created_at ASC, q.user_id ASC`,
+    );
+    const live = await findLiveCandidate(
+      c,
+      viewer,
+      queued.rows.map((row) => row.user_id),
+    );
+    if (live) {
+      await createBlindDate(c, viewer.id, live.id);
+      return;
+    }
 
-  await createBlindDate(viewer.id, partner.id);
+    const demo = await findDemoCandidate(c, viewer);
+    if (demo) {
+      await createBlindDate(c, viewer.id, demo.id);
+      return;
+    }
+
+    await c.query(
+      'INSERT INTO blind_date_queue (user_id) VALUES ($1) ON CONFLICT DO NOTHING',
+      [userId],
+    );
+  });
+
   return stateFor(userId);
 }
 
@@ -346,7 +366,7 @@ export async function getBlindDate(userId: number): Promise<BlindDateState> {
 }
 
 export async function leaveBlindDateQueue(userId: number): Promise<{ ok: true }> {
-  waitingQueue.delete(userId);
+  await dequeue(userId);
   return { ok: true };
 }
 
@@ -370,8 +390,8 @@ export async function sendBlindMessage(
     if (!date) throw new AppError(409, 'BLIND_DATE_CLOSED', 'Свидание завершено');
 
     const partnerId = date.user_a_id === userId ? date.user_b_id : date.user_a_id;
-    const partner = await getUserRow(partnerId);
-    if (await areBlocked(userId, partnerId)) {
+    const partner = await getUserRow(partnerId, c);
+    if (await areBlocked(c, userId, partnerId)) {
       throw new AppError(403, 'BLOCKED', 'Пользователь заблокирован');
     }
 
@@ -418,13 +438,11 @@ function toBlindMessage(row: BlindMessageRow, viewerId: number): BlindMessage {
   };
 }
 
-async function revealDate(
-  c: PoolClient,
-  dateId: number,
-  aId: number,
-  bId: number,
-): Promise<number> {
+async function revealDate(c: PoolClient, dateId: number, aId: number, bId: number): Promise<number> {
   await c.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [aId, bId]);
+  if (await areBlocked(c, aId, bId)) {
+    throw new AppError(403, 'BLOCKED', 'Пользователь заблокирован');
+  }
 
   await c.query(
     `INSERT INTO likes (from_user_id, to_user_id, is_like) VALUES ($1, $2, TRUE), ($2, $1, TRUE)
@@ -496,9 +514,11 @@ export async function rateBlindDate(userId: number, rating: Rating): Promise<Bli
     const isA = date.user_a_id === userId;
     const partnerId = isA ? date.user_b_id : date.user_a_id;
     const otherRating = isA ? date.b_rating : date.a_rating;
-    const partner = await getUserRow(partnerId);
-    waitingQueue.delete(userId);
-    waitingQueue.delete(partnerId);
+    const partner = await getUserRow(partnerId, c);
+    await c.query('DELETE FROM blind_date_queue WHERE user_id IN ($1, $2)', [userId, partnerId]);
+    if (await areBlocked(c, userId, partnerId)) {
+      throw new AppError(403, 'BLOCKED', 'Пользователь заблокирован');
+    }
 
     if (rating === 'end' || otherRating === 'end') {
       await c.query(
@@ -529,13 +549,13 @@ export async function rateBlindDate(userId: number, rating: Rating): Promise<Bli
 }
 
 export async function reportBlindDate(userId: number, reason: string): Promise<BlindDateState> {
-  if (waitingQueue.has(userId)) {
-    waitingQueue.delete(userId);
+  if (await isWaiting(userId)) {
+    await dequeue(userId);
     return { status: 'reported', date: null, messages: [] };
   }
   await withTx(async (c) => {
-    const found = await c.query<{ id: number; user_a_id: number }>(
-      `SELECT id, user_a_id FROM blind_dates
+    const found = await c.query<{ id: number; user_a_id: number; user_b_id: number }>(
+      `SELECT id, user_a_id, user_b_id FROM blind_dates
        WHERE (user_a_id = $1 OR user_b_id = $1) AND status = 'active'
        ORDER BY id DESC LIMIT 1 FOR UPDATE`,
       [userId],
@@ -543,6 +563,7 @@ export async function reportBlindDate(userId: number, reason: string): Promise<B
     const date = found.rows[0];
     if (!date) throw new AppError(409, 'BLIND_DATE_CLOSED', 'Свидание уже завершено');
     const isA = date.user_a_id === userId;
+    const partnerId = isA ? date.user_b_id : date.user_a_id;
     await c.query(
       `UPDATE blind_dates
        SET status = 'reported', reporter_id = $2, report_reason = $3,
@@ -550,7 +571,12 @@ export async function reportBlindDate(userId: number, reason: string): Promise<B
        WHERE id = $1`,
       [date.id, userId, reason],
     );
+    await c.query(
+      `INSERT INTO reports (reporter_id, reported_id, context, reason)
+       VALUES ($1, $2, 'blind_date', $3)`,
+      [userId, partnerId, reason],
+    );
   });
-  waitingQueue.delete(userId);
+  await dequeue(userId);
   return stateFor(userId);
 }

@@ -34,8 +34,23 @@ export async function saveUserPhoto(userId: number, data: Buffer): Promise<MePro
 }
 
 export async function getUserPhoto(
+  viewerId: number,
   userId: number,
 ): Promise<{ data: Buffer; updated_at: Date } | null> {
+  if (viewerId !== userId) {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM users u
+       WHERE u.id = $2 AND u.is_hidden = FALSE
+         AND NOT EXISTS (
+           SELECT 1 FROM blocks b
+           WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+              OR (b.blocker_id = u.id AND b.blocked_id = $1)
+         )`,
+      [viewerId, userId],
+    );
+    if (!rowCount) return null;
+  }
+
   const { rows } = await pool.query<{ data: Buffer; updated_at: Date }>(
     'SELECT data, updated_at FROM user_photos WHERE user_id = $1',
     [userId],

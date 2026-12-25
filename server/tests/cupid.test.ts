@@ -254,4 +254,35 @@ describe('Стрелы Купидона', () => {
     expect(messageRows[0]?.count).toBe(1);
     expect(arrowRows[0]?.match_id).not.toBeNull();
   });
+
+  it('после блокировки входящие стрелы скрыты и их нельзя принять или отклонить', async () => {
+    const sender = await registerUser();
+    const recipient = await registerUser();
+    await send(sender.id, sender.token, recipient.id).expect(201);
+    const arrowId = (await cupid(recipient.token).expect(200)).body.incoming[0].id as number;
+
+    await request(app)
+      .post('/api/blocks')
+      .set(authHeader(recipient.token))
+      .send({ blocked_id: sender.id })
+      .expect(200);
+
+    const overview = await cupid(recipient.token).expect(200);
+    expect(overview.body.incoming).toEqual([]);
+
+    const accept = await request(app)
+      .post(`/api/cupid/${arrowId}/accept`)
+      .set(authHeader(recipient.token))
+      .expect(403);
+    expect(accept.body.error.code).toBe('BLOCKED');
+
+    const decline = await request(app)
+      .post(`/api/cupid/${arrowId}/decline`)
+      .set(authHeader(recipient.token))
+      .expect(403);
+    expect(decline.body.error.code).toBe('BLOCKED');
+
+    const matches = await pool.query('SELECT 1 FROM matches');
+    expect(matches.rowCount).toBe(0);
+  });
 });

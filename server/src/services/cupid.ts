@@ -74,6 +74,11 @@ export async function getCupid(userId: number): Promise<CupidOverview> {
      JOIN users u ON u.id = ca.from_user_id
      LEFT JOIN cities c ON c.id = u.city_id
      WHERE ca.to_user_id = $1 AND ca.status = 'pending'
+       AND NOT EXISTS (
+         SELECT 1 FROM blocks b
+         WHERE (b.blocker_id = $1 AND b.blocked_id = ca.from_user_id)
+            OR (b.blocker_id = ca.from_user_id AND b.blocked_id = $1)
+       )
      ORDER BY ca.created_at DESC, ca.id DESC`,
     [userId],
   );
@@ -164,6 +169,12 @@ export async function respondToArrow(userId: number, arrowId: number, accept: bo
     );
     const arrow = found.rows[0];
     if (!arrow) throw new AppError(404, 'NOT_FOUND', 'Заявка не найдена');
+    const blocked = await c.query(
+      `SELECT 1 FROM blocks
+       WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)`,
+      [userId, arrow.from_user_id],
+    );
+    if (blocked.rowCount) throw new AppError(403, 'BLOCKED', 'Пользователь заблокирован');
     if (arrow.status !== 'pending') {
       throw new AppError(409, 'ALREADY_ANSWERED', 'На эту заявку уже дан ответ');
     }
