@@ -2168,33 +2168,6 @@ input[role="switch"]:checked::after {
 .arrow-form-row .small {
   flex: 1;
 }
-.cupid-inbox {
-  margin: 0 20px 12px;
-  padding: 12px;
-  border: var(--border-w) solid var(--line);
-  border-radius: var(--r-s);
-  background: var(--accent-soft);
-}
-.cupid-inbox h2 {
-  margin: 0 0 8px;
-}
-.cupid-request {
-  display: flex;
-  gap: 10px;
-  padding: 8px 0;
-}
-.cupid-request + .cupid-request {
-  border-top: var(--border-w) solid var(--line);
-}
-.cupid-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-.cupid-actions .btn {
-  width: 100%;
-}
 @media (max-width: 760px) {
   .arrow-form-row {
     flex-wrap: wrap;

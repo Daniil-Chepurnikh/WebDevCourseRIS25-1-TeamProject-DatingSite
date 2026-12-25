@@ -1,6 +1,7 @@
 import argon2 from 'argon2';
 import type { PoolClient } from 'pg';
 import { signToken } from '../auth/jwt.js';
+import { config } from '../config.js';
 import { pool } from '../db/pool.js';
 import { withTx } from '../db/withTx.js';
 import { AppError, isPgError } from '../errors.js';
@@ -103,8 +104,10 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
 }
 
 export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
-  const lock = await isLoginLocked(input.email);
-  if (lock.blocked) throw rateLimited(lock.retryAfterSeconds);
+  if (config.AUTH_RATE_LIMIT_ENABLED) {
+    const lock = await isLoginLocked(input.email);
+    if (lock.blocked) throw rateLimited(lock.retryAfterSeconds);
+  }
 
   const { rows } = await pool.query<PublicUser & { password_hash: string }>(
     'SELECT id, email, name, password_hash FROM users WHERE email = $1',
@@ -114,11 +117,13 @@ export async function login(input: LoginInput): Promise<{ token: string; user: P
   const fallbackHash = await getDummyPasswordHash();
   const valid = await argon2.verify(user?.password_hash ?? fallbackHash, input.password);
   if (!user || !valid) {
-    const attempts = await recordFailedLogin(input.email);
-    if (attempts.blocked) throw rateLimited(attempts.retryAfterSeconds);
+    if (config.AUTH_RATE_LIMIT_ENABLED) {
+      const attempts = await recordFailedLogin(input.email);
+      if (attempts.blocked) throw rateLimited(attempts.retryAfterSeconds);
+    }
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Неверная почта или пароль');
   }
 
-  await clearLoginFailures(input.email);
+  if (config.AUTH_RATE_LIMIT_ENABLED) await clearLoginFailures(input.email);
   return { token: signToken(user.id), user: { id: user.id, email: user.email, name: user.name } };
 }

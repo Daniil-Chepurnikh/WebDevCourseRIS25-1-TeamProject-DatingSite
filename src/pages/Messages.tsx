@@ -5,14 +5,7 @@ import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
 import { useAppOutletContext } from "../components/Layout";
 import { api, apiMessage, markMessagesRead, post } from "../api";
-import type {
-  ArrowResponse,
-  ArrowView,
-  ChatMessage,
-  CupidOverview,
-  MatchListItem,
-  Me,
-} from "../api";
+import type { ChatMessage, MatchListItem, Me } from "../api";
 
 function timeOf(iso: string): string {
   return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -28,7 +21,7 @@ export function Messages() {
   const [me, setMe] = useState<Me | null>(null);
   const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [byMatch, setByMatch] = useState<Record<number, ChatMessage[]>>({});
-  const [incoming, setIncoming] = useState<ArrowView[]>([]);
+
   const [activeId, setActiveId] = useState<number | null>(null);
   const activeIdRef = useRef<number | null>(null);
   const [search, setSearch] = useState("");
@@ -36,11 +29,7 @@ export function Messages() {
   const [status, setStatus] = useState("");
 
   const load = useCallback(async (): Promise<number | null> => {
-    const [profile, list, cupid] = await Promise.all([
-      api<Me>("/me"),
-      api<MatchListItem[]>("/matches"),
-      api<CupidOverview>("/cupid"),
-    ]);
+    const [profile, list] = await Promise.all([api<Me>("/me"), api<MatchListItem[]>("/matches")]);
     const histories = await Promise.all(
       list.map(
         async (match) =>
@@ -57,7 +46,6 @@ export function Messages() {
     activeIdRef.current = nextActive;
     setMe(profile);
     setMatches(list);
-    setIncoming(cupid.incoming);
     setByMatch(map);
     setActiveId(nextActive);
     return nextActive;
@@ -134,22 +122,6 @@ export function Messages() {
       (byMatch[m.id] ?? []).some((msg) => msg.body.toLowerCase().includes(query)),
   );
 
-  async function answerRequest(id: number, accept: boolean) {
-    try {
-      const result = await post<ArrowResponse>(`/cupid/${id}/${accept ? "accept" : "decline"}`);
-      setIncoming((current) => current.filter((arrow) => arrow.id !== id));
-      if (accept && result.match) {
-        activeIdRef.current = result.match.id;
-        await load();
-        await markRead(result.match.id);
-        setActiveId(result.match.id);
-      }
-      setStatus(accept ? "Заявка принята — чат открыт" : "Заявка отклонена");
-    } catch (error) {
-      setStatus(apiMessage(error));
-    }
-  }
-
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const body = text.trim();
@@ -198,37 +170,6 @@ export function Messages() {
             {status}
           </p>
         )}
-        {incoming.length > 0 && (
-          <section className="cupid-inbox" aria-label="Входящие Стрелы Купидона">
-            <h2 className="h-small">Стрелы Купидона</h2>
-            {incoming.map((arrow) => (
-              <article key={arrow.id} className="cupid-request">
-                <Avatar person={avatarFor(arrow.from.name, arrow.from.photo_url)} size={40} />
-                <div className="dialog-text">
-                  <strong>{arrow.from.name}</strong>
-                  <span className="small muted">{arrow.body}</span>
-                  <div className="cupid-actions">
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => void answerRequest(arrow.id, true)}
-                    >
-                      Принять
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-light"
-                      onClick={() => void answerRequest(arrow.id, false)}
-                    >
-                      Отклонить
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </section>
-        )}
-
         <ul>
           {visible.map((m) => (
             <li key={m.id}>

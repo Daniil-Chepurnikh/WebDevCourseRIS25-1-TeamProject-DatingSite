@@ -7,7 +7,7 @@ import { Avatar } from "./Avatar";
 import { AccessibilitySwitcher } from "./AccessibilitySwitcher";
 import type { IconName } from "./Icon";
 import { api, getProfileCompletion, getUnread } from "../api";
-import type { Me } from "../api";
+import type { MatchListItem, Me } from "../api";
 
 export interface AppOutletContext {
   me: Me | null;
@@ -34,12 +34,17 @@ export function Layout() {
   const location = useLocation();
   const [user, setUser] = useState<Me | null>(null);
   const [unreadSenders, setUnreadSenders] = useState(0);
+  const [newMatches, setNewMatches] = useState(0);
   const flush = location.pathname.endsWith("/messages");
 
   const refreshUnread = useCallback(async () => {
     try {
-      const overview = await getUnread();
+      const [overview, matches] = await Promise.all([
+        getUnread(),
+        api<MatchListItem[]>("/matches"),
+      ]);
       setUnreadSenders(overview.senders);
+      setNewMatches(matches.filter((match) => match.is_new).length);
     } catch {
       // Временная ошибка опроса не должна ломать навигацию.
     }
@@ -93,6 +98,14 @@ export function Layout() {
               <NavLink to={to} end={to === "/app"} className="nav-link">
                 <Icon name={icon} />
                 {label}
+                {to === "/app/likes" && newMatches > 0 && (
+                  <>
+                    <span className="badge" aria-hidden="true">
+                      {newMatches > 9 ? "9+" : newMatches}
+                    </span>
+                    <span className="sr-only">{`, новых совпадений: ${newMatches}`}</span>
+                  </>
+                )}
                 {to === "/app/messages" && unreadSenders > 0 && (
                   <>
                     <span className="badge" aria-hidden="true">

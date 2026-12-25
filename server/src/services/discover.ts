@@ -189,8 +189,18 @@ export async function discover(userId: number, query: DiscoverQuery): Promise<Di
         AND shared.interest_id IN (SELECT interest_id FROM user_interests WHERE user_id = $1)
        WHERE ${baseFilters.join('\n         AND ')}
          AND (arrow.id IS NOT NULL OR ${matchCondition})
-         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.from_user_id = $1 AND l.to_user_id = u.id)
-         AND NOT EXISTS (SELECT 1 FROM cupid_arrows ca WHERE ca.from_user_id = $1 AND ca.to_user_id = u.id)
+         AND NOT EXISTS (
+           SELECT 1 FROM matches m
+           WHERE (m.user_a_id = $1 AND m.user_b_id = u.id)
+              OR (m.user_a_id = u.id AND m.user_b_id = $1)
+         )
+         AND (
+           arrow.id IS NOT NULL
+           OR (
+             NOT EXISTS (SELECT 1 FROM likes l WHERE l.from_user_id = $1 AND l.to_user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM cupid_arrows ca WHERE ca.from_user_id = $1 AND ca.to_user_id = u.id)
+           )
+         )
          AND NOT EXISTS (
            SELECT 1 FROM blocks b
            WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
