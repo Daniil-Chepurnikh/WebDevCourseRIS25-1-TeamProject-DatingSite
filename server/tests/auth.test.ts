@@ -379,19 +379,24 @@ describe('POST /api/auth/login', () => {
       .expect(200);
   });
 
-  rateLimitTest('истёкшая блокировка email снимается и начинает окно заново', async () => {
+  rateLimitTest('блокировка входа снимается через сутки', async () => {
     const user = await registerUser({ email: 'expired@example.com' });
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await request(app)
         .post('/api/auth/login')
         .send({ email: user.email, password: 'wrong-password' })
-        .expect(attempt === 4 ? 429 : 401);
+        .expect(401);
     }
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(429);
+
     await pool.query(
       `UPDATE auth_rate_limits
        SET blocked_until = now() - interval '1 second',
-           window_started_at = now() - interval '30 minutes',
-           updated_at = now() - interval '30 minutes'
+           window_started_at = now() - interval '25 hours',
+           updated_at = now() - interval '25 hours'
        WHERE scope = 'login-email'`,
     );
 
@@ -407,64 +412,63 @@ describe('POST /api/auth/login', () => {
   });
 
   rateLimitTest(
-    'временно блокирует email после пяти неверных паролей, включая неизвестные адреса',
+    'после 5 неудачных проверок блокирует только эту почту на сутки и пускает другие аккаунты',
     async () => {
-      const user = await registerUser({ email: 'locked@example.com' });
-      for (let attempt = 0; attempt < 4; attempt += 1) {
-        await request(app)
-          .post('/api/auth/login')
-          .send({ email: user.email, password: 'wrong-password' })
-          .expect(401);
+      const locked = await registerUser({ email: 'locked@example.com' });
+      const other = await registerUser({ email: 'other@example.com' });
+      const attempts = [
+        { email: locked.email, password: 'wrong-1' },
+        { email: 'unknown-1@example.com', password: 'wrong-2' },
+        { email: locked.email, password: 'wrong-3' },
+        { email: 'unknown-2@example.com', password: 'wrong-4' },
+        { email: locked.email, password: 'wrong-5' },
+        { email: other.email, password: 'wrong-6' },
+        { email: locked.email, password: 'wrong-7' },
+        { email: locked.email, password: 'wrong-8' },
+      ];
+      for (const body of attempts) {
+        const failed = await request(app).post('/api/auth/login').send(body).expect(401);
+        expect(failed.body.error.message).toBe('Неверная почта или пароль');
       }
+
       const blocked = await request(app)
         .post('/api/auth/login')
-        .send({ email: user.email, password: 'wrong-password' })
+        .send({ email: locked.email, password: locked.password })
         .expect(429);
-      expect(blocked.body.error.code).toBe('RATE_LIMITED');
-      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+      expect(blocked.body.error).toEqual({
+        code: 'RATE_LIMITED',
+        message: 'Слишком много попыток. Повторите попытку позже',
+      });
+      const retryAfter = Number(blocked.headers['retry-after']);
+      expect(retryAfter).toBeGreaterThan(86_000);
+      expect(retryAfter).toBeLessThanOrEqual(86_400);
 
       await request(app)
         .post('/api/auth/login')
-        .send({ email: user.email, password: user.password })
-        .expect(429);
-
-      const unknownEmailAttempts = [];
-      for (let attempt = 0; attempt < 4; attempt += 1) {
-        unknownEmailAttempts.push(
-          request(app)
-            .post('/api/auth/login')
-            .send({ email: 'unknown-locked@example.com', password: 'wrong-password' })
-            .expect(401),
-        );
-      }
-      await Promise.all(unknownEmailAttempts);
+        .send({ email: other.email, password: other.password })
+        .expect(200);
       await request(app)
         .post('/api/auth/login')
-        .send({ email: 'unknown-locked@example.com', password: 'wrong-password' })
-        .expect(429);
-    },
-  );
+        .send({ email: 'unknown-1@example.com', password: 'wrong-again' })
+        .expect(401);
 
-  rateLimitTest(
-    'ограничивает частоту запросов входа по IP и сбрасывает окно после истечения',
-    async () => {
-      for (let attempt = 0; attempt < 19; attempt += 1) {
-        await request(app).post('/api/auth/login').send({}).expect(422);
-      }
-      const res = await request(app).post('/api/auth/login').send({}).expect(429);
-      expect(res.body.error.code).toBe('RATE_LIMITED');
-      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
-
-      await pool.query(
-        `UPDATE auth_rate_limits
-       SET blocked_until = now() - interval '1 second',
-           window_started_at = now() - interval '1 hour',
-           updated_at = now() - interval '1 hour'
-       WHERE scope = 'login-ip'`,
+      const stored = await pool.query<{ attempts: number; scope: string }>(
+        'SELECT attempts, scope FROM auth_rate_limits WHERE scope = $1',
+        ['login-email'],
       );
-      await request(app).post('/api/auth/login').send({}).expect(422);
+      expect(stored.rows).toEqual(
+        expect.arrayContaining([expect.objectContaining({ attempts: 5, scope: 'login-email' })]),
+      );
     },
   );
+
+  it('некорректные поля входа не тратят попытки проверки логин+пароль', async () => {
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      await request(app).post('/api/auth/login').send({}).expect(422);
+    }
+    const stored = await pool.query('SELECT 1 FROM auth_rate_limits');
+    expect(stored.rowCount).toBe(0);
+  });
 
   it('вход ставит httpOnly-cookie, она пускает в /api/me, logout её сбрасывает', async () => {
     const user = await registerUser({ email: 'cookie@example.com' });

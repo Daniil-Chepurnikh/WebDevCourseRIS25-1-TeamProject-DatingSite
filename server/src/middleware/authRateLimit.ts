@@ -21,7 +21,7 @@ export function authRateLimit(
       throw new AppError(
         429,
         'RATE_LIMITED',
-        'Слишком много попыток. Попробуйте позже.',
+        'Слишком много попыток. Повторите попытку позже',
         result.retryAfterSeconds,
       );
     }

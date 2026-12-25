@@ -92,25 +92,44 @@ export async function consumeAuthRateLimit(
   return decision(row.blocked_until, row.blocked);
 }
 
-export async function isLoginLocked(email: string): Promise<RateLimitDecision> {
+const LOGIN_ATTEMPT_LIMIT = 5;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LOGIN_SCOPE = 'login-email';
+
+// Счётчик неудачных проверок логин+пароль ведётся по почте, а не по IP.
+// Пятая неудачная проверка ещё отдаёт 401 и ставит блок на сутки;
+// шестая попытка этой же почты получает 429. Другие почты не затрагиваются.
+// Старые записи login-blocked-email и login-ip.blocked_email_hash остаются
+// в силе, чтобы уже заблокированная почта не разблокировалась сменой ключа.
+export async function checkLoginBlock(email: string): Promise<RateLimitDecision> {
   await cleanupExpiredLimits();
-  const { rows } = await pool.query<{ blocked_until: Date | null; blocked: boolean }>(
-    `SELECT blocked_until, COALESCE(blocked_until > now(), FALSE) AS blocked
-     FROM auth_rate_limits
-     WHERE scope = 'login-email' AND subject_hash = $1`,
-    [hashSubject(email)],
+  const emailHash = hashSubject(email);
+  const { rows } = await pool.query<{ blocked_until: Date }>(
+    `SELECT blocked_until FROM auth_rate_limits
+     WHERE blocked_until > now()
+       AND (
+         (scope = $1 AND subject_hash = $2)
+         OR (scope = 'login-blocked-email' AND subject_hash = $2)
+         OR (scope = 'login-ip' AND blocked_email_hash = $2)
+       )
+     ORDER BY blocked_until DESC
+     LIMIT 1`,
+    [LOGIN_SCOPE, emailHash],
   );
-  const row = rows[0];
-  return decision(row?.blocked_until ?? null, row?.blocked ?? false);
+  const blockedUntil = rows[0]?.blocked_until ?? null;
+  if (!blockedUntil) return { blocked: false, retryAfterSeconds: 0 };
+  return decision(blockedUntil, true);
 }
 
-export async function recordFailedLogin(email: string): Promise<RateLimitDecision> {
-  return consumeAuthRateLimit('login-email', email, 5, 15 * 60 * 1000, 15 * 60 * 1000);
+export async function recordFailedLogin(email: string): Promise<void> {
+  await consumeAuthRateLimit(LOGIN_SCOPE, email, LOGIN_ATTEMPT_LIMIT, DAY_MS, DAY_MS);
 }
 
 export async function clearLoginFailures(email: string): Promise<void> {
-  await pool.query('DELETE FROM auth_rate_limits WHERE scope = $1 AND subject_hash = $2', [
-    'login-email',
-    hashSubject(email),
-  ]);
+  await pool.query(
+    `DELETE FROM auth_rate_limits
+     WHERE scope = $1 AND subject_hash = $2
+       AND (blocked_until IS NULL OR blocked_until <= now())`,
+    [LOGIN_SCOPE, hashSubject(email)],
+  );
 }

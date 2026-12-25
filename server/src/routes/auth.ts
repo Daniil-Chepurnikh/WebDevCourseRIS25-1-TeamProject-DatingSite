@@ -20,7 +20,6 @@ authRouter.post(
 
 authRouter.post(
   '/login',
-  authRateLimit('login-ip', 20, 15 * 60 * 1000),
   asyncHandler(async (req, res) => {
     const input = loginSchema.parse(req.body);
     const result = await login(input);
