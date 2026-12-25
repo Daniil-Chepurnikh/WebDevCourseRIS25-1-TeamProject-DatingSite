@@ -517,7 +517,7 @@ export function Dating() {
             <p className="small muted">Этот пользователь не принимает Стрелы Купидона</p>
           )}
           {remaining === 0 && (
-            <p className="small muted">Стрелы Купидона на этот месяц закончились</p>
+            <p className="small muted">Стрелы Купидона на эту неделю закончились</p>
           )}
 
           {arrowOpen && canSend ? (

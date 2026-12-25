@@ -46,13 +46,13 @@ function toView(row: ArrowRow): ArrowView {
   };
 }
 
-async function remainingInMonth(c: PoolClient, fromUserId: number): Promise<number> {
+async function remainingInWeek(c: PoolClient, fromUserId: number): Promise<number> {
   const { rows } = await c.query<{ used: number }>(
     `SELECT count(*)::int AS used
      FROM cupid_arrows
      WHERE from_user_id = $1
-       AND created_at >= date_trunc('month', now())
-       AND created_at < date_trunc('month', now()) + interval '1 month'`,
+       AND created_at >= date_trunc('week', now())
+       AND created_at < date_trunc('week', now()) + interval '1 week'`,
     [fromUserId],
   );
   return Math.max(0, CUPID_LIMIT - (rows[0]?.used ?? 0));
@@ -63,8 +63,8 @@ export async function getCupid(userId: number): Promise<CupidOverview> {
     `SELECT count(*)::int AS used
      FROM cupid_arrows
      WHERE from_user_id = $1
-       AND created_at >= date_trunc('month', now())
-       AND created_at < date_trunc('month', now()) + interval '1 month'`,
+       AND created_at >= date_trunc('week', now())
+       AND created_at < date_trunc('week', now()) + interval '1 week'`,
     [userId],
   );
   const { rows } = await pool.query<ArrowRow>(
@@ -128,9 +128,9 @@ export async function sendArrow(userId: number, toUserId: number, body: string) 
       throw new AppError(409, 'ALREADY_REQUESTED', 'Заявка уже отправлена и ожидает ответа');
     }
 
-    const remaining = await remainingInMonth(c, userId);
+    const remaining = await remainingInWeek(c, userId);
     if (remaining <= 0) {
-      throw new AppError(403, 'CUPID_LIMIT', 'Лимит Стрел Купидона на этот месяц исчерпан');
+      throw new AppError(403, 'CUPID_LIMIT', 'Лимит Стрел Купидона на эту неделю исчерпан');
     }
 
     const inserted = await c.query<{ id: number; created_at: Date }>(
