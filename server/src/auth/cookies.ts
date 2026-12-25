@@ -15,7 +15,12 @@ export function setAuthCookie(res: Response, token: string): void {
 }
 
 export function clearAuthCookie(res: Response): void {
-  res.clearCookie(AUTH_COOKIE, { path: '/', sameSite: 'lax' });
+  res.clearCookie(AUTH_COOKIE, {
+    httpOnly: true,
+    secure: config.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+  });
 }
 
 export function readAuthCookie(req: Request): string | undefined {
