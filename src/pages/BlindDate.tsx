@@ -10,14 +10,12 @@ import {
   leaveBlindDateQueue,
   photoSrc,
   rateBlindDate,
-  reportBlindDate,
   sendBlindMessage,
   startBlindDate,
 } from "../api";
 import type { BlindDateState } from "../api";
 
 const EMPTY: BlindDateState = { status: "none", date: null, messages: [] };
-const REPORT_REASONS = ["Недопустимое поведение", "Спам или реклама", "Фейковый профиль", "Другое"];
 
 function timeOf(iso: string): string {
   return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -29,10 +27,6 @@ export function BlindDate() {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
-  const [showRating, setShowRating] = useState(false);
-  const [showReport, setShowReport] = useState(false);
-  const [reason, setReason] = useState(REPORT_REASONS[0]);
-  const [reasonDetails, setReasonDetails] = useState("");
 
   const load = useCallback(async () => {
     const next = await getBlindDate();
@@ -70,8 +64,6 @@ export function BlindDate() {
   async function start() {
     setStatus("");
     setText("");
-    setShowRating(false);
-    setShowReport(false);
     try {
       setState(await startBlindDate());
     } catch (error) {
@@ -108,25 +100,12 @@ export function BlindDate() {
     try {
       const next = await rateBlindDate(value);
       setState(next);
-      setShowRating(false);
       if (next.status === "revealed") await refreshUnread();
       if (next.status === "revealed") setStatus("Свидание понравилось обоим — анкеты раскрыты!");
       else if (next.status === "closed") setStatus("Свидание завершено");
     } catch (error) {
       setStatus(apiMessage(error));
       await load().catch(() => {});
-    }
-  }
-
-  async function report() {
-    const finalReason = reason === "Другое" && reasonDetails.trim() ? reasonDetails.trim() : reason;
-    try {
-      setState(await reportBlindDate(finalReason));
-      setShowReport(false);
-      setReasonDetails("");
-      setStatus("Жалоба отправлена, свидание завершено");
-    } catch (error) {
-      setStatus(apiMessage(error));
     }
   }
 
@@ -145,18 +124,11 @@ export function BlindDate() {
         </div>
         {state.status === "active" && (
           <div className="blind-head-actions">
-            <button type="button" className="btn" onClick={() => setShowRating((v) => !v)}>
-              Оценить свидание
+            <button type="button" className="btn" onClick={() => void rate("like")}>
+              Понравилось
             </button>
-            <button
-              type="button"
-              className="btn btn-light"
-              onClick={() => {
-                setShowReport((v) => !v);
-                setShowRating(false);
-              }}
-            >
-              Завершить и пожаловаться
+            <button type="button" className="btn btn-light" onClick={() => void rate("end")}>
+              Завершить
             </button>
           </div>
         )}
@@ -166,63 +138,6 @@ export function BlindDate() {
         <p className="muted small" role="status">
           {status}
         </p>
-      )}
-
-      {showRating && state.status === "active" && (
-        <section className="blind-panel" aria-label="Оценка свидания">
-          <p>
-            <strong>Оценить свидание</strong> — можно в любой момент, без ограничения по времени и
-            числу сообщений.
-          </p>
-          <div className="blind-panel-actions">
-            <button type="button" className="btn" onClick={() => void rate("like")}>
-              Понравилось
-            </button>
-            <button type="button" className="btn btn-light" onClick={() => void rate("end")}>
-              Завершить
-            </button>
-          </div>
-        </section>
-      )}
-
-      {showReport && state.status === "active" && (
-        <section className="blind-panel" aria-label="Жалоба на собеседника">
-          <p>
-            <strong>Завершить и пожаловаться</strong> — свидание будет закрыто, жалоба отправится на
-            сервер.
-          </p>
-          <div className="blind-panel-actions">
-            <label className="sr-only" htmlFor="blind-report-reason">
-              Причина жалобы
-            </label>
-            <select
-              id="blind-report-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            >
-              {REPORT_REASONS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-            {reason === "Другое" && (
-              <input
-                type="text"
-                placeholder="Опишите причину"
-                aria-label="Опишите причину жалобы"
-                value={reasonDetails}
-                onChange={(e) => setReasonDetails(e.target.value)}
-              />
-            )}
-            <button type="button" className="btn" onClick={() => void report()}>
-              Отправить жалобу
-            </button>
-            <button type="button" className="btn btn-light" onClick={() => setShowReport(false)}>
-              Отмена
-            </button>
-          </div>
-        </section>
       )}
 
       {loading ? (

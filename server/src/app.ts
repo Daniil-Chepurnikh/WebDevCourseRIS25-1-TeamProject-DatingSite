@@ -17,6 +17,7 @@ import { referenceRouter } from './routes/reference.js';
 
 export function createApp(): express.Express {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(securityHeaders());
 
