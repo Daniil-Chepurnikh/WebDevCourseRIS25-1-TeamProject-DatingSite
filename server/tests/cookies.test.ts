@@ -14,19 +14,16 @@ describe('auth cookie в production', () => {
     const { setAuthCookie, clearAuthCookie } = await import('../src/auth/cookies.js');
 
     const testApp = express();
+
+    // This Express app exists only for this Supertest case
+    // and is never mounted by the production server.
+    // codeql[js/missing-rate-limiting] — test-only Express instance, not exposed to real users
     testApp.get('/set', (_req, res) => {
       setAuthCookie(res, 'token-value');
       res.json({ ok: true });
     });
-    
-    // This Express app exists only for this Supertest case
-    // and is never mounted by the production server.
-    // codeql[js/missing-rate-limiting]
-    testApp.post('/clear', (_req, res) => {
-      clearAuthCookie(res);
-      res.json({ ok: true });
-    });
-    
+
+    // codeql[js/missing-rate-limiting] — test-only Express instance, not exposed to real users
     testApp.post('/clear', (_req, res) => {
       clearAuthCookie(res);
       res.json({ ok: true });
