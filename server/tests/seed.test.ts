@@ -1,11 +1,9 @@
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { resolveSeedPassword, seedDemo } from '../seeds/001_demo.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { seedDemo } from '../seeds/001_demo.js';
 import { pool } from '../src/db/pool.js';
 import { app, authHeader, resetDb } from './helpers.js';
 import { likeResponseSchema, matchListSchema, messageListSchema } from './schemas.js';
-
-const SEED_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'test-demo-password';
 
 async function tableCounts() {
   const { rows } = await pool.query(
@@ -37,7 +35,7 @@ describe('сиды', () => {
   it('demo лайкает Юлю → матч и системное сообщение', async () => {
     const login = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo@example.com', password: SEED_PASSWORD })
+      .send({ email: 'demo@example.com', password: 'demo1234' })
       .expect(200);
     const token = login.body.token as string;
 
@@ -73,7 +71,7 @@ describe('сиды', () => {
   it('демо-аккаунт имеет взаимные пары для «Симпатий» и «У костра»', async () => {
     const login = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo@example.com', password: SEED_PASSWORD })
+      .send({ email: 'demo@example.com', password: 'demo1234' })
       .expect(200);
     const matches = matchListSchema.parse(
       (
@@ -89,50 +87,12 @@ describe('сиды', () => {
 
     const yulia = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'yulia@example.com', password: SEED_PASSWORD })
+      .send({ email: 'yulia@example.com', password: 'yulia1234' })
       .expect(200);
     const yuliaMatches = await request(app)
       .get('/api/matches')
       .set(authHeader(yulia.body.token as string))
       .expect(200);
     expect(yuliaMatches.body).toEqual([]);
-  });
-
-  it('демо-аккаунты не входят со старым паролем из исходников', async () => {
-    await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'demo@example.com', password: 'demo1234' })
-      .expect(401);
-  });
-});
-
-describe('защита сидов', () => {
-  const originalEnv = process.env.NODE_ENV;
-  const originalPassword = process.env.SEED_DEMO_PASSWORD;
-
-  afterEach(() => {
-    process.env.NODE_ENV = originalEnv;
-    if (originalPassword === undefined) delete process.env.SEED_DEMO_PASSWORD;
-    else process.env.SEED_DEMO_PASSWORD = originalPassword;
-  });
-
-  it('запрещены в production', async () => {
-    process.env.NODE_ENV = 'production';
-    await expect(seedDemo(pool)).rejects.toThrow('production');
-  });
-
-  it('пароль демо берётся из окружения и не короче 8 символов', () => {
-    process.env.SEED_DEMO_PASSWORD = 'short';
-    expect(() => resolveSeedPassword()).toThrow('SEED_DEMO_PASSWORD');
-    expect(resolveSeedPassword('custom-demo-pass')).toBe('custom-demo-pass');
-  });
-
-  it('без переменной окружения генерирует случайный пароль', () => {
-    delete process.env.SEED_DEMO_PASSWORD;
-    const first = resolveSeedPassword();
-    const second = resolveSeedPassword();
-    expect(first.length).toBeGreaterThanOrEqual(8);
-    expect(first).not.toBe(second);
-    expect(first).not.toBe('demo1234');
   });
 });

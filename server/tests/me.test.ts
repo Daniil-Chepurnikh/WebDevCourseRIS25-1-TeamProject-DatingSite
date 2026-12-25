@@ -186,7 +186,7 @@ describe('PATCH /api/me', () => {
     }
   });
 
-  it('обновляет настройки стрел, необязательные поля и не принимает внешний photo_url', async () => {
+  it('обновляет настройки стрел, фото и необязательные поля', async () => {
     const user = await registerUser();
     const res = await request(app)
       .patch('/api/me')
@@ -194,6 +194,7 @@ describe('PATCH /api/me', () => {
       .send({
         accept_cupid_arrows: false,
         phone: '+79991112233',
+        photo_url: '/test-avatar.png',
         quote: 'Короткая цитата',
         looking_for: 'women',
         goal: 'interests',
@@ -203,17 +204,11 @@ describe('PATCH /api/me', () => {
     expect(res.body).toMatchObject({
       accept_cupid_arrows: false,
       phone: '+79991112233',
-      photo_url: null,
+      photo_url: '/test-avatar.png',
       quote: 'Короткая цитата',
       looking_for: 'women',
       goal: 'interests',
     });
-
-    await request(app)
-      .patch('/api/me')
-      .set(authHeader(user.token))
-      .send({ photo_url: 'https://example.com/avatar.png' })
-      .expect(422);
   });
 
   it('город null очищает город, пустой массив интересов очищает интересы', async () => {

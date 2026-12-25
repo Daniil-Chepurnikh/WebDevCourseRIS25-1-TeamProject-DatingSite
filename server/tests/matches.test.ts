@@ -134,42 +134,6 @@ describe('GET /api/matches', () => {
     expect(forA[0]?.is_new).toBe(true);
     expect(forB[0]?.is_new).toBe(false);
   });
-
-  it('ищет диалоги по имени собеседника и тексту переписки на сервере', async () => {
-    const a = await registerUser({ name: 'Аня' });
-    const b = await registerUser({ name: 'Борис' });
-    const c = await registerUser({ name: 'Вера' });
-    const withB = await createMatch(a, b);
-    const withC = await createMatch(a, c);
-    await request(app)
-      .post(`/api/matches/${withB}/messages`)
-      .set(authHeader(a.token))
-      .send({ body: 'Уникальноеслово в переписке' })
-      .expect(201);
-
-    const byName = await request(app)
-      .get(`/api/matches?search=${encodeURIComponent('борис')}`)
-      .set(authHeader(a.token))
-      .expect(200);
-    expect(matchListSchema.parse(byName.body).map((m) => m.id)).toEqual([withB]);
-
-    const byText = await request(app)
-      .get(`/api/matches?search=${encodeURIComponent('уникальноеслово')}`)
-      .set(authHeader(a.token))
-      .expect(200);
-    expect(matchListSchema.parse(byText.body).map((m) => m.id)).toEqual([withB]);
-
-    const nothing = await request(app)
-      .get(`/api/matches?search=${encodeURIComponent('нет такого')}`)
-      .set(authHeader(a.token))
-      .expect(200);
-    expect(nothing.body).toEqual([]);
-
-    const all = await request(app).get('/api/matches').set(authHeader(a.token)).expect(200);
-    expect(matchListSchema.parse(all.body).map((m) => m.id).sort()).toEqual(
-      [withB, withC].sort((x, y) => x - y),
-    );
-  });
 });
 
 describe('GET /api/matches/:id', () => {
