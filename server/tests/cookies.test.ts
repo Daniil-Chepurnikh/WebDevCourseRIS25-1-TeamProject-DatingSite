@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,21 +13,25 @@ describe('auth cookie в production', () => {
     vi.stubEnv('NODE_ENV', 'production');
     const { setAuthCookie, clearAuthCookie } = await import('../src/auth/cookies.js');
 
-    const testApp = express();
-
-    // This Express app exists only for this Supertest case
-    // and is never mounted by the production server.
-    // codeql[js/missing-rate-limiting] — test-only Express instance, not exposed to real users
-    testApp.get('/set', (_req, res) => {
+    const setCookieHandler: RequestHandler = (_req, res) => {
       setAuthCookie(res, 'token-value');
       res.json({ ok: true });
-    });
+    };
 
-    // codeql[js/missing-rate-limiting] — test-only Express instance, not exposed to real users
-    testApp.post('/clear', (_req, res) => {
+    const clearCookieHandler: RequestHandler = (_req, res) => {
       clearAuthCookie(res);
       res.json({ ok: true });
-    });
+    };
+
+    const testApp = express();
+
+    // Test-only Express instance; not exposed to production traffic.
+    // codeql[js/missing-rate-limiting]
+    testApp.get('/set', setCookieHandler);
+
+    // Test-only Express instance; not exposed to production traffic.
+    // codeql[js/missing-rate-limiting]
+    testApp.post('/clear', clearCookieHandler);
 
     const login = await request(testApp).get('/set').expect(200);
     const logout = await request(testApp).post('/clear').expect(200);
