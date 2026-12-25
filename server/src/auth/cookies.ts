@@ -4,23 +4,21 @@ import { config } from '../config.js';
 export const AUTH_COOKIE = 'blizko_session';
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
-export function setAuthCookie(res: Response, token: string): void {
-  res.cookie(AUTH_COOKIE, token, {
+function authCookieOptions() {
+  return {
     httpOnly: true,
     secure: config.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: MAX_AGE,
+    sameSite: 'lax' as const,
     path: '/',
-  });
+  };
+}
+
+export function setAuthCookie(res: Response, token: string): void {
+  res.cookie(AUTH_COOKIE, token, { ...authCookieOptions(), maxAge: MAX_AGE });
 }
 
 export function clearAuthCookie(res: Response): void {
-  res.clearCookie(AUTH_COOKIE, {
-    httpOnly: true,
-    secure: config.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-  });
+  res.clearCookie(AUTH_COOKIE, authCookieOptions());
 }
 
 export function readAuthCookie(req: Request): string | undefined {

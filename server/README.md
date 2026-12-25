@@ -4,12 +4,12 @@
 
 ## Стек
 
-- Node.js >= 20 (проверено на 20 и 24), TypeScript strict
+- Node.js `^20.19.0 || >=22.12.0` (требование из `engines` в `package.json`), TypeScript strict
 - Express 5
 - PostgreSQL 16 (локально может быть новее), драйвер `pg` с пулом
 - `argon2` (argon2id) для паролей, `jsonwebtoken` (HS256, 7 дней)
 - `zod` для валидации, `date-fns` для расчёта возраста
-- Тесты: `vitest` 4 + `supertest`; сервер отдельно фиксирует `vite` 6 в dev-зависимостях.
+- Тесты: `vitest` 4 + `supertest`; в dev-зависимостях также `vite` 8 (используется Vitest).
 
 ## Запуск
 
@@ -38,11 +38,12 @@ yarn dev                    # http://localhost:3000
 | Переменная | Назначение |
 | --- | --- |
 | `DATABASE_URL` | Основная БД |
-| `TEST_DATABASE_URL` | Тестовая БД (создаётся автоматически при `yarn test`, если её нет) |
-| `JWT_SECRET` | Секрет подписи JWT (не коммитить) |
+| `TEST_DATABASE_URL` | Тестовая БД (создаётся автоматически при `yarn test`, если её нет); читается тестами, а не `src/config.ts` |
+| `JWT_SECRET` | Секрет подписи JWT (минимум 16 символов, не коммитить); используется и как ключ HMAC для хеширования email/IP в лимитах |
 | `PORT` | Порт API (по умолчанию 3000) |
 | `CORS_ORIGIN` | Origin фронтенда (по умолчанию `http://localhost:5173`) |
 | `NODE_ENV` | Режим Node.js; в `production` cookie получает флаг `Secure` |
+| `AUTH_RATE_LIMIT_ENABLED` | `true`/`false` (по умолчанию `true`): включает лимит регистрации и блокировку входа по email |
 
 ### Скрипты
 
@@ -70,32 +71,45 @@ yarn test
 
 Защищённые маршруты принимают `Authorization: Bearer <JWT>` или httpOnly-cookie `blizko_session`, которую ставят логин и регистрация. Браузерный клиент использует cookie.
 
-Ограничения авторизации: до 20 запросов входа за 15 минут на IP, до 5 регистраций в час на IP и временная блокировка email на 15 минут после 5 неверных паролей. Счётчики хранятся в PostgreSQL; для неизвестного email выполняется фиктивная Argon2-проверка. Ответ `429` содержит `Retry-After`.
+Ограничения авторизации: до 5 регистраций в час на IP; после 5 неверных паролей для одного email вход блокируется на 24 часа (пятая неудачная попытка ещё отвечает `401`, следующая — `429`). Отдельного IP-лимита входа нет. Счётчики хранятся в PostgreSQL; для неизвестного email выполняется фиктивная Argon2-проверка. Ответ `429` содержит `Retry-After`. Лимиты отключаются переменной `AUTH_RATE_LIMIT_ENABLED=false`.
+
+Лимиты размера запросов: JSON-тело — до 100 КБ, загрузка фото WebP — до 2 МБ. Превышение возвращает `413` в общем формате ошибок.
 
 | Метод | Путь | Auth | Описание |
 | --- | --- | --- | --- |
+| GET | `/api/health` | — | Проверка доступности (`{ "ok": true }`) |
 | POST | `/api/auth/register` | — | Регистрация (транзакция) |
 | POST | `/api/auth/login` | — | Логин, возвращает JWT и cookie |
 | POST | `/api/auth/logout` | — | Сброс cookie |
 | GET | `/api/reference` | — | Справочники городов и интересов |
 | GET | `/api/me` | Bearer/cookie | Профиль, город, интересы |
 | PATCH | `/api/me` | Bearer/cookie | Изменение профиля / скрытие анкеты |
+| POST | `/api/me/photo` | Bearer/cookie | Загрузка фото WebP (`Content-Type: image/webp`, до 2 МБ) |
 | POST | `/api/me/heartbeat` | Bearer/cookie | Обновить `last_seen_at` |
+| GET | `/api/photos/:userId` | — | Отдача фото пользователя в WebP (ETag + `304`) |
 | GET | `/api/discover?city_id=&min_age=&max_age=&any_age=&gender=&interest_id=&goal=&limit=&cursor=` | Bearer/cookie | Фильтрованные анкеты и keyset-пагинация; точная дата рождения не выдаётся |
 | POST | `/api/likes` | Bearer/cookie | Лайк/дизлайк (транзакция) |
 | GET | `/api/matches` | Bearer/cookie | Матчи, анкета партнёра, флаг «Новые» и online-статус |
 | GET | `/api/matches/:id` | Bearer/cookie | Шапка чата + online |
 | POST | `/api/matches/:id/seen` | Bearer/cookie | Отметить матч просмотренным (снять «Новые») |
+| POST | `/api/matches/:id/read` | Bearer/cookie | Отметить сообщения матча прочитанными |
 | GET | `/api/matches/:id/messages` | Bearer/cookie | История сообщений |
 | POST | `/api/matches/:id/messages` | Bearer/cookie | Отправка сообщения (транзакция) |
+| GET | `/api/messages/unread` | Bearer/cookie | Сводка непрочитанных сообщений и чатов |
 | GET | `/api/cupid` | Bearer/cookie | Остаток стрел + входящие заявки |
 | POST | `/api/cupid` | Bearer/cookie | Отправить стрелу (транзакция) |
 | POST | `/api/cupid/:id/accept` | Bearer/cookie | Принять заявку, открыть чат (транзакция) |
 | POST | `/api/cupid/:id/decline` | Bearer/cookie | Отклонить заявку (транзакция) |
 | POST | `/api/blocks` | Bearer/cookie | Блокировка (транзакция) |
 | DELETE | `/api/blocks/:blocked_id` | Bearer/cookie | Снять блок |
+| GET | `/api/blind-date` | Bearer/cookie | Текущее состояние «Свидания вслепую» |
+| POST | `/api/blind-date/start` | Bearer/cookie | Начать свидание / встать в очередь |
+| DELETE | `/api/blind-date` | Bearer/cookie | Покинуть очередь и закрыть свидание |
+| POST | `/api/blind-date/messages` | Bearer/cookie | Анонимное сообщение в текущем свидании |
+| POST | `/api/blind-date/rate` | Bearer/cookie | Оценить свидание (`like`/`end`) |
+| POST | `/api/blind-date/report` | Bearer/cookie | Пожаловаться на собеседника |
 
-Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `UNAUTHORIZED`, `INTERNAL`.
+Ошибки отдаются единообразно: `{ "error": { "code": "...", "message": "..." } }`. Коды: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `BLIND_DATE_CLOSED`, `UNAUTHORIZED`, `INTERNAL`.
 
 ## Принятые решения
 
@@ -116,11 +130,14 @@ yarn test
 - Пароли хранятся только как argon2id-хэш; пароли, хэши и токены не логируются.
 - Все SQL-запросы параметризованные.
 - `.env` в `.gitignore`, в репозитории только `.env.example`.
+- Ответы API получают заголовки `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` и `Permissions-Policy` с отключёнными `camera`, `microphone`, `geolocation`, `payment`, `usb`. `Strict-Transport-Security` добавляется только при `NODE_ENV=production` и защищённом соединении (`req.secure`).
+- Cookie `blizko_session`: `HttpOnly`, `SameSite=Lax`, `Path=/`, срок 7 дней; в `production` — `Secure`. Выход отправляет удаляющую cookie с теми же атрибутами.
+- Превышение лимитов размера тела (`express.json` 100 КБ, WebP 2 МБ) возвращает `413` в общем формате ошибок, а не `500`.
 
 ## Production considerations
 
 - Размещайте браузерный клиент и API на одном сайте либо отдельно настройте cross-site cookie и CSRF-защиту. Текущая cookie использует `SameSite=Lax`, поэтому браузер может не отправлять её при cross-site fetch-запросах.
-- За reverse proxy настройте доверие только к известным proxy-адресам, чтобы `req.ip` для лимитов отражал адрес клиента, а не общий адрес proxy. Не включайте безусловный `trust proxy`.
+- За reverse proxy настройте доверие только к известным proxy-адресам, чтобы `req.ip` для лимитов отражал адрес клиента, а не общий адрес proxy, а `req.secure` корректно определял HTTPS для `Strict-Transport-Security`. Не включайте безусловный `trust proxy`.
 - Перед публикацией задайте случайный `JWT_SECRET`, production `CORS_ORIGIN`, HTTPS и `NODE_ENV=production`. Значения из `.env.example` предназначены только для локального запуска.
 - Logout очищает cookie браузера. Выданный JWT остаётся действителен до истечения срока действия, если клиент использует его как Bearer-токен; серверной системы отзыва токенов пока нет.
 - Сиды содержат публично известные пароли учебных демо-аккаунтов. Не применяйте их к production-базе без отдельной изоляции демо-профилей.

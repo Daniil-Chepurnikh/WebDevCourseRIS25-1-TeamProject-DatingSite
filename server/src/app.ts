@@ -2,6 +2,7 @@ import express from 'express';
 import { auth } from './auth/middleware.js';
 import { config } from './config.js';
 import { errorHandler } from './middleware/error.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { authRouter } from './routes/auth.js';
 import { blindDateRouter } from './routes/blindDate.js';
 import { blocksRouter } from './routes/blocks.js';
@@ -18,6 +19,7 @@ export function createApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(securityHeaders());
 
   app.use((req, res, next) => {
     if (req.headers.origin === config.CORS_ORIGIN) {

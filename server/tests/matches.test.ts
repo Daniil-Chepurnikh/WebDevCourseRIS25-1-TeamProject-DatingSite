@@ -4,6 +4,31 @@ import { pool } from '../src/db/pool.js';
 import { app, authHeader, createMatch, registerUser, resetDb } from './helpers.js';
 import { matchHeaderSchema, matchListSchema } from './schemas.js';
 
+describe('Индекс matches(user_b_id)', () => {
+  async function userBIndexes(): Promise<string[]> {
+    const result = await pool.query<{ indexdef: string }>(
+      `SELECT indexdef FROM pg_indexes
+       WHERE schemaname = 'public' AND tablename = 'matches' AND indexname = $1`,
+      ['idx_matches_user_b_id'],
+    );
+    return result.rows.map((row) => row.indexdef);
+  }
+
+  it('создаётся миграцией 010 и не дублируется при повторном применении', async () => {
+    const applied = await pool.query('SELECT 1 FROM schema_migrations WHERE version = $1', [
+      '010_matches_user_b_index.sql',
+    ]);
+    expect(applied.rowCount).toBe(1);
+
+    const afterMigration = await userBIndexes();
+    expect(afterMigration).toHaveLength(1);
+    expect(afterMigration[0]).toMatch(/\(user_b_id\)/);
+
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_matches_user_b_id ON matches(user_b_id)');
+    expect(await userBIndexes()).toHaveLength(1);
+  });
+});
+
 describe('GET /api/matches', () => {
   beforeEach(resetDb);
 

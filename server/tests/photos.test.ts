@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app, authHeader, registerUser, resetDb } from './helpers.js';
+import { errorSchema } from './schemas.js';
 
 const WEBP_BYTES = Buffer.from('RIFF\x18\x00\x00\x00WEBPVP8 \x0c\x00\x00\x00test-photo');
 
@@ -66,6 +67,22 @@ describe('Загрузка и выдача фото в WebP', () => {
       .set(authHeader(user.token))
       .send({ photo_url: 'blob:http://localhost:5173/1234' })
       .expect(422);
+  });
+
+  it('отклоняет WebP больше 2 МБ с 413 в едином формате ошибки', async () => {
+    const user = await registerUser();
+    const oversized = Buffer.alloc(2 * 1024 * 1024 + 10, 0);
+
+    const res = await request(app)
+      .post('/api/me/photo')
+      .set(authHeader(user.token))
+      .set('Content-Type', 'image/webp')
+      .send(oversized)
+      .expect(413);
+    expect(errorSchema.parse(res.body).error).toEqual({
+      code: 'VALIDATION',
+      message: 'Слишком большое тело запроса',
+    });
   });
 
   it('требует авторизацию для загрузки, но не для чтения фото', async () => {

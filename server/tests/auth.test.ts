@@ -479,6 +479,9 @@ describe('POST /api/auth/login', () => {
     const cookie = login.headers['set-cookie']?.[0] ?? '';
     expect(cookie).toContain('blizko_session=');
     expect(cookie.toLowerCase()).toContain('httponly');
+    expect(cookie.toLowerCase()).toContain('samesite=lax');
+    expect(cookie).toContain('Path=/');
+    expect(cookie.toLowerCase()).not.toContain('secure');
 
     await request(app).get('/api/me').expect(401);
     await request(app)
@@ -487,7 +490,13 @@ describe('POST /api/auth/login', () => {
       .expect(200);
 
     const logout = await request(app).post('/api/auth/logout').expect(200);
-    expect(logout.headers['set-cookie']?.[0] ?? '').toContain('blizko_session=;');
+    const clearCookie = logout.headers['set-cookie']?.[0] ?? '';
+    expect(clearCookie).toMatch(/^blizko_session=;/);
+    expect(clearCookie.toLowerCase()).toContain('httponly');
+    expect(clearCookie.toLowerCase()).toContain('samesite=lax');
+    expect(clearCookie).toContain('Path=/');
+    expect(clearCookie.toLowerCase()).toMatch(/expires=thu, 01 jan 1970/);
+    expect(clearCookie.toLowerCase()).not.toContain('secure');
   });
 });
 
