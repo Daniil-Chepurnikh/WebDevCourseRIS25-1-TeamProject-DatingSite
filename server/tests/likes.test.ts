@@ -125,4 +125,49 @@ describe('POST /api/likes', () => {
     expect(changed.body).toMatchObject({ liked: true, is_like: false, match: null });
     expect(await countMatches()).toBe(0);
   });
+
+  it('лайк на входящую стрелу Купидона принимает её и создаёт матч', async () => {
+    const sender = await registerUser();
+    const recipient = await registerUser();
+
+    await request(app)
+      .post('/api/cupid')
+      .set(authHeader(sender.token))
+      .send({ to_user_id: recipient.id, body: 'привет' })
+      .expect(201);
+
+    const res = await likeUser(recipient, sender).expect(200);
+    expect(res.body.match).not.toBeNull();
+    expect(await countMatches()).toBe(1);
+    expect(await countSystemMessages()).toBe(1);
+    const arrow = await pool.query<{ status: string; match_id: number | null }>(
+      'SELECT status, match_id FROM cupid_arrows WHERE from_user_id = $1 AND to_user_id = $2',
+      [sender.id, recipient.id],
+    );
+    expect(arrow.rows[0]).toMatchObject({ status: 'accepted', match_id: res.body.match?.id });
+    const message = await pool.query<{ body: string }>(
+      'SELECT body FROM messages WHERE is_system = TRUE',
+    );
+    expect(message.rows[0]?.body).toBe('Стрела Купидона принята');
+  });
+
+  it('пропуск анкеты с входящей стрелой отклоняет стрелу без матча', async () => {
+    const sender = await registerUser();
+    const recipient = await registerUser();
+
+    await request(app)
+      .post('/api/cupid')
+      .set(authHeader(sender.token))
+      .send({ to_user_id: recipient.id, body: 'привет' })
+      .expect(201);
+
+    const res = await likeUser(recipient, sender, false).expect(200);
+    expect(res.body.match).toBeNull();
+    expect(await countMatches()).toBe(0);
+    const arrow = await pool.query<{ status: string }>(
+      'SELECT status FROM cupid_arrows WHERE from_user_id = $1 AND to_user_id = $2',
+      [sender.id, recipient.id],
+    );
+    expect(arrow.rows[0]?.status).toBe('declined');
+  });
 });

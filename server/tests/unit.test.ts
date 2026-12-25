@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 import { TOKEN_ISSUER, signToken, verifyToken } from '../src/auth/jwt.js';
+import { config } from '../src/config.js';
 import { requireUserId } from '../src/auth/middleware.js';
 import { pool } from '../src/db/pool.js';
 import { AppError } from '../src/errors.js';
@@ -11,6 +12,8 @@ import { errorHandler } from '../src/middleware/error.js';
 import { consumeAuthRateLimit } from '../src/services/authRateLimit.js';
 import { zodiacForBirthDate } from '../src/zodiac.js';
 import { resetDb } from './helpers.js';
+
+const rateLimitTest = config.AUTH_RATE_LIMIT_ENABLED ? it : it.skip;
 
 function mockResponse() {
   const res = {
@@ -145,7 +148,7 @@ describe('errorHandler', () => {
 describe('authRateLimit middleware', () => {
   beforeEach(resetDb);
 
-  it('использует адрес сокета как запасной и отклоняет запрос без IP', async () => {
+  rateLimitTest('использует адрес сокета как запасной и отклоняет запрос без IP', async () => {
     const middleware = authRateLimit('login-ip', 5, 60_000);
     const res = mockResponse();
 

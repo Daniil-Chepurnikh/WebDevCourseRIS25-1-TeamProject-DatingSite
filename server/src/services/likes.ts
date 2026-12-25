@@ -48,6 +48,13 @@ export async function likeUser(userId: number, input: LikeInput): Promise<LikeRe
       'SELECT 1 FROM likes WHERE from_user_id = $1 AND to_user_id = $2 AND is_like = TRUE FOR UPDATE',
       [toUserId, userId],
     );
+    const incomingArrow = await c.query<{ id: number }>(
+      `SELECT id FROM cupid_arrows
+       WHERE from_user_id = $1 AND to_user_id = $2 AND status = 'pending'
+       FOR UPDATE`,
+      [toUserId, userId],
+    );
+    const arrowId = incomingArrow.rows[0]?.id ?? null;
 
     await c.query(
       `INSERT INTO likes (from_user_id, to_user_id, is_like)
@@ -57,7 +64,7 @@ export async function likeUser(userId: number, input: LikeInput): Promise<LikeRe
     );
 
     let matchId: number | null = null;
-    if (input.is_like && reverse.rowCount) {
+    if (input.is_like && (reverse.rowCount || arrowId !== null)) {
       const created = await c.query<{ id: number }>(
         `INSERT INTO matches (user_a_id, user_b_id)
          VALUES ($1, $2)
@@ -71,9 +78,18 @@ export async function likeUser(userId: number, input: LikeInput): Promise<LikeRe
         await c.query(
           `INSERT INTO messages (match_id, sender_id, body, is_system)
            VALUES ($1, $2, $3, TRUE)`,
-          [matchId, a, 'У вас взаимная симпатия'],
+          [matchId, a, arrowId !== null ? 'Стрела Купидона принята' : 'У вас взаимная симпатия'],
         );
       }
+    }
+
+    if (arrowId !== null) {
+      await c.query(
+        `UPDATE cupid_arrows
+         SET status = $2, responded_at = now(), match_id = COALESCE($3, match_id)
+         WHERE id = $1`,
+        [arrowId, input.is_like ? 'accepted' : 'declined', matchId],
+      );
     }
 
     return {

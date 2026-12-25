@@ -27,7 +27,7 @@ function okResponse(data: unknown): Response {
   return { ok: true, status: 200, json: async () => data } as Response;
 }
 
-function installFetch(getSenders: () => number) {
+function installFetch(getSenders: () => number, getNewMatches = () => 0) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -36,6 +36,11 @@ function installFetch(getSenders: () => number) {
       if (url === "/api/messages/unread") {
         const senders = getSenders();
         return okResponse({ senders, messages: senders * 2, chats: [] });
+      }
+      if (url === "/api/matches") {
+        return okResponse(
+          Array.from({ length: getNewMatches() }, (_, index) => ({ id: index + 1, is_new: true })),
+        );
       }
       throw new Error(`Unexpected request: ${url}`);
     }),
@@ -82,4 +87,24 @@ it("не показывает кружок, когда непрочитанны�
 
   const link = await screen.findByRole("link", { name: "Сообщения" });
   expect(link.querySelector(".badge")).toBeNull();
+});
+
+it("показывает справа от «Симпатии» число новых совпадений и убирает кружок после просмотра", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let newMatches = 1;
+  installFetch(
+    () => 0,
+    () => newMatches,
+  );
+  renderLayout();
+
+  const link = await screen.findByRole("link", { name: /Симпатии/ });
+  await waitFor(() => expect(link.querySelector(".badge")?.textContent).toBe("1"));
+  expect(link).toHaveTextContent("новых совпадений: 1");
+
+  newMatches = 0;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(8000);
+  });
+  expect(screen.getByRole("link", { name: "Симпатии" }).querySelector(".badge")).toBeNull();
 });

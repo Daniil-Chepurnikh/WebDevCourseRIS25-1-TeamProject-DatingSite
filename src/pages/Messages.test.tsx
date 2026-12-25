@@ -88,7 +88,22 @@ function installFetch() {
       calls.push({ url, method });
 
       if (url === "/api/me") return okResponse(me);
-      if (url === "/api/cupid") return okResponse({ limit: 3, remaining: 3, incoming: [] });
+      // На случай если компонент всё же запросит /api/cupid: входящая стрела не должна попасть в сообщения.
+      if (url === "/api/cupid") {
+        return okResponse({
+          limit: 3,
+          remaining: 2,
+          incoming: [
+            {
+              id: 77,
+              body: "Вам прилетела стрела Купидона",
+              status: "pending",
+              created_at: "2026-01-01T12:00:00.000Z",
+              from: { id: 99, name: "Милена", photo_url: null, city: null },
+            },
+          ],
+        });
+      }
       if (url === "/api/matches" && method === "GET") return okResponse(matches);
       const historyMatch = /^\/api\/matches\/(\d+)\/messages$/.exec(url);
       if (historyMatch && method === "GET") {
@@ -174,4 +189,16 @@ it("закрывает открытый чат по Esc и возвращает 
   // Повторный Esc и опрос сервера не открывают чат заново.
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.getByText("Выберите чат для начала общения")).toBeInTheDocument();
+});
+
+it("не показывает Стрелы Купидона и кнопки Принять/Отклонить в сообщениях", async () => {
+  const calls = installFetch();
+  renderMessages();
+
+  await waitFor(() => expect(screen.getByRole("button", { name: /Игорь/ })).toBeInTheDocument());
+  expect(calls.some((call) => call.url === "/api/cupid")).toBe(false);
+  expect(screen.queryByText("Стрелы Купидона")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Принять" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Отклонить" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Вам прилетела стрела Купидона")).not.toBeInTheDocument();
 });

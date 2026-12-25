@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Tile } from "../components/Tile";
 import { Icon } from "../components/Icon";
+import { useAppOutletContext } from "../components/Layout";
 import { api, apiMessage, matchToPerson, post } from "../api";
 import type { MatchListItem } from "../api";
 
 export function Likes() {
+  const { refreshUnread } = useAppOutletContext();
   const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
@@ -33,7 +35,9 @@ export function Likes() {
     setMatches((current) =>
       current.map((match) => (match.id === matchId ? { ...match, is_new: false } : match)),
     );
-    void post(`/matches/${matchId}/seen`).catch(() => {});
+    void post(`/matches/${matchId}/seen`)
+      .then(() => refreshUnread())
+      .catch(() => {});
   }
 
   const fresh = matches.filter((match) => match.is_new);

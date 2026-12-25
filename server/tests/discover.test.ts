@@ -277,6 +277,31 @@ describe('GET /api/discover', () => {
     expect(page.items[1]?.incoming_arrow).toBeNull();
   });
 
+  it('входящая стрела показывается, даже если зритель ранее лайкнул отправителя без взаимности', async () => {
+    const me = await registerUser({ city_id: CITY.spb, name: 'Катя' });
+    const sender = await registerUser({ city_id: CITY.spb, name: 'Даша' });
+
+    // Односторонняя симпатия: матча нет, поэтому стрела разрешена.
+    await request(app)
+      .post('/api/likes')
+      .set(authHeader(me.token))
+      .send({ to_user_id: sender.id, is_like: true })
+      .expect(200);
+
+    await request(app)
+      .post('/api/cupid')
+      .set(authHeader(sender.token))
+      .send({ to_user_id: me.id, body: 'тестовый Купидон' })
+      .expect(201);
+
+    const page = await getDiscover(me.token);
+    expect(page.items.map((item) => item.id)).toEqual([sender.id]);
+    expect(page.items[0]?.incoming_arrow).toMatchObject({
+      body: 'тестовый Купидон',
+      from_name: 'Даша',
+    });
+  });
+
   it('удалённый пользователь с валидным токеном получает 404', async () => {
     const me = await registerUser();
     await pool.query('DELETE FROM users WHERE id = $1', [me.id]);

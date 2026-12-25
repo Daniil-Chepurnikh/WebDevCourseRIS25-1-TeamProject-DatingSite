@@ -61,7 +61,18 @@ describe('Стрелы Купидона', () => {
     await send(a.id, a.token, b.id).expect(201);
     const arrowId = (await cupid(b.token).expect(200)).body.incoming[0].id as number;
 
-    const matchId = await createMatch(a, b);
+    // Матч создан напрямую, чтобы стрела осталась pending и можно было проверить /accept.
+    const [firstId, secondId] = [a.id, b.id].sort((x, y) => x - y);
+    const created = await pool.query<{ id: number }>(
+      'INSERT INTO matches (user_a_id, user_b_id) VALUES ($1, $2) RETURNING id',
+      [firstId, secondId],
+    );
+    const matchId = created.rows[0]?.id as number;
+    await pool.query(
+      `INSERT INTO messages (match_id, sender_id, body, is_system)
+       VALUES ($1, $2, 'У вас взаимная симпатия', TRUE)`,
+      [matchId, firstId],
+    );
     const accepted = await request(app)
       .post(`/api/cupid/${arrowId}/accept`)
       .set(authHeader(b.token))
