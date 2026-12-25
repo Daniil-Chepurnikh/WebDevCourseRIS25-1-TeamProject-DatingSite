@@ -44,7 +44,7 @@ describe('Стрелы Купидона', () => {
     expect(duplicate.body.error.code).toBe('ALREADY_REQUESTED');
   });
 
-  it('лимит — 3 стрелы в календарный месяц', async () => {
+  it('лимит — 3 стрелы в календарную неделю', async () => {
     const a = await registerUser();
     for (let i = 0; i < 3; i += 1) {
       const target = await registerUser();
@@ -83,14 +83,14 @@ describe('Стрелы Купидона', () => {
     expect(arrowRows[0]).toEqual({ status: 'accepted', match_id: matchId });
   });
 
-  it('лимит стрел считается в пределах текущего календарного месяца', async () => {
+  it('лимит стрел считается в пределах текущей календарной недели', async () => {
     const a = await registerUser();
     for (let i = 0; i < 3; i += 1) {
       const target = await registerUser();
       await send(a.id, a.token, target.id).expect(201);
     }
     await pool.query(
-      "UPDATE cupid_arrows SET created_at = date_trunc('month', now()) - interval '1 day'",
+      "UPDATE cupid_arrows SET created_at = date_trunc('week', now()) - interval '1 day'",
     );
     const nextTarget = await registerUser();
     const res = await send(a.id, a.token, nextTarget.id).expect(201);
