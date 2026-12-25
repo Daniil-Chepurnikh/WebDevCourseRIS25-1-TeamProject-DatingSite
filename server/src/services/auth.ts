@@ -5,7 +5,7 @@ import { config } from '../config.js';
 import { pool } from '../db/pool.js';
 import { withTx } from '../db/withTx.js';
 import { AppError, isPgError } from '../errors.js';
-import { clearLoginFailures, isLoginLocked, recordFailedLogin } from './authRateLimit.js';
+import { checkLoginBlock, clearLoginFailures, recordFailedLogin } from './authRateLimit.js';
 import type { LoginInput, RegisterInput } from '../validation/schemas.js';
 
 export interface PublicUser {
@@ -25,7 +25,7 @@ function rateLimited(retryAfterSeconds: number): AppError {
   return new AppError(
     429,
     'RATE_LIMITED',
-    'Слишком много попыток. Попробуйте позже.',
+    'Слишком много попыток. Повторите попытку позже',
     retryAfterSeconds,
   );
 }
@@ -105,7 +105,7 @@ export async function register(input: RegisterInput): Promise<{ token: string; u
 
 export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
   if (config.AUTH_RATE_LIMIT_ENABLED) {
-    const lock = await isLoginLocked(input.email);
+    const lock = await checkLoginBlock(input.email);
     if (lock.blocked) throw rateLimited(lock.retryAfterSeconds);
   }
 
@@ -117,10 +117,7 @@ export async function login(input: LoginInput): Promise<{ token: string; user: P
   const fallbackHash = await getDummyPasswordHash();
   const valid = await argon2.verify(user?.password_hash ?? fallbackHash, input.password);
   if (!user || !valid) {
-    if (config.AUTH_RATE_LIMIT_ENABLED) {
-      const attempts = await recordFailedLogin(input.email);
-      if (attempts.blocked) throw rateLimited(attempts.retryAfterSeconds);
-    }
+    if (config.AUTH_RATE_LIMIT_ENABLED) await recordFailedLogin(input.email);
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Неверная почта или пароль');
   }
 
