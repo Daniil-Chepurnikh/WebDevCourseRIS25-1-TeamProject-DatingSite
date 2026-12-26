@@ -272,7 +272,7 @@ yarn dev                      # http://localhost:3000
 | `POST`   | `/api/cupid`                | Bearer/cookie | Отправить стрелу (до 200 символов, транзакция)                            |
 | `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Принять заявку, создать матч                                      |
 | `POST`   | `/api/cupid/:id/decline`    | Bearer/cookie | Отклонить заявку (после отказа возможна новая отправка)                  |
-| `POST`   | `/api/blocks`               | Bearer/cookie | Блокировка: удаляет лайки и матч (транзакция)                            |
+| `POST`   | `/api/blocks`               | Bearer/cookie | Блокировка: удаляет лайки и матч с историей, закрывает активное свидание, удаляет из очереди свиданий и отклоняет ожидающие стрелы (транзакция) |
 | `DELETE` | `/api/blocks/:blocked_id`   | Bearer/cookie | Снять блок                                                                 |
 | `GET`    | `/api/blind-date`           | Bearer/cookie | Текущее состояние свидания и анонимная переписка                         |
 | `POST`   | `/api/blind-date/start`     | Bearer/cookie | Начать свидание / встать в очередь / подобрать пару                      |
