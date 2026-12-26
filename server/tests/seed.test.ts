@@ -5,6 +5,8 @@ import { pool } from '../src/db/pool.js';
 import { app, authHeader, resetDb } from './helpers.js';
 import { likeResponseSchema, matchListSchema, messageListSchema } from './schemas.js';
 
+const SEED_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'test-demo-password';
+
 async function tableCounts() {
   const { rows } = await pool.query(
     `SELECT
@@ -35,7 +37,7 @@ describe('сиды', () => {
   it('demo лайкает Юлю → матч и системное сообщение', async () => {
     const login = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo@example.com', password: 'demo1234' })
+      .send({ email: 'demo@example.com', password: SEED_PASSWORD })
       .expect(200);
     const token = login.body.token as string;
 
@@ -71,7 +73,7 @@ describe('сиды', () => {
   it('демо-аккаунт имеет взаимные пары для «Симпатий» и «У костра»', async () => {
     const login = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'demo@example.com', password: 'demo1234' })
+      .send({ email: 'demo@example.com', password: SEED_PASSWORD })
       .expect(200);
     const matches = matchListSchema.parse(
       (
@@ -87,7 +89,7 @@ describe('сиды', () => {
 
     const yulia = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'yulia@example.com', password: 'yulia1234' })
+      .send({ email: 'yulia@example.com', password: SEED_PASSWORD })
       .expect(200);
     const yuliaMatches = await request(app)
       .get('/api/matches')

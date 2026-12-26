@@ -49,11 +49,11 @@ export async function listMessages(
   const filters: string[] = [];
   if (options.search !== undefined) {
     params.push(`%${escapeLike(options.search)}%`);
-    filters.push(`body ILIKE ${params.length} ESCAPE '\\'`);
+    filters.push(`body ILIKE $${params.length} ESCAPE '\\'`);
   }
   if (options.before !== undefined) {
     params.push(options.before);
-    filters.push(`id < ${params.length}`);
+    filters.push(`id < $${params.length}`);
   }
   const where = `match_id = $1${filters.map((filter) => ` AND ${filter}`).join('')}`;
 
@@ -64,7 +64,7 @@ export async function listMessages(
          SELECT id, match_id, sender_id, body, is_system, created_at
          FROM messages WHERE ${where}
          ORDER BY created_at DESC, id DESC
-         LIMIT ${params.length}
+         LIMIT $${params.length}
        ) recent
        ORDER BY created_at ASC, id ASC`,
       params,
