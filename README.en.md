@@ -296,6 +296,62 @@ Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }
 - 🎂 **Age 18–100** is validated both in the Zod schema and at the database level (`CHECK` on `birth_date`). The known upper-bound/time-zone defect is described in Current limitations.
 - 🎭 **Blind Date:** a live matching queue respecting "Looking for" and `is_hidden = FALSE`; when no live partner is available, a demo partner (`is_demo = TRUE`) with auto-replies is used. Until mutual "Liked", the partner's profile and name are hidden; after a mutual like, a match is created and the chat history is moved to Messages. "Rate the date" is available at any time, and "End and report" is available in the header.
 
+### 🔧 Why we use pg without ORM
+
+For PostgreSQL access the project uses the `pg` driver without an intermediate ORM layer (Prisma, TypeORM, etc.). This is a deliberate architectural decision based on the project specifics:
+
+#### Why pg
+
+- **Direct work with PostgreSQL.** The `pg` driver sends SQL queries straight to the database without an additional abstraction layer. All queries are visible to the developer, simplifying debugging and optimization.
+- **No ORM layer.** ORM adds an abstraction level between code and database, which can hide actual queries, hurt performance, and increase server bundle size. With `pg` there is no extra intermediate code.
+- **SQL transparency.** Every query is written explicitly as a SQL string. This simplifies code review, security audits, and understanding exactly which operations are performed on data.
+- **Full control over SQL.** Any PostgreSQL features can be used, including specific data types, functions, window functions, CTE, advisory locks (`pg_advisory_xact_lock`) and other advanced features that ORMs may not support or support partially.
+- **Flexible transaction management.** Transactions via `pg` (`BEGIN` / `COMMIT` / `ROLLBACK`) are managed explicitly, allowing precise control over operation atomicity. All queries in one transaction run through a single connection from the pool.
+- **Concurrency control.** PostgreSQL advisory locks can serialize critical sections (e.g., mutual-like races) without intermediaries.
+- **Ability to explicitly optimize queries.** The developer can manually rewrite queries, add indexes, or use `EXPLAIN ANALYZE` without depending on ORM-generated SQL.
+- **Alignment with educational goals.** The project is developed within an educational program, and direct SQL work helps better understand relational databases, query language, and DB principles.
+
+#### Parameterized SQL queries
+
+All SQL queries in the project are parameterized via PostgreSQL placeholders `$1`, `$2`, `$3` and so on. Values are passed separately from the SQL template, which eliminates SQL injection:
+
+```typescript
+// Example from server/src/services/auth.ts
+await c.query('SELECT 1 FROM users WHERE email = $1', [input.email]);
+```
+
+- Values are safely substituted by the `pg` driver separately from the query text.
+- User input is never concatenated directly into SQL strings.
+- Parameterization protects values but does not replace safe handling of dynamic table and column names (in the project they are hardcoded in code and do not depend on user input).
+
+#### Transactions
+
+Transactions are used for operations requiring atomicity: registration, like/pass, message sending, match creation, blocking, Cupid's Arrows.
+
+- `BEGIN` starts a transaction, `COMMIT` commits changes, `ROLLBACK` rolls them back on error.
+- All queries in one transaction use a single PostgreSQL connection from the pool (see `server/src/db/withTx.ts`). This guarantees changes are visible only within the transaction and do not leak to other operations.
+- Separate transaction queries cannot be run via `pool.query`, since each such query uses a different pool connection, breaking atomicity.
+- On error, `ROLLBACK` is executed and the connection is released back to the pool.
+
+#### SQL migrations
+
+Migrations are stored in `server/migrations/` as separate numbered SQL files (`001_init.sql`, `002_cupid_arrows.sql`, etc.). Each file contains DDL operators (CREATE TABLE, ALTER TABLE, CREATE INDEX, etc.).
+
+- Execution mechanism: script `server/scripts/migrate.ts` applies migrations sequentially, tracking already applied ones in the `schema_migrations` table.
+- Migrations are stored in Git, allowing identical database structure reproduction across environments (development, testing, production).
+- Migrations provide control over schema evolution: each structural change is a separate versioned file.
+
+#### Drawbacks of the approach
+
+- Need to write SQL queries manually for each operation.
+- Need to manually keep queries in sync with the current database structure.
+- No automatic ORM model and type generation from the database schema.
+- Need to independently control and apply migrations.
+- Need to work more carefully with PostgreSQL data types and their TypeScript mapping.
+- Need to independently design and maintain transactions for complex operations.
+
+Despite these trade-offs, the advantages of direct work with `pg` — transparency, control, performance, and alignment with educational goals — outweigh the drawbacks within the current project architecture.
+
 ### Current Limitations
 
 - **Reports:** there is no general reports API/table and no "⋯" menu with "Report"/"Block" in cards and chats; reporting exists only in Blind Date.
@@ -307,7 +363,7 @@ Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }
 - **Age 100:** due to `CHECK` and time-zone skew, a valid 100-year-old user may receive `422`; the server test `возраст 18 и 100 принимается` currently fails (`135/136`).
 - **Photos:** the file is compressed to WebP in the browser and stored in PostgreSQL (`user_photos`), but `/api/photos/:userId` is public and does not check `is_hidden`/blocks; `PATCH /api/me` accepts an arbitrary external `photo_url`, which the client renders directly.
 - **Auth and deployment:** there is no separate IP limit on `/api/auth/login`; `trust proxy` is not configured; the cookie uses `SameSite=Lax`; `clearCookie` does not pass `secure`/`httpOnly`; logout does not revoke an issued JWT; basic security headers and `413` handling for oversized bodies are missing (currently `500`).
-- **Demo data:** demo profiles are marked `is_demo = TRUE`, but their passwords remain public in the repository; the seed has no production guard.
+- **Demo data:** demo profiles are marked `is_demo = TRUE`; passwords are taken from `SEED_DEMO_PASSWORD` or generated randomly, not stored in source files; the seed has no production guard.
 - **Dependencies:** the root package still has 4 `react-router@6.30.6` advisories (3 Moderate, 1 High) until the major migration to 7.x; `yarn audit` is not part of CI. The server package is clean under `yarn audit`.
 
 ---
@@ -380,14 +436,14 @@ The common linter and formatter is **Biome**. `yarn lint` checks sources of both
 
 ## 🧪 Test account for the demo
 
-After `yarn migrate && yarn seed` in `server/`, the following fictional training accounts are available (local demo only):
+After `yarn migrate && yarn seed` in `server/`, the following fictional training accounts are available (local demo only). Demo account passwords are taken from the `SEED_DEMO_PASSWORD` environment variable (see `.env.example`) or generated randomly if the variable is not set — they are not stored in source files:
 
-| Email | Password | What it shows |
-| --- | --- | --- |
-| `demo@example.com` | `demo1234` | Main presentation profile: profiles in Discover, 3 mutual matches with chat history in Likes and Campfire, 3 incoming Cupid's Arrows (shown as informational blocks in Discover cards, with no accept/decline buttons in the UI yet) |
-| `yulia@example.com` | `yulia1234` | Second live account: already liked `demo@example.com`, so liking her from the demo account creates a match immediately; useful for showing a chat from two browsers |
+| Email | What it shows |
+| --- | --- |
+| `demo@example.com` | Main presentation profile: profiles in Discover, 3 mutual matches with chat history in Likes and Campfire, 3 incoming Cupid's Arrows (shown as informational blocks in Discover cards, with no accept/decline buttons in the UI yet) |
+| `yulia@example.com` | Second live account: already liked `demo@example.com`, so liking her from the demo account creates a match immediately; useful for showing a chat from two browsers |
 
-Other demo profiles (Anna, Igor, Maria, Pavel, Olga, Sergey) and their passwords are listed in [`server/seeds/001_demo.ts`](server/seeds/001_demo.ts). All demo profiles are marked `is_demo = TRUE` and can be selected as auto-replying partners in Blind Date. There is no auto-login or user override: sign in manually with the desired account to see its data; if another name is shown, log out (or clear the `blizko_session` cookie) and sign in again. The seed is idempotent. The passwords are stored in plain text in the repository — do not use them on a production database.
+Other demo profiles (Anna, Igor, Maria, Pavel, Olga, Sergey) are listed in [`server/seeds/001_demo.ts`](server/seeds/001_demo.ts). All demo profiles are marked `is_demo = TRUE` and can be selected as auto-replying partners in Blind Date. There is no auto-login or user override: sign in manually with the desired account to see its data; if another name is shown, log out (or clear the `blizko_session` cookie) and sign in again. The seed is idempotent. Passwords are not stored in source files — do not use generated passwords on a production database.
 
 ## ✅ Demo Checklist
 
