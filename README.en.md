@@ -211,7 +211,7 @@ All selected modes are stored in `localStorage` under the key `blizko.a11y.v1` a
 The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict), Express 5, PostgreSQL 16+, no ORM. The source `server/README.md` still contains some stale details (dev dependency versions, login limits, API list); current contracts and limitations are listed below and in the latest audit.
 
 > [!TIP]
-> 📚 Additional server operations notes and known limitations are in [`server/README.md`](server/README.md) and [`docs/audits/2026-12-26-comprehensive-audit.md`](docs/audits/2026-12-26-comprehensive-audit.md).
+> 📚 Additional server operations notes and known limitations are in [`server/README.md`](server/README.md) and [`docs/roadmap/development-opportunities.md`](docs/roadmap/development-opportunities.md).
 
 ### 🧱 Stack
 
@@ -255,16 +255,17 @@ Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_sess
 | `PATCH`  | `/api/me`                   | Bearer/cookie | Update profile, hide profile, Cupid preferences, `photo_url`              |
 | `POST`   | `/api/me/photo`             | Bearer/cookie | Upload WebP photo (raw body up to 2 MB)                                   |
 | `POST`   | `/api/me/heartbeat`         | Bearer/cookie | Update `last_seen_at`                                                     |
-| `GET`    | `/api/photos/:userId`       | —             | Serve WebP from `user_photos` (public route; see limitations)             |
+| `GET`    | `/api/photos/:userId`       | Bearer/cookie | Serve WebP from `user_photos` (checks `is_hidden` and blocks)          |
 | `GET`    | `/api/discover`             | Bearer/cookie | Filtered profiles with keyset pagination                                  |
 | `POST`   | `/api/likes`                | Bearer/cookie | Like or pass on a profile (transaction)                                   |
 | `GET`    | `/api/matches`              | Bearer/cookie | List matches with online status                                           |
 | `GET`    | `/api/matches/:id`          | Bearer/cookie | Match header + online                                                     |
 | `POST`   | `/api/matches/:id/seen`     | Bearer/cookie | Clear the "New" marker after viewing                                      |
 | `POST`   | `/api/matches/:id/read`     | Bearer/cookie | Mark match messages as read                                               |
-| `GET`    | `/api/matches/:id/messages` | Bearer/cookie | Message history (no server-side search)                                   |
-| `POST`   | `/api/matches/:id/messages` | Bearer/cookie | Send a message (transaction)                                              |
-| `GET`    | `/api/messages/unread`      | Bearer/cookie | Unread message overview                                                   |
+| `GET`    | `/api/matches/:id/messages` | Bearer/cookie | Message history (server-side search `search`, `limit`, `before`)      |
+| `POST`   | `/api/matches/:id/messages` | Bearer/cookie | Send a message (transaction)                                          |
+| `GET`    | `/api/messages/unread`      | Bearer/cookie | Unread message overview                                               |
+| `POST`   | `/api/reports`              | Bearer/cookie | Submit a report about a user (context, reason, transaction)           |
 | `GET`    | `/api/cupid`                | Bearer/cookie | Weekly arrow balance + incoming pending arrows                            |
 | `POST`   | `/api/cupid`                | Bearer/cookie | Send an arrow (up to 200 characters, transaction)                         |
 | `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Accept an arrow, create a match (not wired to UI yet)                     |
@@ -278,7 +279,7 @@ Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_sess
 | `POST`   | `/api/blind-date/rate`      | Bearer/cookie | Rate (`like`/`end`); mutual `like` reveals profiles and creates a match   |
 | `POST`   | `/api/blind-date/report`    | Bearer/cookie | End the date and submit a report with a reason                            |
 
-Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }`. Codes: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `BLIND_DATE_CLOSED`, `UNAUTHORIZED`, `INTERNAL`. There is no general reports API (`/api/reports`) yet; reporting is available only inside Blind Date.
+Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }`. Codes: `VALIDATION`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `NOT_FOUND`, `FORBIDDEN`, `BLOCKED`, `HIDDEN`, `ALREADY_MATCHED`, `ALREADY_REQUESTED`, `ALREADY_ANSWERED`, `CUPID_LIMIT`, `CUPID_DISABLED`, `BLIND_DATE_CLOSED`, `UNAUTHORIZED`, `INTERNAL`. A general reports API (`POST /api/reports`) is implemented and stores reports in PostgreSQL.
 
 ### 🤔 Design Decisions
 
@@ -287,11 +288,11 @@ Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }
 >
 > 💉 **All SQL queries are parameterized**; `.env` is in `.gitignore`, only `.env.example` is in the repository.
 
-- **Auth rate limiting:** up to 5 registrations per hour per IP; there is currently no separate IP limit for login. After five wrong passwords for one email, that email is locked for 24 hours; the sixth attempt gets `429` with `Retry-After`; a successful login resets the counter. Counters are stored in PostgreSQL; unknown emails undergo a dummy Argon2 verification.
+- **Auth rate limiting:** up to 5 registrations per hour per IP (PostgreSQL); a separate IP login limit — 20 requests per 15 minutes (`express-rate-limit`, `MemoryStore`). After five failed login attempts for one email, that email is locked for 15 minutes; the sixth attempt in that period gets `429` with `Retry-After`; a successful login resets the counter. Email-hash counters are stored in PostgreSQL; IP counters are in process memory. The limit is enabled/disabled via the `AUTH_RATE_LIMIT_ENABLED` variable.
 - 🎯 **Mutual-like race:** user pairs are serialized with `pg_advisory_xact_lock`; `UNIQUE (user_a_id, user_b_id)` + `ON CONFLICT DO NOTHING` guarantee one match per pair.
 - 🚫 **Dislike after match is forbidden:** `409 ALREADY_MATCHED`. Match and message history are not deleted.
 - 💘 **Cupid's Arrows:** limit of 3 per calendar week is enforced in PostgreSQL; the button in Discover appears only if arrows remain and the recipient accepts arrows. No like required. An incoming arrow is shown as an informational block in a Discover card; the accept/decline API exists, but there are no Accept/Decline buttons or separate incoming inbox in the UI yet. After a decline, another arrow is currently allowed. Charges are non-refundable; pending arrows are not cancelled on block.
-- 🙈 **Blocking** removes likes and the match including message history; unblocking does not restore that data. Pending arrows and an active Blind Date are not closed on block — known limitations, see below and the audit.
+- 🙈 **Blocking** removes likes and the match including message history; unblocking does not restore that data. On block, active Blind Dates are closed and pending Cupid's Arrows in both directions are declined — they can no longer be accepted. Block checks are also applied when accepting an arrow.
 - 🙈 **Hidden profile** disappears from discovery and cannot start a new Blind Date (`403 HIDDEN`), but existing conversations continue.
 - 🎂 **Age 18–100** is validated both in the Zod schema and at the database level (`CHECK` on `birth_date`). The known upper-bound/time-zone defect is described in Current limitations.
 - 🎭 **Blind Date:** a live matching queue respecting "Looking for" and `is_hidden = FALSE`; when no live partner is available, a demo partner (`is_demo = TRUE`) with auto-replies is used. Until mutual "Liked", the partner's profile and name are hidden; after a mutual like, a match is created and the chat history is moved to Messages. "Rate the date" is available at any time, and "End and report" is available in the header.
@@ -354,16 +355,13 @@ Despite these trade-offs, the advantages of direct work with `pg` — transparen
 
 ### Current Limitations
 
-- **Reports:** there is no general reports API/table and no "⋯" menu with "Report"/"Block" in cards and chats; reporting exists only in Blind Date.
-- **Message search** works only client-side over already loaded messages, the partner name, and the last message; there is no server-side full-history search or search parameter in the API.
-- **Messages** load when the page opens; the list is refreshed by polling every 6 seconds and counters every 8 seconds; there are no WebSocket updates.
-- **Cupid's Arrows:** an incoming arrow is visible only as an informational block in a Discover card (if the sender's profile appears in discovery); there is no Accept/Decline UI. Pending arrows survive blocking, acceptance after blocking is not checked, and a repeat arrow after a decline is allowed.
-- **Blocking and Blind Date:** blocking does not cancel an active date or remove the user from the queue; an active date can still end with a mutual `like` after blocking, creating a match and revealing the profile (confirmed defect, see the latest audit).
-- **Blind Date reliability:** the waiting queue is stored in process memory (lost on restart and not multi-instance safe). Starting another date with the same pair reuses the `blind_dates` row and deletes the anonymous chat, ratings, report, and `match_id`.
+- **Message search** works server-side (`search`, `limit`, `before` parameters), but there are no WebSocket updates — the list is refreshed by polling every 6 seconds and counters every 8 seconds.
+- **Cupid's Arrows:** incoming arrows are visible via `GET /api/cupid` (list of incoming pending arrows) and accept/decline API; in Discover cards, the arrow appears as an informational block. After a decline, another arrow may be sent.
+- **Blind Date reliability:** the waiting queue is stored in PostgreSQL (`blind_date_queue`) and persists across restarts; the queue does not scale across multiple server instances without additional changes.
 - **Age 100:** due to `CHECK` and time-zone skew, a valid 100-year-old user may receive `422`; the server test `возраст 18 и 100 принимается` currently fails (`135/136`).
-- **Photos:** the file is compressed to WebP in the browser and stored in PostgreSQL (`user_photos`), but `/api/photos/:userId` is public and does not check `is_hidden`/blocks; `PATCH /api/me` accepts an arbitrary external `photo_url`, which the client renders directly.
-- **Auth and deployment:** there is no separate IP limit on `/api/auth/login`; `trust proxy` is not configured; the cookie uses `SameSite=Lax`; `clearCookie` does not pass `secure`/`httpOnly`; logout does not revoke an issued JWT; basic security headers and `413` handling for oversized bodies are missing (currently `500`).
-- **Demo data:** demo profiles are marked `is_demo = TRUE`; passwords are taken from `SEED_DEMO_PASSWORD` or generated randomly, not stored in source files; the seed has no production guard.
+- **Photos:** the file is compressed to WebP in the browser and stored in PostgreSQL (`user_photos`); `PATCH /api/me` accepts an arbitrary external `photo_url`, which the client renders directly.
+- **Auth and deployment:** `trust proxy` is set (`app.set('trust proxy', 1)`), but for production you should trust only known proxy addresses so that `req.ip` reflects the client address and `req.secure` correctly identifies HTTPS for `Strict-Transport-Security`. The cookie uses `SameSite=Lax`; logout clears the browser cookie, but an issued JWT remains valid until expiry (no server-side token revocation).
+- **Demo data:** passwords come from `SEED_DEMO_PASSWORD` or are generated randomly; the seed is blocked in production (`NODE_ENV === production`).
 - **Dependencies:** the root package still has 4 `react-router@6.30.6` advisories (3 Moderate, 1 High) until the major migration to 7.x; `yarn audit` is not part of CI. The server package is clean under `yarn audit`.
 
 ---
@@ -459,12 +457,13 @@ We do not publish support hours or a guaranteed response time: this is an educat
 
 ---
 
-## 📊 Audit Status
+## 📊 Audit Status and Roadmap
 
-| Report                                                      | Revision  | Status              | Tracking |
-| ----------------------------------------------------------- | --------- | ------------------- | -------- |
-| [Comprehensive audit 2026-12-26](docs/audits/2026-12-26-comprehensive-audit.md) | `97f0105` | Current snapshot    | —        |
-| [Comprehensive audit 2026-12-23](docs/audits/2026-12-23-comprehensive-audit.md) | `be8ce37` | Historical snapshot | —        |
+| Report | Revision | Status | Tracking |
+| ------ | -------- | ------ | -------- |
+| [Comprehensive audit 2026-12-26](docs/audits/2026-12-26-comprehensive-audit.md) | `97f0105` | Historical snapshot | — |
+| [Comprehensive audit 2026-12-23](docs/audits/2026-12-23-comprehensive-audit.md) | `be8ce37` | Historical snapshot | — |
+| [Development opportunities](docs/roadmap/development-opportunities.md) | — | Current document | — |
 
 The 2026-12-19 reports were consolidated into the 2026-12-23 audit and preserved in its history; archive index — [`docs/audits/README.md`](docs/audits/README.md).
 
