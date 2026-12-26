@@ -1,6 +1,6 @@
 # Audit archive
 
-This directory stores dated audit snapshots. The earlier 2026-12-19 reports were consolidated into a single comprehensive audit; their statuses, evidence and remaining findings are preserved in that report as a historical snapshot. The 2026-12-26 report was renamed and moved to `docs/roadmap/development-opportunities.md` as the project development roadmap; this directory retains only historical audits.
+This directory stores dated audit snapshots. The 2026-12-26 report was renamed and moved to `docs/roadmap/development-opportunities.md` as the project development roadmap; this directory retains only historical audits.
 
 | Report | Audited revision | Status | Tracking |
 | --- | --- | --- | --- |

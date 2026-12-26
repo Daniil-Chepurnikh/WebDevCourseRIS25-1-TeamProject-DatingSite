@@ -208,7 +208,7 @@ All selected modes are stored in `localStorage` under the key `blizko.a11y.v1` a
 
 ## ⚙️ Backend
 
-The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict), Express 5, PostgreSQL 16+, no ORM. The source `server/README.md` still contains some stale details (dev dependency versions, login limits, API list); current contracts and limitations are listed below and in the latest audit.
+The backend lives in [`server/`](server/README.md): Node.js + TypeScript (strict), Express 5, PostgreSQL 16+, no ORM. Current contracts and limitations are listed below and in [`server/README.md`](server/README.md).
 
 > [!TIP]
 > 📚 Additional server operations notes and known limitations are in [`server/README.md`](server/README.md) and [`docs/roadmap/development-opportunities.md`](docs/roadmap/development-opportunities.md).
@@ -252,7 +252,7 @@ Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_sess
 | `POST`   | `/api/auth/logout`          | —             | Clear browser cookie                                                      |
 | `GET`    | `/api/reference`            | —             | List cities and interests                                                 |
 | `GET`    | `/api/me`                   | Bearer/cookie | Read profile, city, interests, settings                                  |
-| `PATCH`  | `/api/me`                   | Bearer/cookie | Update profile, hide profile, Cupid preferences, `photo_url`              |
+| `PATCH`  | `/api/me`                   | Bearer/cookie | Update profile, hide profile, Cupid preferences                     |
 | `POST`   | `/api/me/photo`             | Bearer/cookie | Upload WebP photo (raw body up to 2 MB)                                   |
 | `POST`   | `/api/me/heartbeat`         | Bearer/cookie | Update `last_seen_at`                                                     |
 | `GET`    | `/api/photos/:userId`       | Bearer/cookie | Serve WebP from `user_photos` (checks `is_hidden` and blocks)          |
@@ -268,7 +268,7 @@ Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_sess
 | `POST`   | `/api/reports`              | Bearer/cookie | Submit a report about a user (context, reason)                  |
 | `GET`    | `/api/cupid`                | Bearer/cookie | Weekly arrow balance + incoming pending arrows                            |
 | `POST`   | `/api/cupid`                | Bearer/cookie | Send an arrow (up to 200 characters, transaction)                         |
-| `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Accept an arrow, create a match (not wired to UI yet)                     |
+| `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Accept an arrow, create a match                                   |
 | `POST`   | `/api/cupid/:id/decline`    | Bearer/cookie | Decline an arrow (sending again after a decline is allowed)               |
 | `POST`   | `/api/blocks`               | Bearer/cookie | Block a user: removes likes and match (transaction)                       |
 | `DELETE` | `/api/blocks/:blocked_id`   | Bearer/cookie | Remove a block                                                            |
@@ -438,14 +438,14 @@ After `yarn migrate && yarn seed` in `server/`, the following fictional training
 
 | Email | What it shows |
 | --- | --- |
-| `demo@example.com` | Main presentation profile: profiles in Discover, 3 mutual matches with chat history in Likes and Campfire, 3 incoming Cupid's Arrows (shown as informational blocks in Discover cards, with no accept/decline buttons in the UI yet) |
+| `demo@example.com` | Main presentation profile: profiles in Discover, 3 mutual matches with chat history in Likes and Campfire, 3 incoming Cupid's Arrows |
 | `yulia@example.com` | Second live account: already liked `demo@example.com`, so liking her from the demo account creates a match immediately; useful for showing a chat from two browsers |
 
 Other demo profiles (Anna, Igor, Maria, Pavel, Olga, Sergey) are listed in [`server/seeds/001_demo.ts`](server/seeds/001_demo.ts). All demo profiles are marked `is_demo = TRUE` and can be selected as auto-replying partners in Blind Date. There is no auto-login or user override: sign in manually with the desired account to see its data; if another name is shown, log out (or clear the `blizko_session` cookie) and sign in again. The seed is idempotent. Passwords are not stored in source files — do not use generated passwords on a production database.
 
 ## ✅ Demo Checklist
 
-The manual demo checklist is in [spec.md](spec.md), section "Demo verification checklist": registration and repeat login, profile completion, profile discovery, likes and matches, message search, hidden profile, blocking, and independent demo in another browser. Also check Cupid's Arrows and Blind Date while keeping [Current Limitations](#current-limitations) and the latest audit in mind.
+The manual demo checklist is in [spec.md](spec.md), section "Demo verification checklist": registration and repeat login, profile completion, profile discovery, likes and matches, message search, hidden profile, blocking, and independent demo in another browser. Also check Cupid's Arrows and Blind Date while keeping [Current Limitations](#current-limitations) in mind.
 
 ---
 
