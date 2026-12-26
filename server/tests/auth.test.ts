@@ -379,7 +379,7 @@ describe('POST /api/auth/login', () => {
       .expect(200);
   });
 
-  rateLimitTest('блокировка входа снимается через сутки', async () => {
+  rateLimitTest('блокировка входа снимается через 15 минут', async () => {
     const user = await registerUser({ email: 'expired@example.com' });
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await request(app)
@@ -412,7 +412,7 @@ describe('POST /api/auth/login', () => {
   });
 
   rateLimitTest(
-    'после 5 неудачных проверок блокирует только эту почту на сутки и пускает другие аккаунты',
+    'после 5 неудачных проверок блокирует только эту почту на 15 минут и пускает другие аккаунты',
     async () => {
       const locked = await registerUser({ email: 'locked@example.com' });
       const other = await registerUser({ email: 'other@example.com' });
@@ -440,8 +440,8 @@ describe('POST /api/auth/login', () => {
         message: 'Слишком много попыток. Повторите попытку позже',
       });
       const retryAfter = Number(blocked.headers['retry-after']);
-      expect(retryAfter).toBeGreaterThan(86_000);
-      expect(retryAfter).toBeLessThanOrEqual(86_400);
+      expect(retryAfter).toBeGreaterThan(840);
+      expect(retryAfter).toBeLessThanOrEqual(900);
 
       await request(app)
         .post('/api/auth/login')
@@ -466,8 +466,22 @@ describe('POST /api/auth/login', () => {
     for (let attempt = 0; attempt < 7; attempt += 1) {
       await request(app).post('/api/auth/login').send({}).expect(422);
     }
-    const stored = await pool.query('SELECT 1 FROM auth_rate_limits');
-    expect(stored.rowCount).toBe(0);
+    const emailAttempts = await pool.query(
+      "SELECT 1 FROM auth_rate_limits WHERE scope = 'login-email'",
+    );
+    expect(emailAttempts.rowCount).toBe(0);
+  });
+
+  rateLimitTest('ограничивает частоту попыток входа по IP: 20 запросов за 15 минут', async () => {
+    for (let attempt = 0; attempt < 19; attempt += 1) {
+      await request(app).post('/api/auth/login').send({}).expect(422);
+    }
+    const blocked = await request(app).post('/api/auth/login').send({}).expect(429);
+    errorSchema.parse(blocked.body);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    const retryAfter = Number(blocked.headers['retry-after']);
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(900);
   });
 
   it('вход ставит httpOnly-cookie, она пускает в /api/me, logout её сбрасывает', async () => {

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import argon2 from 'argon2';
 import pg from 'pg';
@@ -33,7 +34,6 @@ const YULIA_EMAIL = 'yulia@example.com';
 
 interface SeedUser {
   email: string;
-  password: string;
   name: string;
   birthDate: string;
   city: string;
@@ -41,14 +41,32 @@ interface SeedUser {
   goal: 'relationships' | 'friends' | 'interests';
   about: string;
   quote: string;
-  photoUrl?: string;
   interests: string[];
+}
+
+const SEED_PASSWORD_ENV = 'SEED_DEMO_PASSWORD';
+const SEED_PASSWORD_MIN_LENGTH = 8;
+
+export interface SeedOptions {
+  password?: string;
+}
+
+// Пароль демо-аккаунтов не хранится в исходниках: он берётся из SEED_DEMO_PASSWORD,
+// а при локальном запуске без переменной генерируется случайно.
+export function resolveSeedPassword(configured?: string): string {
+  const value = (configured ?? process.env[SEED_PASSWORD_ENV])?.trim();
+  if (value !== undefined && value.length > 0) {
+    if (value.length < SEED_PASSWORD_MIN_LENGTH) {
+      throw new Error(`${SEED_PASSWORD_ENV} должен быть не короче ${SEED_PASSWORD_MIN_LENGTH} символов`);
+    }
+    return value;
+  }
+  return randomBytes(18).toString('base64url');
 }
 
 const USERS: SeedUser[] = [
   {
     email: DEMO_EMAIL,
-    password: 'demo1234',
     name: 'Демо',
     birthDate: '1995-04-12',
     city: 'Москва',
@@ -60,7 +78,6 @@ const USERS: SeedUser[] = [
   },
   {
     email: YULIA_EMAIL,
-    password: 'yulia1234',
     name: 'Юля',
     birthDate: '1998-07-03',
     city: 'Москва',
@@ -68,12 +85,10 @@ const USERS: SeedUser[] = [
     goal: 'relationships',
     about: 'Люблю музыку, путешествия и хорошие книги.',
     quote: 'Хорошая музыка всегда рядом.',
-    photoUrl: 'https://placehold.co/400x400?text=Yulia',
     interests: ['Музыка', 'Путешествия', 'Книги', 'Танцы'],
   },
   {
     email: 'anna@example.com',
-    password: 'anna1234',
     name: 'Анна',
     birthDate: '1997-02-14',
     city: 'Санкт-Петербург',
@@ -85,7 +100,6 @@ const USERS: SeedUser[] = [
   },
   {
     email: 'igor@example.com',
-    password: 'igor1234',
     name: 'Игорь',
     birthDate: '1993-11-21',
     city: 'Москва',
@@ -97,7 +111,6 @@ const USERS: SeedUser[] = [
   },
   {
     email: 'maria@example.com',
-    password: 'maria1234',
     name: 'Мария',
     birthDate: '2000-06-30',
     city: 'Казань',
@@ -109,7 +122,6 @@ const USERS: SeedUser[] = [
   },
   {
     email: 'pavel@example.com',
-    password: 'pavel1234',
     name: 'Павел',
     birthDate: '1990-01-09',
     city: 'Екатеринбург',
@@ -121,7 +133,6 @@ const USERS: SeedUser[] = [
   },
   {
     email: 'olga@example.com',
-    password: 'olga1234',
     name: 'Ольга',
     birthDate: '1996-09-17',
     city: 'Новосибирск',
@@ -133,7 +144,6 @@ const USERS: SeedUser[] = [
   },
   {
     email: 'sergey@example.com',
-    password: 'sergey1234',
     name: 'Сергей',
     birthDate: '1988-12-05',
     city: 'Москва',
@@ -192,19 +202,18 @@ async function insertReference(db: Db, table: 'cities' | 'interests', rows: Arra
   );
 }
 
-async function upsertUser(db: Db, user: SeedUser): Promise<number> {
+async function upsertUser(db: Db, user: SeedUser, passwordHash: string): Promise<number> {
   const existing = await db.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [user.email]);
   let id = existing.rows[0]?.id;
 
   if (id === undefined) {
-    const passwordHash = await argon2.hash(user.password, { type: argon2.argon2id });
     const inserted = await db.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, goal, about, quote, photo_url, is_demo)
-       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9, $10, TRUE
+      `INSERT INTO users (email, password_hash, name, birth_date, city_id, gender, goal, about, quote, is_demo)
+       SELECT $1, $2, $3, $4::date, c.id, $6, $7, $8, $9, TRUE
        FROM cities c
        WHERE c.name_ru = $5
        RETURNING id`,
-      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.goal, user.about, user.quote, user.photoUrl ?? null],
+      [user.email, passwordHash, user.name, user.birthDate, user.city, user.gender, user.goal, user.about, user.quote],
     );
     id = inserted.rows[0]?.id;
   } else {
@@ -225,12 +234,19 @@ async function upsertUser(db: Db, user: SeedUser): Promise<number> {
   return id;
 }
 
-export async function seedDemo(db: Db): Promise<void> {
+export async function seedDemo(db: Db, options: SeedOptions = {}): Promise<void> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Демо-сиды запрещено запускать в production');
+  }
+  const passwordHash = await argon2.hash(resolveSeedPassword(options.password), {
+    type: argon2.argon2id,
+  });
+
   await insertReference(db, 'cities', CITIES);
   await insertReference(db, 'interests', INTERESTS);
 
   for (const user of USERS) {
-    await upsertUser(db, user);
+    await upsertUser(db, user, passwordHash);
   }
 
   await db.query(
@@ -299,11 +315,21 @@ export async function seedDemo(db: Db): Promise<void> {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Демо-сиды запрещено запускать в production');
+  }
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL is not set');
+  const generated = !process.env[SEED_PASSWORD_ENV]?.trim();
+  const password = resolveSeedPassword();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   try {
-    await seedDemo(pool);
+    await seedDemo(pool, { password });
+    if (generated) {
+      console.log(
+        'SEED_DEMO_PASSWORD не задан — сгенерирован временный пароль демо-аккаунтов (значение не логируется).',
+      );
+    }
     console.log('seeded');
   } finally {
     await pool.end();

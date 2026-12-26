@@ -3,14 +3,20 @@ import { requireUserId } from '../auth/middleware.js';
 import { asyncHandler } from '../middleware/error.js';
 import { getMatch, listMatches, markMatchSeen } from '../services/matches.js';
 import { listMessages, markMessagesRead, sendMessage } from '../services/messages.js';
-import { idParamSchema, messageSchema } from '../validation/schemas.js';
+import {
+  idParamSchema,
+  matchesQuerySchema,
+  messageSchema,
+  messagesQuerySchema,
+} from '../validation/schemas.js';
 
 export const matchesRouter = Router();
 
 matchesRouter.get(
   '/',
   asyncHandler(async (req, res) => {
-    res.json(await listMatches(requireUserId(req)));
+    const query = matchesQuerySchema.parse(req.query);
+    res.json(await listMatches(requireUserId(req), query.search));
   }),
 );
 
@@ -44,7 +50,8 @@ matchesRouter.get(
   '/:id/messages',
   asyncHandler(async (req, res) => {
     const { id } = idParamSchema.parse(req.params);
-    res.json(await listMessages(requireUserId(req), id));
+    const query = messagesQuerySchema.parse(req.query);
+    res.json(await listMessages(requireUserId(req), id, query));
   }),
 );
 

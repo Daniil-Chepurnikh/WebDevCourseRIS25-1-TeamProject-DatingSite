@@ -15,12 +15,8 @@ const passwordSchema = z
 
 const nameSchema = z.string().trim().min(1, 'Имя обязательно').max(100, 'Имя слишком длинное');
 
-const photoUrlSchema = z
-  .string()
-  .max(500)
-  .refine((value) => !/^blob:/i.test(value), 'Временная ссылка на фото не поддерживается')
-  .nullable()
-  .optional();
+// Фото загружается только через POST /api/me/photo; клиент может лишь очистить ссылку.
+const photoUrlSchema = z.null({ error: 'Фото загружается через сервер' }).optional();
 
 const phoneSchema = z
   .string()
@@ -99,6 +95,30 @@ export const messageSchema = z.object({
     .max(4000, 'Сообщение слишком длинное'),
 });
 export type MessageInput = z.infer<typeof messageSchema>;
+
+export const messagesQuerySchema = z.object({
+  search: z.preprocess(
+    (v) => (v === '' || v === undefined ? undefined : v),
+    z.string().trim().min(1).max(200).optional(),
+  ),
+  limit: z.preprocess(
+    (v) => (v === '' || v === undefined ? undefined : v),
+    z.coerce.number().int().min(1).max(200).optional(),
+  ),
+  before: z.preprocess(
+    (v) => (v === '' || v === undefined ? undefined : v),
+    z.coerce.number().int().positive().optional(),
+  ),
+});
+export type MessagesQuery = z.infer<typeof messagesQuerySchema>;
+
+export const matchesQuerySchema = z.object({
+  search: z.preprocess(
+    (v) => (v === '' || v === undefined ? undefined : v),
+    z.string().trim().min(1).max(200).optional(),
+  ),
+});
+export type MatchesQuery = z.infer<typeof matchesQuerySchema>;
 
 export const blockSchema = z.object({
   blocked_id: z.number().int().positive(),
@@ -181,3 +201,11 @@ export const blindReportSchema = z.object({
   reason: z.string().trim().min(1, 'Укажите причину жалобы').max(500, 'Причина слишком длинная'),
 });
 export type BlindReportInput = z.infer<typeof blindReportSchema>;
+
+export const reportContextSchema = z.enum(['profile', 'chat', 'blind_date', 'cupid']);
+export const reportSchema = z.object({
+  reported_id: z.number().int().positive(),
+  reason: z.string().trim().min(1, 'Укажите причину жалобы').max(500, 'Причина слишком длинная'),
+  context: reportContextSchema.default('profile'),
+});
+export type ReportInput = z.infer<typeof reportSchema>;

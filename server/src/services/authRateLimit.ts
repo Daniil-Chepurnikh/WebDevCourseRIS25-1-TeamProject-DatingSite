@@ -93,12 +93,13 @@ export async function consumeAuthRateLimit(
 }
 
 const LOGIN_ATTEMPT_LIMIT = 5;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const LOGIN_BLOCK_MS = 15 * 60 * 1000;
 const LOGIN_SCOPE = 'login-email';
 
 // Счётчик неудачных проверок логин+пароль ведётся по почте, а не по IP.
-// Пятая неудачная проверка ещё отдаёт 401 и ставит блок на сутки;
-// шестая попытка этой же почты получает 429. Другие почты не затрагиваются.
+// Пятая неудачная проверка ещё отдаёт 401 и временно блокирует почту на 15 минут;
+// следующая попытка этой же почты получает 429. Другие почты не затрагиваются.
+// Отдельный IP-лимит входа (20 запросов за 15 минут) подключается middleware.
 // Старые записи login-blocked-email и login-ip.blocked_email_hash остаются
 // в силе, чтобы уже заблокированная почта не разблокировалась сменой ключа.
 export async function checkLoginBlock(email: string): Promise<RateLimitDecision> {
@@ -122,7 +123,13 @@ export async function checkLoginBlock(email: string): Promise<RateLimitDecision>
 }
 
 export async function recordFailedLogin(email: string): Promise<void> {
-  await consumeAuthRateLimit(LOGIN_SCOPE, email, LOGIN_ATTEMPT_LIMIT, DAY_MS, DAY_MS);
+  await consumeAuthRateLimit(
+    LOGIN_SCOPE,
+    email,
+    LOGIN_ATTEMPT_LIMIT,
+    LOGIN_BLOCK_MS,
+    LOGIN_BLOCK_MS,
+  );
 }
 
 export async function clearLoginFailures(email: string): Promise<void> {

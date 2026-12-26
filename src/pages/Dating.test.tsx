@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dating } from "./Dating";
 
@@ -177,5 +177,55 @@ describe("Dating cupid arrow flow", () => {
     await screen.findByRole("heading", { name: /Милена, 20/ });
     expect(screen.queryByText("Анкета пропущена")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("");
+  });
+});
+
+describe("Dating safety menu", () => {
+  it("отправляет жалобу из меню «⋯» на карточке", async () => {
+    const fetchMock = mockApi(3, 3);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /никита, 18/ });
+
+    fireEvent.click(screen.getByRole("button", { name: "Действия безопасности" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Пожаловаться" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Пожаловаться на никита" });
+    fireEvent.click(within(dialog).getByLabelText("Другое"));
+    fireEvent.change(within(dialog).getByLabelText("Опишите причину"), {
+      target: { value: "Грубые сообщения" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить жалобу" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Жалоба отправлена"));
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) =>
+          url === "/api/reports" &&
+          init?.method === "POST" &&
+          String(init?.body).includes("Грубые сообщения"),
+      ),
+    ).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("блокирует анкету из меню «⋯» и убирает карточку", async () => {
+    const fetchMock = mockApi(3, 3);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Dating />);
+    await screen.findByRole("heading", { name: /никита, 18/ });
+
+    fireEvent.click(screen.getByRole("button", { name: "Действия безопасности" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Заблокировать" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Пользователь заблокирован"),
+    );
+    expect(screen.queryByRole("heading", { name: /никита, 18/ })).toBeNull();
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => url === "/api/blocks" && init?.method === "POST"),
+    ).toBe(true);
   });
 });

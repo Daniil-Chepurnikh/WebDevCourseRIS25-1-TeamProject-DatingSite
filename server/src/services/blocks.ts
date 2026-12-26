@@ -23,6 +23,21 @@ export async function blockUser(userId: number, blockedId: number): Promise<{ bl
       Math.min(userId, blockedId),
       Math.max(userId, blockedId),
     ]);
+    // Ожидающие Стрелы Купидона в обе стороны закрываются и не могут быть приняты.
+    await c.query(
+      `UPDATE cupid_arrows
+       SET status = 'declined', responded_at = now()
+       WHERE status = 'pending'
+         AND ((from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1))`,
+      [userId, blockedId],
+    );
+    // Активное «Свидание вслепую» пары завершается, участники убираются из очереди.
+    await c.query(
+      `UPDATE blind_dates SET status = 'closed'
+       WHERE status = 'active' AND user_a_id = $1 AND user_b_id = $2`,
+      [Math.min(userId, blockedId), Math.max(userId, blockedId)],
+    );
+    await c.query('DELETE FROM blind_date_queue WHERE user_id IN ($1, $2)', [userId, blockedId]);
   });
 
   return { blocked: true };
