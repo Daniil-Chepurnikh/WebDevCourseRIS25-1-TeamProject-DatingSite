@@ -166,9 +166,12 @@ describe('GET /api/matches', () => {
     expect(nothing.body).toEqual([]);
 
     const all = await request(app).get('/api/matches').set(authHeader(a.token)).expect(200);
-    expect(matchListSchema.parse(all.body).map((m) => m.id).sort()).toEqual(
-      [withB, withC].sort((x, y) => x - y),
-    );
+    expect(
+      matchListSchema
+        .parse(all.body)
+        .map((m) => m.id)
+        .sort(),
+    ).toEqual([withB, withC].sort((x, y) => x - y));
   });
 });
 

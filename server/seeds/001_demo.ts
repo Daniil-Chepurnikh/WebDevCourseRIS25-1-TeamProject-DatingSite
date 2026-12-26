@@ -326,7 +326,9 @@ if (isMain) {
   try {
     await seedDemo(pool, { password });
     if (generated) {
-      console.log(`SEED_DEMO_PASSWORD не задан — сгенерирован пароль демо-аккаунтов: ${password}`);
+      console.log(
+        'SEED_DEMO_PASSWORD не задан — сгенерирован временный пароль демо-аккаунтов (значение не логируется).',
+      );
     }
     console.log('seeded');
   } finally {

@@ -352,10 +352,9 @@ export async function startBlindDate(userId: number): Promise<BlindDateState> {
       return;
     }
 
-    await c.query(
-      'INSERT INTO blind_date_queue (user_id) VALUES ($1) ON CONFLICT DO NOTHING',
-      [userId],
-    );
+    await c.query('INSERT INTO blind_date_queue (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [
+      userId,
+    ]);
   });
 
   return stateFor(userId);
@@ -438,7 +437,12 @@ function toBlindMessage(row: BlindMessageRow, viewerId: number): BlindMessage {
   };
 }
 
-async function revealDate(c: PoolClient, dateId: number, aId: number, bId: number): Promise<number> {
+async function revealDate(
+  c: PoolClient,
+  dateId: number,
+  aId: number,
+  bId: number,
+): Promise<number> {
   await c.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [aId, bId]);
   if (await areBlocked(c, aId, bId)) {
     throw new AppError(403, 'BLOCKED', 'Пользователь заблокирован');

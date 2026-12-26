@@ -225,9 +225,7 @@ describe("Dating safety menu", () => {
     );
     expect(screen.queryByRole("heading", { name: /никита, 18/ })).toBeNull();
     expect(
-      fetchMock.mock.calls.some(
-        ([url, init]) => url === "/api/blocks" && init?.method === "POST",
-      ),
+      fetchMock.mock.calls.some(([url, init]) => url === "/api/blocks" && init?.method === "POST"),
     ).toBe(true);
   });
 });

@@ -134,8 +134,12 @@ function installFetch(options: FetchOptions = {}) {
       }
       const acceptMatch = /^\/api\/cupid\/(\d+)\/accept$/.exec(url);
       if (acceptMatch && method === "POST") {
-        const result = options.acceptResult ?? { status: 200, body: { status: "accepted", match: { id: 5 } } };
-        if (result.status !== 200) return errorResponse(result.status, "ALREADY_ANSWERED", "На эту заявку уже дан ответ");
+        const result = options.acceptResult ?? {
+          status: 200,
+          body: { status: "accepted", match: { id: 5 } },
+        };
+        if (result.status !== 200)
+          return errorResponse(result.status, "ALREADY_ANSWERED", "На эту заявку уже дан ответ");
         incoming = incoming.filter((item) => item.id !== Number(acceptMatch[1]));
         matches.push(matchItem(5, "Милена", "Стрела Купидона принята", 0));
         return okResponse(result.body);

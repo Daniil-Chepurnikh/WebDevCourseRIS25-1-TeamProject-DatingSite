@@ -40,8 +40,7 @@ export function ReportDialog({ title, onCancel, onSubmit }: ReportDialogProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const selected = reasons.find((reason) => reason.value === choice);
-    const reason =
-      choice === "other" ? details.trim() : (selected?.label ?? "Другое");
+    const reason = choice === "other" ? details.trim() : (selected?.label ?? "Другое");
     if (!reason) {
       setError("Опишите причину жалобы");
       return;

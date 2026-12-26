@@ -135,10 +135,7 @@ describe('Загрузка и выдача фото в WebP', () => {
       .send({ is_hidden: true })
       .expect(200);
 
-    await request(app)
-      .get(`/api/photos/${owner.id}`)
-      .set(authHeader(viewer.token))
-      .expect(404);
+    await request(app).get(`/api/photos/${owner.id}`).set(authHeader(viewer.token)).expect(404);
     await request(app).get(`/api/photos/${owner.id}`).set(authHeader(owner.token)).expect(200);
   });
 
@@ -153,13 +150,7 @@ describe('Загрузка и выдача фото в WebP', () => {
       .send({ blocked_id: owner.id })
       .expect(200);
 
-    await request(app)
-      .get(`/api/photos/${owner.id}`)
-      .set(authHeader(viewer.token))
-      .expect(404);
-    await request(app)
-      .get(`/api/photos/${viewer.id}`)
-      .set(authHeader(owner.token))
-      .expect(404);
+    await request(app).get(`/api/photos/${owner.id}`).set(authHeader(viewer.token)).expect(404);
+    await request(app).get(`/api/photos/${viewer.id}`).set(authHeader(owner.token)).expect(404);
   });
 });

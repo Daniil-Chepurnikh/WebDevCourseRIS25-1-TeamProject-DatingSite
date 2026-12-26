@@ -2,6 +2,7 @@ import express from 'express';
 import { auth } from './auth/middleware.js';
 import { config } from './config.js';
 import { errorHandler } from './middleware/error.js';
+import { rateLimit } from './middleware/rateLimit.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { authRouter } from './routes/auth.js';
 import { blindDateRouter } from './routes/blindDate.js';
@@ -52,8 +53,8 @@ export function createApp(): express.Express {
   app.use('/api/blocks', auth, blocksRouter);
   app.use('/api/cupid', auth, cupidRouter);
   app.use('/api/discover', auth, discoverRouter);
-  app.use('/api/reports', auth, reportsRouter);
-  app.use('/api/photos', auth, photosRouter);
+  app.use('/api/reports', rateLimit({ windowMs: 60_000, limit: 30 }), auth, reportsRouter);
+  app.use('/api/photos', rateLimit({ windowMs: 60_000, limit: 120 }), auth, photosRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Маршрут не найден' } });

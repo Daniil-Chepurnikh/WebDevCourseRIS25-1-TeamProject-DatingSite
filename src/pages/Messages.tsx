@@ -122,9 +122,7 @@ export function Messages() {
             search: searchQuery,
           });
           if (!cancelled) {
-            setMessages((previous) =>
-              searchQuery ? latest : mergeMessages(previous, latest),
-            );
+            setMessages((previous) => (searchQuery ? latest : mergeMessages(previous, latest)));
           }
         }
       } catch (error) {
@@ -430,11 +428,7 @@ export function Messages() {
                     >
                       Пожаловаться
                     </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => void blockActive()}
-                    >
+                    <button type="button" role="menuitem" onClick={() => void blockActive()}>
                       Заблокировать
                     </button>
                   </div>
