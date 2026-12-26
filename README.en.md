@@ -265,7 +265,7 @@ Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_sess
 | `GET`    | `/api/matches/:id/messages` | Bearer/cookie | Message history (server-side search `search`, `limit`, `before`)      |
 | `POST`   | `/api/matches/:id/messages` | Bearer/cookie | Send a message (transaction)                                          |
 | `GET`    | `/api/messages/unread`      | Bearer/cookie | Unread message overview                                               |
-| `POST`   | `/api/reports`              | Bearer/cookie | Submit a report about a user (context, reason, transaction)           |
+| `POST`   | `/api/reports`              | Bearer/cookie | Submit a report about a user (context, reason)                  |
 | `GET`    | `/api/cupid`                | Bearer/cookie | Weekly arrow balance + incoming pending arrows                            |
 | `POST`   | `/api/cupid`                | Bearer/cookie | Send an arrow (up to 200 characters, transaction)                         |
 | `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Accept an arrow, create a match (not wired to UI yet)                     |
@@ -288,10 +288,10 @@ Errors are returned uniformly: `{ "error": { "code": "...", "message": "..." } }
 >
 > 💉 **All SQL queries are parameterized**; `.env` is in `.gitignore`, only `.env.example` is in the repository.
 
-- **Auth rate limiting:** up to 5 registrations per hour per IP (PostgreSQL); a separate IP login limit — 20 requests per 15 minutes (`express-rate-limit`, `MemoryStore`). After five failed login attempts for one email, that email is locked for 15 minutes; the sixth attempt in that period gets `429` with `Retry-After`; a successful login resets the counter. Email-hash counters are stored in PostgreSQL; IP counters are in process memory. The limit is enabled/disabled via the `AUTH_RATE_LIMIT_ENABLED` variable.
+- **Auth rate limiting:** two levels of protection. DB-based (PostgreSQL): up to 5 registrations per hour per IP, 20 requests per 15 minutes per IP, email locked for 15 minutes after five failed login attempts (sixth attempt gets `429` with `Retry-After`, successful login resets counter). Controlled via `AUTH_RATE_LIMIT_ENABLED`. express-rate-limit (MemoryStore, in process memory): registration — 20 requests per hour; login — 20 requests per 15 minutes; overall `/api` limit — 1000 requests per minute; `/api/reports` — 30 requests per minute; `/api/photos` — 120 requests per minute. When `AUTH_RATE_LIMIT_ENABLED=false`, only DB-based mechanisms are disabled; in-memory rate limiting continues to work.
 - 🎯 **Mutual-like race:** user pairs are serialized with `pg_advisory_xact_lock`; `UNIQUE (user_a_id, user_b_id)` + `ON CONFLICT DO NOTHING` guarantee one match per pair.
 - 🚫 **Dislike after match is forbidden:** `409 ALREADY_MATCHED`. Match and message history are not deleted.
-- 💘 **Cupid's Arrows:** limit of 3 per calendar week is enforced in PostgreSQL; the button in Discover appears only if arrows remain and the recipient accepts arrows. No like required. An incoming arrow is shown as an informational block in a Discover card; the accept/decline API exists, but there are no Accept/Decline buttons or separate incoming inbox in the UI yet. After a decline, another arrow is currently allowed. Charges are non-refundable; pending arrows are not cancelled on block.
+- 💘 **Cupid's Arrows:** limit of 3 per calendar week enforced in PostgreSQL; button in Discover appears only if arrows remain and recipient accepts arrows. No like required. Incoming arrows are shown in the Messages UI; user can accept or decline — acceptance creates a match and opens chat. Blocking stops interaction: pending arrows in both directions are declined, accepting an arrow additionally checks for blocking. After a decline, another arrow is allowed. Charges are non-refundable.
 - 🙈 **Blocking** removes likes and the match including message history; unblocking does not restore that data. On block, active Blind Dates are closed and pending Cupid's Arrows in both directions are declined — they can no longer be accepted. Block checks are also applied when accepting an arrow.
 - 🙈 **Hidden profile** disappears from discovery and cannot start a new Blind Date (`403 HIDDEN`), but existing conversations continue.
 - 🎂 **Age 18–100** is validated both in the Zod schema and at the database level (`CHECK` on `birth_date`). The known upper-bound/time-zone defect is described in Current limitations.
@@ -359,7 +359,7 @@ Despite these trade-offs, the advantages of direct work with `pg` — transparen
 - **Cupid's Arrows:** incoming arrows are visible via `GET /api/cupid` (list of incoming pending arrows) and accept/decline API; in Discover cards, the arrow appears as an informational block. After a decline, another arrow may be sent.
 - **Blind Date reliability:** the waiting queue is stored in PostgreSQL (`blind_date_queue`) and persists across restarts; the queue does not scale across multiple server instances without additional changes.
 - **Age 100:** due to `CHECK` and time-zone skew, a valid 100-year-old user may receive `422`; the server test `возраст 18 и 100 принимается` currently fails (`135/136`).
-- **Photos:** the file is compressed to WebP in the browser and stored in PostgreSQL (`user_photos`); `PATCH /api/me` accepts an arbitrary external `photo_url`, which the client renders directly.
+- **Photos:** the file is compressed to WebP in the browser and uploaded via `POST /api/me/photo` (WebP, up to 2 MB, stored in PostgreSQL `user_photos`). The owner can retrieve their own photo; `GET /api/photos/:userId` requires authorization and checks profile visibility and blocks.
 - **Auth and deployment:** `trust proxy` is set (`app.set('trust proxy', 1)`), but for production you should trust only known proxy addresses so that `req.ip` reflects the client address and `req.secure` correctly identifies HTTPS for `Strict-Transport-Security`. The cookie uses `SameSite=Lax`; logout clears the browser cookie, but an issued JWT remains valid until expiry (no server-side token revocation).
 - **Demo data:** passwords come from `SEED_DEMO_PASSWORD` or are generated randomly; the seed is blocked in production (`NODE_ENV === production`).
 - **Dependencies:** the root package still has 4 `react-router@6.30.6` advisories (3 Moderate, 1 High) until the major migration to 7.x; `yarn audit` is not part of CI. The server package is clean under `yarn audit`.
@@ -416,7 +416,7 @@ yarn build
 > [!TIP]
 > ✅ **Covered:** authentication (including cookie and logout), reference data, profile, discovery, likes, matches, messages, Cupid's Arrows, blocks, Blind Date, validation schemas, and seeds.
 
-Snapshot on 2026-12-26: `yarn lint` — 97 files, `yarn format:check` — 100 files, `yarn test` — 14 files / 76 of 76 tests passed, `yarn typecheck` and `yarn build` pass (Vite 6.4.6, 54 modules). There is no separate `test:coverage` script in the root.
+Snapshot on 2026-12-26: `yarn lint` — 97 files, `yarn format:check` — 100 files, `yarn test` — 14 files / 84 of 84 tests passed, `yarn typecheck` and `yarn build` pass (Vite 6.4.6, 54 modules). There is no separate `test:coverage` script in the root.
 
 ### Backend tests (from `server/`)
 
@@ -428,13 +428,13 @@ yarn test:watch      # watch mode
 
 Snapshot on 2026-12-26 (temporary PostgreSQL, TZ `Asia/Yekaterinburg`): `yarn typecheck` and `yarn build` pass; `yarn test` — 14 files, **135 of 136 tests**, failing at `tests/auth.test.ts > POST /api/auth/register > возраст 18 и 100 принимается` (`expected 201, got 422`) due to NEW-01. The report was produced despite the failure with `yarn test:coverage --coverage.reportOnFailure`: statements 95.81% (756/789), branches 91.42% (480/525), functions 98.61% (142/144), lines 97.60% (692/709). `yarn test:coverage` uses the Vitest V8 provider; output is printed to the terminal and saved in `coverage/` as HTML and JSON Summary. Coverage is not committed to Git. Server `yarn audit` reports 0 vulnerabilities; root reports 4 `react-router@6.30.6` advisories (3 Moderate, 1 High).
 
-The common linter and formatter is **Biome**. `yarn lint` checks sources of both parts, `yarn format:check` verifies formatting, and `yarn format` applies it. Audit reports and archive links are stored in [`docs/audits/`](docs/audits/README.md); the current snapshot is [`docs/audits/2026-12-26-comprehensive-audit.md`](docs/audits/2026-12-26-comprehensive-audit.md).
+The common linter and formatter is **Biome**. `yarn lint` checks sources of both parts, `yarn format:check` verifies formatting, and `yarn format` applies it. Audit reports and archive links are stored in [`docs/audits/`](docs/audits/README.md); current development document — [`docs/roadmap/development-opportunities.md`](docs/roadmap/development-opportunities.md).
 
 ---
 
 ## 🧪 Test account for the demo
 
-After `yarn migrate && yarn seed` in `server/`, the following fictional training accounts are available (local demo only). Demo account passwords are taken from the `SEED_DEMO_PASSWORD` environment variable (see `.env.example`) or generated randomly if the variable is not set — they are not stored in source files:
+After `yarn migrate && yarn seed` in `server/`, the following fictional training accounts are available (local demo only). Demo account passwords are taken from the `SEED_DEMO_PASSWORD` environment variable (see `server/.env.example`) or generated randomly if the variable is not set — they are not stored in source files:
 
 | Email | What it shows |
 | --- | --- |
@@ -461,11 +461,9 @@ We do not publish support hours or a guaranteed response time: this is an educat
 
 | Report | Revision | Status | Tracking |
 | ------ | -------- | ------ | -------- |
-| [Comprehensive audit 2026-12-26](docs/audits/2026-12-26-comprehensive-audit.md) | `97f0105` | Historical snapshot | — |
-| [Comprehensive audit 2026-12-23](docs/audits/2026-12-23-comprehensive-audit.md) | `be8ce37` | Historical snapshot | — |
 | [Development opportunities](docs/roadmap/development-opportunities.md) | — | Current document | — |
 
-The 2026-12-19 reports were consolidated into the 2026-12-23 audit and preserved in its history; archive index — [`docs/audits/README.md`](docs/audits/README.md).
+Archive index of technical audits — [`docs/audits/README.md`](docs/audits/README.md).
 
 ---
 
