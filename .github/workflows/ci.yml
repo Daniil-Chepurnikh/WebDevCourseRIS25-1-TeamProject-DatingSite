@@ -40,10 +40,17 @@ jobs:
         run: yarn typecheck
 
       - name: Test
-        run: yarn test
+        run: yarn test:coverage
 
       - name: Build
         run: yarn build
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: coverage/
 
   server:
     name: server
