@@ -270,7 +270,7 @@ Protected routes accept either `Authorization: Bearer <JWT>` or the `blizko_sess
 | `POST`   | `/api/cupid`                | Bearer/cookie | Send an arrow (up to 200 characters, transaction)                         |
 | `POST`   | `/api/cupid/:id/accept`     | Bearer/cookie | Accept an arrow, create a match                                   |
 | `POST`   | `/api/cupid/:id/decline`    | Bearer/cookie | Decline an arrow (sending again after a decline is allowed)               |
-| `POST`   | `/api/blocks`               | Bearer/cookie | Block a user: removes likes and match with history, closes active date, removes from date queue and declines pending arrows (transaction) |
+| `POST`   | `/api/blocks`               | Bearer/cookie | Block a user: removes likes and match with history, closes active date, removes from date queue and declines pending arrows in both directions (transaction) |
 | `DELETE` | `/api/blocks/:blocked_id`   | Bearer/cookie | Remove a block                                                            |
 | `GET`    | `/api/blind-date`           | Bearer/cookie | Current Blind Date state and anonymous messages                           |
 | `POST`   | `/api/blind-date/start`     | Bearer/cookie | Start a date / join the queue / find a partner                            |
