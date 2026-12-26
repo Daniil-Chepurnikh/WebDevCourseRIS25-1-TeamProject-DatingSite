@@ -1,2 +1,2 @@
 ALTER TABLE users
-  ADD COLUMN quote TEXT;
+ADD COLUMN quote TEXT;
