@@ -338,6 +338,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on push to all branches and pul
 
 - 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn lint`, `yarn format:check`, `yarn typecheck`, `yarn test`, `yarn build` (Node 24);
 - ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build`, and `yarn test:coverage` against a PostgreSQL 16 service container (Node 24). Coverage report is saved as a CI artifact.
+- 🐍 **sql-lint**: `python -m sqlfluff lint server/migrations` against `requirements-sqlfluff.txt` (SQLFluff 4.6.1, PostgreSQL dialect). Runs on push and PR to `main`.
 
 There is no `yarn audit` step in CI.
 

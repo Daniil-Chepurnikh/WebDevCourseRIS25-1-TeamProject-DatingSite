@@ -340,6 +340,7 @@ GitHub Actions (`.github/workflows/ci.yml`) запускается на push в�
 
 - 🖥️ **frontend**: `yarn install --frozen-lockfile`, `yarn lint`, `yarn format:check`, `yarn typecheck`, `yarn test`, `yarn build` (Node 24);
 - ⚙️ **server**: `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn build` и `yarn test:coverage` на сервис-контейнере PostgreSQL 16 (Node 24). Отчёт покрытия сохраняется артефактом CI.
+- 🐍 **sql-lint**: `python -m sqlfluff lint server/migrations` по `requirements-sqlfluff.txt` (SQLFluff 4.6.1, диалект PostgreSQL). Запускается на push и PR в `main`.
 
 Шага `yarn audit` в CI нет.
 
