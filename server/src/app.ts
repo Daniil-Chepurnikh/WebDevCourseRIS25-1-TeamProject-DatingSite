@@ -39,6 +39,7 @@ export function createApp(): express.Express {
   });
 
   app.use(express.json({ limit: '100kb' }));
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: 1000 }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -53,8 +54,8 @@ export function createApp(): express.Express {
   app.use('/api/blocks', auth, blocksRouter);
   app.use('/api/cupid', auth, cupidRouter);
   app.use('/api/discover', auth, discoverRouter);
-  app.use('/api/reports', rateLimit({ windowMs: 60_000, limit: 30 }), auth, reportsRouter);
-  app.use('/api/photos', rateLimit({ windowMs: 60_000, limit: 120 }), auth, photosRouter);
+  app.use('/api/reports', auth, rateLimit({ windowMs: 60_000, limit: 30 }), reportsRouter);
+  app.use('/api/photos', auth, rateLimit({ windowMs: 60_000, limit: 120 }), photosRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Маршрут не найден' } });

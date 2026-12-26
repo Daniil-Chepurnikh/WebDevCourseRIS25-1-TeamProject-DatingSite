@@ -81,7 +81,13 @@ function installFetch() {
         if (body.rating === "end") {
           return okResponse({
             status: "closed",
-            date: { ...activeDate, status: "closed", my_rating: "dislike", partner: null, match_id: null },
+            date: {
+              ...activeDate,
+              status: "closed",
+              my_rating: "dislike",
+              partner: null,
+              match_id: null,
+            },
             messages: [],
           });
         }

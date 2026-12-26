@@ -1,4 +1,5 @@
 import type { Request, RequestHandler } from 'express';
+import rateLimitLib, { MemoryStore } from 'express-rate-limit';
 import { AppError } from '../errors.js';
 
 interface RateLimitOptions {
@@ -7,56 +8,39 @@ interface RateLimitOptions {
   key?: (req: Request) => string | null;
 }
 
-interface Entry {
-  count: number;
-  resetAt: number;
-}
-
-const buckets: Array<Map<string, Entry>> = [];
+const stores: MemoryStore[] = [];
 
 export function resetRateLimits(): void {
-  for (const bucket of buckets) bucket.clear();
+  for (const store of stores) {
+    void store.resetAll();
+  }
 }
 
 export function rateLimit(options: RateLimitOptions): RequestHandler {
-  const hits = new Map<string, Entry>();
-  buckets.push(hits);
+  const store = new MemoryStore();
+  stores.push(store);
 
-  return (req, _res, next) => {
-    const now = Date.now();
-    if (hits.size > 10000) {
-      for (const [key, entry] of hits) {
-        if (entry.resetAt <= now) hits.delete(key);
-      }
-    }
-
-    const subject = options.key ? options.key(req) : (req.ip ?? req.socket.remoteAddress ?? null);
-    if (!subject) {
-      next(new Error('request IP is unavailable'));
-      return;
-    }
-    const key = `${req.baseUrl}${req.path}:${subject}`;
-    const current = hits.get(key);
-    if (!current || current.resetAt <= now) {
-      hits.set(key, { count: 1, resetAt: now + options.windowMs });
-      next();
-      return;
-    }
-
-    current.count += 1;
-    if (current.count >= options.limit) {
-      const retryAfterSeconds = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+  return rateLimitLib({
+    windowMs: options.windowMs,
+    limit: options.limit,
+    store,
+    standardHeaders: false,
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const subject = options.key
+        ? options.key(req)
+        : (req.ip ?? req.socket.remoteAddress ?? 'unknown');
+      return subject ?? 'unknown';
+    },
+    handler: (_req, _res, next) => {
       next(
         new AppError(
           429,
           'RATE_LIMITED',
           'Слишком много запросов. Повторите попытку позже',
-          retryAfterSeconds,
+          Math.ceil(options.windowMs / 1000),
         ),
       );
-      return;
-    }
-
-    next();
-  };
+    },
+  }) as unknown as RequestHandler;
 }
